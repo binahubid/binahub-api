@@ -4,6 +4,7 @@ import type { AssessmentData } from "@/lib/validations";
 import type { ProposalResult } from "@/lib/pdf-service";
 import { clientProposalCopy } from "@/lib/proposal-copy";
 import { PDFBrand, PDFFooter, pdfStyles } from './pdf-brand';
+import { ProposalCoverPage } from "./proposal-cover";
 
 const NAVY = "#0B2C6B";
 const INK = "#17212F";
@@ -13,17 +14,6 @@ const LINE = "#DCE2E9";
 
 const styles = StyleSheet.create({
   page: { ...pdfStyles.page, paddingTop: 102 },
-  cover: { ...pdfStyles.page },
-  wordmark: { color: NAVY, fontSize: 19, fontWeight: 700, letterSpacing: -0.5 },
-  kicker: { color: GOLD, fontSize: 8, fontWeight: 700, letterSpacing: 1.8, textTransform: "uppercase" },
-  coverTitle: { marginTop: 62, color: NAVY, fontSize: 30, fontWeight: 700 },
-  coverSubtitle: { marginTop: 13, fontSize: 13, color: MUTED },
-  coverRule: { marginTop: 34, width: 60, height: 2, backgroundColor: GOLD },
-  coverMetadata: { marginTop: 55, borderTopWidth: 1, borderTopColor: LINE, paddingTop: 18 },
-  metadataRow: { flexDirection: "row", marginBottom: 13 },
-  metadataLabel: { width: "30%", color: MUTED, fontSize: 8, textTransform: "uppercase", letterSpacing: 0.8 },
-  metadataValue: { width: "70%", fontSize: 10, fontWeight: 600 },
-  coverFooter: { position: "absolute", left: 58, right: 58, bottom: 55, color: MUTED, fontSize: 8 },
   header: { position: "absolute", top: 30, left: 42, right: 42, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 1, borderBottomColor: LINE, paddingBottom: 8 },
   headerBrand: { color: NAVY, fontSize: 10, fontWeight: 700 },
   headerLabel: { color: MUTED, fontSize: 7.5, textTransform: "uppercase", letterSpacing: 0.6 },
@@ -56,10 +46,6 @@ const translations = {
     preliminary: "Rekomendasi Awal",
     commercial: "Proposal Solusi",
     subtitle: "BinaHub Signature Solutions",
-    preparedFor: "Disusun untuk",
-    contact: "Kontak",
-    date: "Tanggal",
-    status: "Status",
     indicative: "Indikatif - perlu konfirmasi ruang lingkup",
     simulation: "SIMULASI - bukan penawaran resmi",
     confidential: "Disiapkan khusus untuk penerima - BinaHub",
@@ -102,10 +88,6 @@ const translations = {
     preliminary: "Preliminary Recommendation",
     commercial: "Solution Proposal",
     subtitle: "BinaHub Signature Solutions",
-    preparedFor: "Prepared for",
-    contact: "Contact",
-    date: "Date",
-    status: "Status",
     indicative: "Indicative - scope subject to confirmation",
     simulation: "SIMULATION - not an official offer",
     confidential: "Prepared exclusively for the recipient - BinaHub",
@@ -166,7 +148,8 @@ export function SignatureProposalReport({ formData, proposal: storedProposal, lo
   const estimated = proposal.selectedSolutions?.some(solution => solution.estimateIdr != null);
   const title = preliminary && !discussion ? copy.preliminary : copy.commercial;
   const company = formData.company || (locale === "en" ? "Your organization" : "Organisasi Anda");
-  const date = new Date(issuedAt).toLocaleDateString(locale === "en" ? "en-US" : "id-ID", { day: "numeric", month: "long", year: "numeric" });
+  const [headline, ...titleLines] = title.split(" ");
+  const coverTitle = [headline, titleLines.join(" ")] as const;
   const commercial = proposal.commercialSnapshot;
   const items = commercial?.items || [];
   const objectives = proposal.learningObjectives || [];
@@ -180,20 +163,9 @@ export function SignatureProposalReport({ formData, proposal: storedProposal, lo
     : items.map(item => ({ code: "", name: item.name, focus: "", benefits: undefined, estimateIdr: undefined, estimateDays: undefined }));
 
   return <Document title={`${title} - ${company}`} author="PT Binahub Solusi Transformasi" subject="BinaHub Signature Solutions">
-    <Page size="A4" style={styles.cover}>
-      <PDFBrand />
-      <Text style={[styles.kicker, { marginTop: 54 }]}>{copy.subtitle}</Text>
-      <Text style={styles.coverTitle}>{title}</Text>
-      <Text style={styles.coverSubtitle}>{proposal.proposedProgram || copy.subtitle}</Text>
-      <View style={styles.coverRule} />
-      <View style={styles.coverMetadata}>
-        <View style={styles.metadataRow}><Text style={styles.metadataLabel}>{copy.preparedFor}</Text><Text style={styles.metadataValue}>{company}</Text></View>
-        <View style={styles.metadataRow}><Text style={styles.metadataLabel}>{copy.contact}</Text><Text style={styles.metadataValue}>{formData.name || "-"}</Text></View>
-        <View style={styles.metadataRow}><Text style={styles.metadataLabel}>{copy.date}</Text><Text style={styles.metadataValue}>{date}</Text></View>
-        {((preliminary && !discussion) || proposal.isSimulation) && <View style={styles.metadataRow}><Text style={styles.metadataLabel}>{copy.status}</Text><Text style={styles.metadataValue}>{proposal.isSimulation ? copy.simulation : copy.indicative}</Text></View>}
-      </View>
-      <PDFFooter label={`${copy.confidential} | www.binahub.id`} />
-    </Page>
+    <ProposalCoverPage title={coverTitle} client={company} contact={formData.name}
+      description={proposal.proposedProgram || copy.subtitle} locale={locale} issuedAt={issuedAt}
+      status={proposal.isSimulation ? copy.simulation : preliminary && !discussion ? copy.indicative : undefined} />
 
     <Page size="A4" style={styles.page} wrap>
       <View style={styles.header} fixed><PDFBrand /><Text style={styles.headerLabel}>{title}</Text></View>

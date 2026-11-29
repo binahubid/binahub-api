@@ -34,7 +34,13 @@ async function check(name: string, document: React.ReactElement, expected: strin
   expected.forEach(text => expect(all).toContain(text));
   for (const [i, page] of pages.entries()) {
     expect(nodes(page).some(n => n.type === 'IMAGE'), `${name} page ${i + 1} original logo`).toBe(true);
-    expect(nodes(page).some(n => n.props?.render && content(n).includes(`${i + 1} / ${pages.length}`)), `${name} page ${i + 1} footer`).toBe(true);
+    const cover = i === 0 && (name.startsWith('proposal-') || name.startsWith('rekomendasi'));
+    if (cover) {
+      expect(content(page)).toContain('People. Learning. Elevated.');
+      expect(content(page)).toContain(form.company);
+    } else {
+      expect(nodes(page).some(n => n.props?.render && content(n).includes(`${i + 1} / ${pages.length}`)), `${name} page ${i + 1} footer`).toBe(true);
+    }
     if(name.startsWith('tbos') && content(page).includes('Catatan Observasi')) expect(content(page)).toContain('Fasilitator:');
     for (const node of nodes(page).filter(n => n.type === 'TEXT' && n.lines?.length && n.style?.fontSize)) {
       expect(node.style?.lineHeight, `${name} stable leading`).toBeUndefined();

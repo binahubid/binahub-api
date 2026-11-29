@@ -3,6 +3,7 @@ import { Document,Link,Page,Text,View,StyleSheet,renderToBuffer } from '@react-p
 import { type SpinReport,SpinReportSchema } from './report';
 import { spinSummaryPoints } from './summary-points';
 import { PDFHeader, PDFFooter, pdfStyles, pdfFont, pdfOverviewStyles as overview } from '../pdf-brand';
+import { ProposalCoverPage } from '../proposal-cover';
 
 const s=StyleSheet.create({
  page:{...pdfStyles.page},
@@ -24,6 +25,8 @@ export function SpinPDF({report:r}:{report:SpinReport}){
  const programs=r.solutions.length?r.solutions:r.exploration||[],review=!r.solutions.length&&programs.length>0;
  const advisory=r.advisory||{title:programs.length?'Arah pengembangan yang direkomendasikan':'Mari perjelas arah pengembangan Anda',description:programs.length?'Program berikut menghubungkan kebutuhan kerja dengan fokus pengembangan.':'Belum ada program yang ditetapkan. Gunakan ringkasan ini untuk memperjelas sasaran dan pendekatan bersama BinaHub.',reasons:[]};
  return <Document title="Rekomendasi Pengembangan Organisasi" author="BinaHub" creationDate={new Date(r.issuedAt)} modificationDate={new Date(r.issuedAt)}>
+  <ProposalCoverPage title={["Rekomendasi", "Pengembangan", "Organisasi"]} client={r.company}
+   issuedAt={r.issuedAt} reference={r.reference.slice(0,8).toUpperCase()}/>
   <Page size="A4" style={s.page}>
    <PDFHeader title="Rekomendasi pengembangan organisasi" meta={`${r.company} | ${new Date(r.issuedAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})} | Referensi ${r.reference.slice(0,8).toUpperCase()}`}/>
    <Text style={s.h}>Arah pengembangan, dalam satu pandangan</Text>

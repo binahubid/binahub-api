@@ -1,12 +1,11 @@
 import React from "react";
-import path from "node:path";
-import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  Defs, Document, Font, Image as PDFImage, LinearGradient, Link, Page, Path, Rect, Stop, StyleSheet, Svg,
+  Defs, Document, LinearGradient, Page, Path, Rect, Stop, StyleSheet, Svg,
   Text, View, renderToBuffer,
 } from "@react-pdf/renderer";
 import { PDFBrand, PDFFooter, pdfStyles as base } from "@/lib/pdf-brand";
+import { ProposalCoverPage, proposalFont } from "@/lib/proposal-cover";
 import { spinSummaryPoints } from "@/lib/spin/summary-points";
 import type { ProposalSnapshot } from "./proposal";
 
@@ -17,21 +16,7 @@ const gold = "#d9a441";
 const lightGold = "#ffd98b";
 const muted = "#375578";
 const sky = "#e8f3ff";
-const proposalFont = "Plus Jakarta Sans";
-const fontDirectory = path.join(process.cwd(), "public/fonts");
-
-// Static weights from the same release used by the public website.
-Font.register({
-  family: proposalFont,
-  fonts: [
-    { src: path.join(fontDirectory, "PlusJakartaSans-Regular.ttf"), fontWeight: 400 },
-    { src: path.join(fontDirectory, "PlusJakartaSans-SemiBold.ttf"), fontWeight: 600 },
-    { src: path.join(fontDirectory, "PlusJakartaSans-Bold.ttf"), fontWeight: 700 },
-  ],
-});
-const coverImage = { data: readFileSync(path.join(process.cwd(), "public/brand/consultant-proposal-cover.jpg")), format: "jpg" as const };
 const month = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
-const issuedDate = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" });
 
 export const rupiah = (v: number | null) => v === null ? "—" : "Rp" + v.toLocaleString("id-ID");
 
@@ -49,24 +34,6 @@ const venueLabels: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoo
 
 const s = StyleSheet.create({
   page: { ...base.page, fontFamily: proposalFont, color: "#18304f" },
-  cover: { position: "relative", height: 841.89, paddingTop: 38 },
-  coverPhoto: { position: "absolute", left: 0, top: 83, width: 595.28, height: 372.6, objectFit: "contain" },
-  coverArt: { position: "absolute", left: 0, right: 0, top: 373, bottom: 0 },
-  coverTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
-  coverDate: { alignItems: "flex-end", paddingTop: 4 },
-  coverTitleBlock: { position: "absolute", left: 42, right: 42, top: 465 },
-  coverTitle: { fontSize: 53, fontWeight: 700, color: "#fff", letterSpacing: -2.1 },
-  coverSubtitle: { fontSize: 33, fontWeight: 600, color: "#d9ecff", letterSpacing: -1.05, marginTop: -3 },
-  coverClientPanel: {
-    position: "absolute", left: 42, right: 42, top: 620, paddingVertical: 13, paddingHorizontal: 17,
-    borderLeftWidth: 2, borderLeftColor: gold, backgroundColor: "#fff", borderTopRightRadius: 15,
-  },
-  coverClient: { fontSize: 19, fontWeight: 700, color: navy, marginTop: 4, marginBottom: 5 },
-  coverClientLong: { fontSize: 13.5 },
-  coverDetail: { fontSize: 9.5, color: muted, marginTop: 2 },
-  coverBottom: { position: "absolute", bottom: 31, left: 42, right: 42, flexDirection: "row", justifyContent: "space-between" },
-  coverTagline: { fontSize: 8.5, color: "#d9ecff", letterSpacing: .25 },
-  coverWeb: { fontSize: 9, color: "#fff", textDecoration: "none", fontWeight: 700 },
   subhead: { marginTop: 14, marginBottom: 7, fontSize: 12, fontWeight: 700, color: navy },
   sectionTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   headRef: { fontSize: 8, color: muted, marginTop: 7, fontWeight: 700 },
@@ -124,25 +91,6 @@ const diagramTones = {
   last: { fill: "#fff2d6", marker: "#976016" },
 };
 type DiagramStage = { label: string; items: string[]; tone: keyof typeof diagramTones };
-
-function CoverBackdrop() {
-  return (
-    <Svg fixed width={595.28} height={468.89} viewBox="0 0 595.28 469" style={s.coverArt}>
-      <Defs>
-        <LinearGradient id="cover-blue" x1="0%" y1="32%" x2="100%" y2="72%">
-          <Stop offset="0%" stopColor={midnight} />
-          <Stop offset="58%" stopColor={navy} />
-          <Stop offset="100%" stopColor="#1b5eac" />
-        </LinearGradient>
-      </Defs>
-      <Path d="M0 68C165 29 224 84 357 60C460 41 502 17 595.28 8V469H0Z" fill="#dcecff" />
-      <Path d="M0 78C159 40 228 97 371 65C466 44 522 20 595.28 18V469H0Z" fill="url(#cover-blue)" />
-      <Path d="M0 78C159 40 228 97 371 65C466 44 522 20 595.28 18" fill="none" stroke={gold} strokeWidth={1.3} />
-      <Path d="M341 470C425 364 494 313 595.28 296M379 470C449 388 522 349 595.28 334M425 470C484 411 536 386 595.28 373"
-        fill="none" stroke="#a3d1ff" strokeWidth={.9} strokeOpacity={.29} />
-    </Svg>
-  );
-}
 
 function BluePanelBackdrop() {
   return (
@@ -235,7 +183,6 @@ function InvestmentBreakdown({ program, additional, isEstimate }: { program: num
 
 export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: string) {
   const code = consultantProposalCode(p.issuedAt, proposalId);
-  const date = issuedDate.format(new Date(p.issuedAt));
   const client = p.company || p.name;
   const components = p.additionalComponents ?? [];
   const programTotal = p.programs.reduce((value, program) => value + (program.total ?? 0), 0);
@@ -259,32 +206,9 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
     <Document title={`Proposal Program Pengembangan | ${p.company}`}
       author={`${p.consultant} | BinaHub`} subject={code}
       creationDate={new Date(p.issuedAt)} modificationDate={new Date(p.issuedAt)}>
-      <Page size="A4" style={[s.page, s.cover]}>
-        <PDFImage src={coverImage} style={s.coverPhoto} />
-        <CoverBackdrop />
-        <View style={s.coverTop}>
-          <PDFBrand />
-          <View style={s.coverDate}>
-            <Text style={s.headRef}>{code}</Text>
-            <Text style={[base.note, { marginTop: 5 }]}>{date}</Text>
-          </View>
-        </View>
-        <View style={s.coverTitleBlock}>
-          <Text style={s.coverTitle}>Proposal</Text>
-          <Text style={s.coverSubtitle}>Program Pengembangan</Text>
-        </View>
-        <View style={s.coverClientPanel}>
-          <CornerBackdrop color={blue} />
-          <Text style={base.note}>Disiapkan untuk</Text>
-          <Text style={client.length > 56 ? [s.coverClient, s.coverClientLong] : s.coverClient}>{client}</Text>
-          {p.company && p.name && <Text style={s.coverDetail}>{p.name}</Text>}
-          <Text style={s.coverDetail}>{p.consultant} · Konsultan BinaHub</Text>
-        </View>
-        <View style={s.coverBottom} fixed>
-          <Text style={s.coverTagline}>People. Learning. Elevated.</Text>
-          <Link style={s.coverWeb} src="https://binahub.id">binahub.id</Link>
-        </View>
-      </Page>
+      <ProposalCoverPage title={["Proposal", "Program", "Pengembangan"]}
+        client={client} contact={p.company ? p.name : undefined} sender={p.consultant}
+        senderRole="Konsultan BinaHub" issuedAt={p.issuedAt} reference={code} />
       <Page size="A4" style={s.page}>
         <SectionHeader code={code} label="RINGKASAN USULAN" title="Kebutuhan dan rencana pelaksanaan" />
         <View style={s.metrics} wrap={false}>

@@ -7,10 +7,10 @@ const pdfAssets = [
   './public/fonts/Inter-Bold.ttf',
 ];
 
-const consultantPdfAssets = [
+const proposalPdfAssets = [
   ...pdfAssets,
   './public/fonts/PlusJakartaSans-*.ttf',
-  './public/brand/consultant-proposal-cover.jpg',
+  './public/brand/proposal-cover-diagonal.jpg',
 ];
 
 const nextConfig: NextConfig = {
@@ -18,13 +18,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pdfjs-dist", "@napi-rs/canvas"],
   outputFileTracingIncludes: {
     ...Object.fromEntries([
-    '/api/assessment', '/api/admin/assessments',
-    '/api/admin/proposals/preview', '/api/proposal/view', '/api/tbos/export',
-    '/api/admin/program-questionnaires/export', '/api/peta/*',
-    '/api/discovery/spin/*', '/api/admin/discovery/*',
+      '/api/tbos/export', '/api/admin/program-questionnaires/export', '/api/peta/*',
     ].map(route => [route, pdfAssets])),
-    '/api/konsultan/*': consultantPdfAssets,
-    '/api/assessment/worker': consultantPdfAssets,
+    ...Object.fromEntries([
+      '/api/konsultan/*', '/api/assessment/worker', '/api/assessment',
+      '/api/admin/assessments', '/api/admin/proposals/preview', '/api/proposal/view',
+      '/api/discovery/spin/*', '/api/admin/discovery/*',
+    ].map(route => [route, proposalPdfAssets])),
     '/api/konsultan/materials/*': [
       './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
       './node_modules/@napi-rs/canvas-linux-x64-gnu/*.node',
