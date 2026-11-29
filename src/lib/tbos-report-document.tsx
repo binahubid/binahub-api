@@ -1,4 +1,4 @@
-﻿import {
+import {
   Circle,
   Document,
   Line,
@@ -14,7 +14,9 @@ import type {
   TbosProgramReport,
   TbosTeamReport,
 } from "@/lib/tbos-report-data";
-import { PDFBrand, PDFFooter, pdfStyles } from './pdf-brand';
+import { PDFBrand, PDFFooter } from './pdf-brand';
+import { ProposalCoverPage } from './proposal-cover';
+import { ReportArtwork, ReportBanner, reportPage } from './report-pdf';
 
 const NAVY = "#071B3D";
 const BLUE = "#0B2C6B";
@@ -24,11 +26,11 @@ const SLATE = "#475569";
 const BORDER = "#DCE3EC";
 
 const styles = StyleSheet.create({
-  page: { ...pdfStyles.page },
-  header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", borderBottomWidth: 2, borderBottomColor: GOLD, paddingBottom: 9, marginBottom: 15 },
+  page: reportPage,
+  header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", borderBottomWidth: 0.8, borderBottomColor: BORDER, paddingBottom: 9, marginBottom: 15 },
   brand: { fontSize: 17, fontWeight: 700, color: BLUE },
   brandAccent: { color: GOLD },
-  eyebrow: { fontSize: 8.5, fontWeight: 700, color: GOLD, letterSpacing: 1.2, textTransform: "uppercase" },
+  eyebrow: { fontSize: 8.5, fontWeight: 700, color: "#805014", letterSpacing: 1.2, textTransform: "uppercase" },
   pageTitle: { marginTop: 6, fontSize: 20, fontWeight: 600, color: BLUE },
   meta: { marginTop: 3, fontSize: 8.5, color: "#64748B" },
   footer: { position: "absolute", bottom: 14, left: 34, right: 34, flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.7, borderTopColor: BORDER, paddingTop: 5, fontSize: 8.5, color: "#64748B" },
@@ -36,15 +38,15 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 14, fontWeight: 600, color: BLUE, marginBottom: 10 },
   sectionDescription: { marginTop: -3, marginBottom: 8, fontSize: 8.5, color: "#64748B" },
   metrics: { flexDirection: "row", gap: 7, marginBottom: 15 },
-  metric: { flex: 1, borderWidth: 0.8, borderColor: BORDER, borderRadius: 7, backgroundColor: PAPER, padding: 9 },
+  metric: { flex: 1, borderWidth: 0.8, borderColor: BORDER, borderRadius: 5, backgroundColor: PAPER, padding: 9 },
   metricLabel: { fontSize: 8.5, color: "#64748B", textTransform: "uppercase", letterSpacing: 0.5 },
   metricValue: { marginTop: 3, fontSize: 15, fontWeight: 700, color: BLUE },
   twoColumns: { flexDirection: "row", gap: 10 },
   column: { flex: 1 },
-  callout: { borderRadius: 7, padding: 10, backgroundColor: "#F0F7FF", borderWidth: 0.8, borderColor: "#CFE0F7" },
+  callout: { borderRadius: 5, padding: 10, backgroundColor: "#F0F7FF", borderWidth: 0.8, borderColor: "#CFE0F7" },
   calloutTitle: { fontSize: 8, fontWeight: 700, color: BLUE, marginBottom: 4 },
   calloutText: { fontSize: 10.5, color: SLATE },
-  listCard: { borderRadius: 7, padding: 9, borderWidth: 0.8, borderColor: BORDER },
+  listCard: { borderRadius: 5, padding: 9, borderWidth: 0.8, borderColor: BORDER },
   listRow: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 5 },
   listIndex: { width: 15, height: 15, borderRadius: 8, backgroundColor: NAVY, color: "#FFFFFF", textAlign: "center", paddingTop: 3, fontSize: 8.5, fontWeight: 700 },
   listText: { flex: 1, fontSize: 8.5, color: SLATE },
@@ -62,7 +64,7 @@ const styles = StyleSheet.create({
   tableRowAlt: { backgroundColor: PAPER },
   tableCell: { fontSize: 9, color: "#334155", paddingVertical: 8, paddingRight: 6 },
   radarGrid: { flexDirection: "row", flexWrap: "wrap", gap: 9 },
-  radarCard: { width: "48.7%", borderWidth: 0.8, borderColor: BORDER, borderRadius: 7, padding: 8, backgroundColor: "#FFFFFF" },
+  radarCard: { width: "48.7%", borderWidth: 0.8, borderColor: BORDER, borderRadius: 5, padding: 8, backgroundColor: "#FFFFFF" },
   radarTitle: { fontSize: 8.5, fontWeight: 700, color: NAVY },
   radarMeta: { marginTop: 2, fontSize: 8.5, color: "#64748B" },
   radarBody: { flexDirection: "row", alignItems: "center", gap: 4 },
@@ -77,16 +79,16 @@ const styles = StyleSheet.create({
   heatmapDimensionHeader: { flex: 1, paddingHorizontal: 2, paddingVertical: 6, textAlign: "center", alignSelf: "stretch" },
   heatmapCell: { flex: 1, height: 18, marginHorizontal: 1.5, borderRadius: 3, alignItems: "center", justifyContent: "center" },
   heatmapCellText: { fontSize: 8.5, fontWeight: 700 },
-  batchCard: { marginBottom: 9, borderWidth: 0.8, borderColor: BORDER, borderRadius: 7, padding: 9, backgroundColor: PAPER },
+  batchCard: { marginBottom: 9, borderWidth: 0.8, borderColor: BORDER, borderRadius: 5, padding: 9, backgroundColor: PAPER },
   batchHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 7 },
   batchName: { fontSize: 9, fontWeight: 700, color: NAVY },
   batchScore: { fontSize: 9, fontWeight: 700, color: GOLD },
-  teamHero: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderRadius: 9, padding: 12, backgroundColor: NAVY, color: "#FFFFFF", marginBottom: 12 },
+  teamHero: { position: "relative", overflow: "hidden", flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderRadius: 5, padding: 12, backgroundColor: NAVY, color: "#FFFFFF", marginBottom: 12 },
   teamName: { fontSize: 17, fontWeight: 700, color: "#FFFFFF" },
   teamMeta: { marginTop: 3, fontSize: 8.5, color: "#CBD5E1" },
   teamScore: { fontSize: 22, fontWeight: 700, color: "#F3CE7A", textAlign: "right" },
   teamScoreLabel: { marginTop: 2, fontSize: 8.5, color: "#CBD5E1", textAlign: "right", textTransform: "uppercase" },
-  rosterBox: { borderWidth: 0.8, borderColor: BORDER, borderRadius: 7, padding: 9, backgroundColor: PAPER },
+  rosterBox: { borderWidth: 0.8, borderColor: BORDER, borderRadius: 5, padding: 9, backgroundColor: PAPER },
   memberRow: { flexDirection: "row", justifyContent: "space-between", gap: 6, paddingVertical: 2, borderBottomWidth: 0.4, borderBottomColor: BORDER },
   memberName: { fontSize: 9.5, color: "#334155", flex: 1, paddingRight: 8 },
   captain: { fontSize: 8.5, fontWeight: 700, color: "#9A6A12" },
@@ -184,7 +186,8 @@ function TeamDetailPage({ report, team, scopeLabel }: { report: TbosProgramRepor
     <Page size="A4" style={styles.page} wrap>
       <ReportHeader eyebrow="Laporan per Tim" title={team.name} report={report} scopeLabel={scopeLabel} />
       <View style={styles.teamHero} wrap={false}>
-        <View>
+        <ReportArtwork />
+        <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={styles.teamName}>{team.name}</Text>
           <Text style={styles.teamMeta}>{team.batch} | {team.observations.length} observasi | {team.members.length} anggota</Text>
         </View>
@@ -250,6 +253,14 @@ export function TbosGroupReportDocument({ report, batch }: { report: TbosProgram
   const eyebrow = batch ? "Laporan per Batch" : "Laporan Grup";
   return (
     <Document title={`T-BOS - ${batch ? `Batch ${batch} - ` : ""}${report.program.title}`} author="BinaHub" subject="T-BOS Group Report">
+      <ProposalCoverPage
+        title={["Laporan", "T-BOS", batch ? "Hasil per Batch" : "Hasil Grup"]}
+        client={report.program.title}
+        contact={batch}
+        issuedAt={report.generatedAt}
+        reference={report.program.code}
+        status="Dokumen rahasia"
+      />
       <Page size="A4" style={styles.page}>
         <ReportHeader eyebrow={eyebrow} title="Ringkasan Eksekutif" report={report} scopeLabel={scopeLabel} />
         <View style={styles.metrics}>
@@ -259,7 +270,7 @@ export function TbosGroupReportDocument({ report, batch }: { report: TbosProgram
           <Metric label="Skor rata-rata" value={formatScore(report.overallScore)} />
         </View>
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Gambaran Organisasi</Text>
+          <ReportBanner title="Gambaran Organisasi" />
           <View style={styles.callout}>
             <Text style={styles.calloutText}>{executiveNarrative(report)}</Text>
           </View>
@@ -378,7 +389,19 @@ export function TbosGroupReportDocument({ report, batch }: { report: TbosProgram
 }
 
 export function TbosTeamReportDocument({ report, team }: { report: TbosProgramReport; team: TbosTeamReport }) {
-  return <Document title={`T-BOS - ${team.name}`} author="BinaHub" subject="T-BOS Team Report"><TeamDetailPage report={report} team={team} /></Document>;
+  return (
+    <Document title={`T-BOS - ${team.name}`} author="BinaHub" subject="T-BOS Team Report">
+      <ProposalCoverPage
+        title={["Laporan", "T-BOS", "Hasil Tim"]}
+        client={team.name}
+        contact={report.program.title}
+        issuedAt={report.generatedAt}
+        reference={report.program.code}
+        status="Dokumen rahasia"
+      />
+      <TeamDetailPage report={report} team={team} />
+    </Document>
+  );
 }
 
 function executiveNarrative(report: TbosProgramReport) {
@@ -396,7 +419,7 @@ function formatDate(value: string) {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
-  return date.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  return date.toLocaleDateString("id-ID", { timeZone: "Asia/Jakarta", day: "2-digit", month: "short", year: "numeric" });
 }
 
 function radarPoints(values: number[], radius: number, center: number) {

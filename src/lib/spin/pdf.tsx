@@ -2,21 +2,19 @@ import React from 'react';
 import { Document,Link,Page,Text,View,StyleSheet,renderToBuffer } from '@react-pdf/renderer';
 import { type SpinReport,SpinReportSchema } from './report';
 import { spinSummaryPoints } from './summary-points';
-import { PDFHeader, PDFFooter, pdfStyles, pdfFont, pdfOverviewStyles as overview } from '../pdf-brand';
+import { PDFHeader, PDFFooter, pdfStyles, pdfOverviewStyles as overview } from '../pdf-brand';
 import { ProposalCoverPage } from '../proposal-cover';
+import { ReportBanner, reportPage } from '../report-pdf';
 
 const s=StyleSheet.create({
- page:{...pdfStyles.page},
- head:{backgroundColor:'#0b2c6b',padding:20,borderRadius:9,marginBottom:18},brand:{fontSize:13,fontFamily:pdfFont,fontWeight:600,color:'#ffffff',marginBottom:12},
- title:{fontSize:23,fontFamily:pdfFont,fontWeight:600,color:'#ffffff',marginBottom:10},company:{fontSize:11,color:'#e0e9fb'},meta:{fontSize:8.5,color:'#cfddf7',marginTop:10},
+ page:reportPage,
  h:{...pdfStyles.h},sub:{...pdfStyles.sub},
  path:overview.path,pathCell:overview.cell,pathEnd:overview.cellAccent,
- label:overview.label,status:{padding:13,backgroundColor:'#f1f5fb',borderRadius:7,marginBottom:20},
- note:{...pdfStyles.note,marginTop:6},section:{marginTop:20},programHead:{paddingBottom:12,borderBottomWidth:1,borderBottomColor:'#dce4ef',marginBottom:16},programTitle:{fontSize:20,fontFamily:pdfFont,fontWeight:600,color:'#0b2c6b'},
- row:overview.row,main:overview.main,aside:overview.aside,
+ label:{...overview.label,fontFamily:reportPage.fontFamily},status:{padding:13,backgroundColor:'#f1f5fb',borderRadius:5,marginBottom:20},
+ note:{...pdfStyles.note,marginTop:6},section:{marginTop:20},
+ row:overview.row,main:overview.main,aside:{...overview.aside,borderRadius:5},
  evidence:{marginBottom:10,fontSize:9.5},objective:{fontSize:8.5,color:'#526479',marginTop:5},tags:{fontSize:9,color:'#0b2c6b',marginTop:5},
- price:{fontSize:14,fontFamily:pdfFont,fontWeight:600,color:'#0b2c6b',marginBottom:10},line:{marginBottom:7},rule:{borderBottomWidth:1,borderBottomColor:'#dce4ef',paddingBottom:8,marginBottom:9},
- footer:{position:'absolute',bottom:22,left:36,right:36,fontSize:8.5,color:'#526479',flexDirection:'row',justifyContent:'space-between'},
+ price:{fontSize:14,fontWeight:600,color:'#0b2c6b',marginBottom:10},line:{marginBottom:7},rule:{borderBottomWidth:1,borderBottomColor:'#dce4ef',paddingBottom:8,marginBottom:9},
  body:{marginBottom:8},snapshot:{marginBottom:10,width:'100%',fontSize:9.5},snapshots:{gap:6},small:{fontSize:8.5,color:'#526479'},
 });
 const footer=<PDFFooter label="BinaHub | Rekomendasi pengembangan organisasi"/>;
@@ -29,7 +27,7 @@ export function SpinPDF({report:r}:{report:SpinReport}){
    issuedAt={r.issuedAt} reference={r.reference.slice(0,8).toUpperCase()}/>
   <Page size="A4" style={s.page}>
    <PDFHeader title="Rekomendasi pengembangan organisasi" meta={`${r.company} | ${new Date(r.issuedAt).toLocaleDateString('id-ID',{timeZone:'Asia/Jakarta'})} | Referensi ${r.reference.slice(0,8).toUpperCase()}`}/>
-   <Text style={s.h}>Arah pengembangan, dalam satu pandangan</Text>
+   <ReportBanner title="Ringkasan arah pengembangan" />
    <View style={s.path}>{[['Kebutuhan utama',r.summary.problem],['Dampak pada pekerjaan',r.summary.impact],['Hasil yang diharapkan',r.summary.outcome]].map(([label,value],index)=><View key={label} style={index===2?[s.pathCell,s.pathEnd]:s.pathCell}><Text style={s.label}>{label}</Text>{spinSummaryPoints(value).slice(0,3).map(point=><Text key={point} style={s.line}>- {brief(point)}</Text>)}{spinSummaryPoints(value).length>3&&<Text style={s.note}>Rincian lainnya pada bagian konteks kebutuhan.</Text>}</View>)}</View>
    <View style={s.status}><Text style={s.sub}>{advisory.title}</Text><Text>{advisory.description}</Text>{advisory.reasons.map(reason=><Text key={reason} style={s.note}>{reason}</Text>)}</View>
    <Text style={s.h}>{review?'Opsi program untuk konsultasi':'Program yang relevan'}</Text>
@@ -60,6 +58,7 @@ export function SpinPDF({report:r}:{report:SpinReport}){
   </Page>;})}
   <Page size="A4" style={s.page}>
    <PDFHeader title="Rencana tindak lanjut" meta={`${r.company} | Persiapan pelaksanaan`}/>
+   <ReportBanner title="Daftar persiapan" />
    <View style={s.row}><View style={s.main}><Text style={s.h}>Sebelum pelaksanaan</Text>{r.confirmations.map(text=><Text key={text} style={s.line}>- {text}</Text>)}{r.taxNote&&<Text style={s.note}>{r.taxNote}</Text>}</View><View style={s.aside}><Text style={s.sub}>Langkah berikutnya</Text><Text style={s.line}>1. Selaraskan sasaran dan prioritas.</Text><Text style={s.line}>2. Tentukan peserta, ruang lingkup, dan jadwal.</Text><Text style={s.line}>3. Finalisasi proposal dan pelaksanaan.</Text><Text style={s.note}>Preferensi Anda: {r.nextStep}</Text><Text style={s.note}>Hubungi admin@binahub.id</Text>{r.bookingUrl&&<Text style={s.note}>{r.bookingUrl}</Text>}</View></View>
    <View style={s.section}><Text style={s.h} minPresenceAhead={80}>Ringkasan dan rincian pengisian</Text></View>
    {[['Konteks',r.summary.situation],['Kebutuhan utama',r.summary.problem],['Dampak pada pekerjaan',r.summary.impact],['Hasil yang diharapkan',r.summary.outcome]].map(([label,value])=><View key={label} style={s.evidence}><Text style={s.label}>{label}</Text>{spinSummaryPoints(value).map(point=><Text key={point} style={s.line}>- {point}</Text>)}</View>)}

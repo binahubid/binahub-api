@@ -13,16 +13,17 @@ const content=(node:LayoutNode):string=>[node.value||'',...(node.children||[]).m
 const nodes=(node:LayoutNode):LayoutNode[]=>[node,...(node.children||[]).flatMap(nodes)];
 
 describe('PETA PDF reports',()=>{
- it('prints a legible numbered confidentiality footer on every page',async()=>{
+ it('prints numbered confidentiality footers on the report pages',async()=>{
   await renderToBuffer(React.cloneElement(PetaGroupPDF({data:group}),{onRender:(props:unknown)=>{
    const pages=(props as {_INTERNAL__LAYOUT__DATA_:{children:LayoutNode[]}})._INTERNAL__LAYOUT__DATA_.children;
-   expect(pages).toHaveLength(2);
-   for(const [i,page] of pages.entries()){
+   expect(pages).toHaveLength(3);
+   expect(content(pages[0])).toContain('Dokumen rahasia');
+   for(const [i,page] of pages.slice(1).entries()){
     const footer=nodes(page).find(node=>node.props?.render)!;
     expect(footer.lines?.length).toBeGreaterThan(0);expect(footer.box.top+footer.box.height).toBeLessThan(842);
     expect(content(page).replace(/\s+/g,' ')).toContain('Rahasia | PETA - BinaHub');
     expect(content(page)).not.toMatch(/internal admin pendamping/i);
-    expect(footer.children[0].value).toContain(`${i+1} / 2`);
+    expect(footer.children[0].value).toContain(`${i+2} / 3`);
    }
   }}));
  });
@@ -32,8 +33,11 @@ describe('PETA PDF reports',()=>{
   for(const document of [PetaIndividualPDF({data:individual}),PetaGroupPDF({data:group})]){
    await renderToBuffer(React.cloneElement(document,{onRender:(props:unknown)=>{
     const pages=(props as {_INTERNAL__LAYOUT__DATA_:{children:LayoutNode[]}})._INTERNAL__LAYOUT__DATA_.children;
-    expect(pages).toHaveLength(2);
-    for(const page of pages){
+    expect(pages).toHaveLength(3);
+    expect(content(pages[0])).toContain('People. Learning. Elevated.');
+    expect(pages[0].box.width).toBeCloseTo(595.28, 1);
+    expect(pages[0].box.height).toBeCloseTo(841.89, 1);
+    for(const page of pages.slice(1)){
      const logo=nodes(page).find(node=>node.type==='IMAGE');expect(logo?.props.src).toEqual({data:readFileSync(logoPath),format:'png'});expect(logo?.box.width).toBeCloseTo(116);
      for(const node of nodes(page).filter(node=>node.type==='TEXT'&&node.lines?.length&&node.style?.fontSize)){
       expect(node.style?.lineHeight).toBeUndefined();
@@ -67,7 +71,7 @@ describe('PETA PDF reports',()=>{
   const buffer=await renderToBuffer(React.cloneElement(document,{onRender:(props:unknown)=>{
    const pages=(props as {_INTERNAL__LAYOUT__DATA_:{children:LayoutNode[]}})._INTERNAL__LAYOUT__DATA_.children;
    expect(pages.length).toBeGreaterThan(2);
-   for(const page of pages.slice(1)){
+   for(const page of pages.slice(2)){
     expect(content(page)).toContain('Rincian hasil peserta');
     expect(nodes(page).find(node=>node.props?.render)?.lines?.length).toBeGreaterThan(0);
     for(const row of page.children.filter(node=>content(node).includes('Peserta sintetis dengan nama panjang'))){expect(row.box.top+row.box.height).toBeLessThanOrEqual(794);}

@@ -5,12 +5,9 @@ const pdfAssets = [
   './public/fonts/Inter-Regular.ttf',
   './public/fonts/Inter-SemiBold.ttf',
   './public/fonts/Inter-Bold.ttf',
-];
-
-const proposalPdfAssets = [
-  ...pdfAssets,
   './public/fonts/PlusJakartaSans-*.ttf',
   './public/brand/proposal-cover-diagonal.jpg',
+  './public/brand/report-section-folds.jpg',
 ];
 
 const nextConfig: NextConfig = {
@@ -19,12 +16,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     ...Object.fromEntries([
       '/api/tbos/export', '/api/admin/program-questionnaires/export', '/api/peta/*',
-    ].map(route => [route, pdfAssets])),
-    ...Object.fromEntries([
-      '/api/konsultan/*', '/api/assessment/worker', '/api/assessment',
-      '/api/admin/assessments', '/api/admin/proposals/preview', '/api/proposal/view',
+      '/api/assessment/worker', '/api/assessment', '/api/admin/assessments',
       '/api/discovery/spin/*', '/api/admin/discovery/*',
-    ].map(route => [route, proposalPdfAssets])),
+      '/api/konsultan/*', '/api/admin/proposals/preview', '/api/proposal/view',
+    ].map(route => [route, pdfAssets])),
     '/api/konsultan/materials/*': [
       './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
       './node_modules/@napi-rs/canvas-linux-x64-gnu/*.node',

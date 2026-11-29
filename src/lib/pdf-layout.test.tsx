@@ -25,7 +25,7 @@ const proposal: ProposalResult = { opening: paragraph.repeat(3), proposedProgram
 const teams = Array.from({ length: 16 }, (_, i) => ({ id: `t-${i}`, name: `Tim Sintetis ${i + 1}`, batch: 'Batch Contoh', members: Array.from({ length: 16 }, (_, j) => ({ name: `Anggota contoh dengan nama panjang ${j + 1}`, isCaptain: j === 0 })) }));
 const tbos = buildTbosProgramReport({ program: { id: 'synthetic', code: 'QA-PDF', title: 'Program Pengujian Tata Letak', startDate: null, endDate: null }, teams, observations: teams.map(t => ({ id: t.id, teamId: t.id, missionCode: 'contoh', missionName: 'Observasi kerja sama', facilitatorName: 'Pendamping Contoh', status: 'submitted', observedAt: '2026-11-02T03:00:00Z', submittedAt: '2026-11-02T03:00:00Z', notes: paragraph.repeat(12) + 'AKHIR CATATAN', scores: TBOS_REPORT_DIMENSIONS.map(d => ({ dimensionCode: d.code, dimensionName: d.name, levelValue: 3 })) })), generatedAt: '2026-11-02T03:00:00Z' });
 
-async function check(name: string, document: React.ReactElement, expected: string[]) {
+async function check(name: string, document: React.ReactElement, expected: string[], recipient = form.company) {
   let pages: Node[] = [];
   const resolved = (document.type as (props: unknown) => React.ReactElement<DocumentProps>)(document.props);
   const buffer = await renderToBuffer(React.cloneElement(resolved, { onRender: (props: unknown) => { pages = (props as { _INTERNAL__LAYOUT__DATA_: { children: Node[] } })._INTERNAL__LAYOUT__DATA_.children; } }));
@@ -34,10 +34,11 @@ async function check(name: string, document: React.ReactElement, expected: strin
   expected.forEach(text => expect(all).toContain(text));
   for (const [i, page] of pages.entries()) {
     expect(nodes(page).some(n => n.type === 'IMAGE'), `${name} page ${i + 1} original logo`).toBe(true);
-    const cover = i === 0 && (name.startsWith('proposal-') || name.startsWith('rekomendasi'));
-    if (cover) {
+    if (i === 0) {
+      expect(page.box.width).toBeCloseTo(595.28, 1);
+      expect(page.box.height).toBeCloseTo(841.89, 1);
       expect(content(page)).toContain('People. Learning. Elevated.');
-      expect(content(page)).toContain(form.company);
+      expect(content(page).replace(/\s+/g, ' ')).toContain(recipient);
     } else {
       expect(nodes(page).some(n => n.props?.render && content(n).includes(`${i + 1} / ${pages.length}`)), `${name} page ${i + 1} footer`).toBe(true);
     }
@@ -56,7 +57,7 @@ async function check(name: string, document: React.ReactElement, expected: strin
 }
 describe('Shared BinaHub PDF layout', () => {
   it.each(['id', 'en'] as const)('preserves organization report data and long text in %s', async locale => {
-    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} />, ['AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67']);
+    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, ['AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67', locale === 'en' ? 'PREPARED FOR' : 'DISIAPKAN UNTUK']);
   }, 30000);
   it.each(['commercial', 'preliminary'] as const)('paginates %s proposal rows and final section', async documentKind => {
     await check(`proposal-${documentKind}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, documentKind }} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Konfirmasi ruang lingkup bersama BinaHub.']);
@@ -66,16 +67,20 @@ describe('Shared BinaHub PDF layout', () => {
   }, 30000);
   it('preserves a long questionnaire answer across pages', async () => {
     const questions = [{ id: 'q1', position: 1, question_type: 'long_text', prompt: 'Apa yang akan Anda terapkan?', required: true, options: null, correct_answer: null, points: 0, scale_min: null, scale_max: null }];
-    await check('kuesioner', <ProgramQuestionnaireReportDocument program={{ code: 'QA-PDF', title: 'Program Contoh' }} questionnaire={{ title: 'Refleksi Pembelajaran', kind: 'binainsight', passing_score: null }} questions={questions} submissions={[{ id: 's1', participantName: 'Peserta Contoh', participantEmail: null, attemptNumber: 1, submittedAt: '2026-11-02T03:00:00Z', score: null, maximumScore: null, percentage: null, answers: [{ questionId: 'q1', value: paragraph.repeat(60) + 'AKHIR JAWABAN' }], evaluations: [] }]} />, ['AKHIR JAWABAN']);
+    await check('kuesioner', <ProgramQuestionnaireReportDocument program={{ code: 'QA-PDF', title: 'Program Contoh' }} questionnaire={{ title: 'Refleksi Pembelajaran', kind: 'binainsight', passing_score: null }} questions={questions} submissions={[{ id: 's1', participantName: 'Peserta Contoh', participantEmail: null, attemptNumber: 1, submittedAt: '2026-11-02T03:00:00Z', score: null, maximumScore: null, percentage: null, answers: [{ questionId: 'q1', value: paragraph.repeat(60) + 'AKHIR JAWABAN' }], evaluations: [] }]} />, ['AKHIR JAWABAN'], 'Program Contoh');
   }, 30000);
   it('preserves long team notes and multi-page rosters', async () => {
-    await check('tbos-tim-panjang', <TbosTeamReportDocument report={tbos} team={tbos.teams[0]} />, ['AKHIR CATATAN', 'Anggota contoh dengan nama panjang 16']);
+    await check('tbos-tim-panjang', <TbosTeamReportDocument report={tbos} team={tbos.teams[0]} />, ['AKHIR CATATAN', 'Anggota contoh dengan nama panjang 16'], tbos.teams[0].name);
   }, 30000);
   it('keeps an observation heading with its first short note near a page boundary', async () => {
     const team={...tbos.teams[0],members:tbos.teams[0].members.slice(0,10),missions:tbos.teams[0].missions.map(m=>({...m,notes:'Catatan singkat untuk pengujian batas halaman.'}))};
-    await check('tbos-tim-catatan-singkat', <TbosTeamReportDocument report={tbos} team={team}/>, ['Catatan Observasi','Catatan singkat untuk pengujian batas halaman.']);
+    await check('tbos-tim-catatan-singkat', <TbosTeamReportDocument report={tbos} team={team}/>, ['Catatan Observasi','Catatan singkat untuk pengujian batas halaman.'], team.name);
+  }, 30000);
+  it('labels a batch on the cover and keeps its teams', async () => {
+    const report = { ...tbos, teams: tbos.teams.slice(0, 2) };
+    await check('tbos-batch', <TbosGroupReportDocument report={report} batch="Batch Contoh" />, ['Hasil per Batch', 'Batch Contoh'], report.program.title);
   }, 30000);
   it('repeats table headings and retains all teams in a large group', async () => {
-    await check('tbos-grup-panjang', <TbosGroupReportDocument report={tbos} />, ['Tim Sintetis 16', 'AKHIR CATATAN']);
+    await check('tbos-grup-panjang', <TbosGroupReportDocument report={tbos} />, ['Tim Sintetis 16', 'AKHIR CATATAN'], tbos.program.title);
   }, 60000);
 });

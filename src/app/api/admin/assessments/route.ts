@@ -143,8 +143,8 @@ export async function POST(req: NextRequest) {
       if (activeJob.data && ["pending", "processing", "emailing"].includes(activeJob.data.status)) {
         return adminError("Laporan sedang disiapkan dan dikirim. Tunggu hingga proses selesai.", 409, "ASSESSMENT_PROCESSING");
       }
-      const pdfBuffer = await generatePDFBuffer(formData, result);
       const locale = formData.locale === "en" ? "en" : "id";
+      const pdfBuffer = await generatePDFBuffer(formData, result, locale);
       const emailIds = await sendAssessmentEmail(formData, result, pdfBuffer, id, locale);
       const sentAt = new Date().toISOString();
       await updateAssessmentWithEmailIds(

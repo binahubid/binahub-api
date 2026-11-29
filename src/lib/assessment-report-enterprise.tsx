@@ -3,13 +3,15 @@ import { Circle, Document, Line, Page, Polygon, StyleSheet, Svg, Text, View } fr
 import type { Locale } from '@/i18n/config';
 import type { AssessmentResult } from './pdf-service';
 import { DIMENSIONS, type AssessmentData } from './validations';
-import { PDFBrand, PDFFooter, pdfFont } from './pdf-brand';
+import { PDFBrand, PDFFooter } from './pdf-brand';
+import { ProposalCoverPage, proposalFont } from './proposal-cover';
+import { ReportBanner } from './report-pdf';
 
 const NAVY = '#0A285F';
 const INK = '#152033';
 const GOLD = '#C9952E';
 const SLATE = '#58657A';
-const MUTED = '#8793A6';
+const MUTED = '#4B5F7B';
 const LINE_COLOR = '#D8DEE8';
 const PAPER = '#FFFFFF';
 const WASH = '#F3F5F8';
@@ -31,14 +33,8 @@ const MATURITY_LEVELS_EN = [
 function copyFor(locale: Locale) {
   return locale === 'en'
     ? {
-        dateLocale: 'en-US',
-        report: 'ORGANIZATIONAL DIAGNOSTIC REPORT',
         title: 'Strategic Maturity',
         titleAccent: 'Executive Review',
-        preparedFor: 'PREPARED FOR',
-        company: 'ORGANIZATION',
-        issued: 'ISSUED',
-        confidentiality: 'CLASSIFICATION',
         confidential: 'CONFIDENTIAL',
         overall: 'OVERALL INDEX',
         maturity: 'MATURITY STAGE',
@@ -73,18 +69,11 @@ function copyFor(locale: Locale) {
           { period: 'DAY 31-60', title: 'Pilot', text: 'Test the operating rhythm in a controlled scope and document decisions and evidence.' },
           { period: 'DAY 61-90', title: 'Review and scale', text: 'Evaluate adoption and business impact, then standardize the practices that work.' },
         ],
-        footer: 'BinaHub / Human Synergy Partner / Confidential',
-        page: 'PAGE',
+        footer: 'BinaHub | BinaInsight | Confidential',
       }
     : {
-        dateLocale: 'id-ID',
-        report: 'LAPORAN DIAGNOSTIK ORGANISASI',
         title: 'Kematangan Strategis',
         titleAccent: 'Tinjauan Eksekutif',
-        preparedFor: 'DISUSUN UNTUK',
-        company: 'ORGANISASI',
-        issued: 'DITERBITKAN',
-        confidentiality: 'KLASIFIKASI',
         confidential: 'RAHASIA',
         overall: 'INDEKS KESELURUHAN',
         maturity: 'TAHAP KEMATANGAN',
@@ -119,8 +108,7 @@ function copyFor(locale: Locale) {
           { period: 'HARI 31-60', title: 'Uji terbatas', text: 'Uji ritme kerja pada lingkup terkendali dan dokumentasikan keputusan serta bukti.' },
           { period: 'HARI 61-90', title: 'Tinjau dan perluas', text: 'Evaluasi adopsi dan dampak bisnis, lalu standardisasi praktik yang terbukti efektif.' },
         ],
-        footer: 'BinaHub / Human Synergy Partner / Dokumen Rahasia',
-        page: 'HALAMAN',
+        footer: 'BinaHub | BinaInsight | Dokumen Rahasia',
       };
 }
 
@@ -134,26 +122,12 @@ function cleanText(text = '') {
 }
 
 const styles = StyleSheet.create({
-  page: { backgroundColor: PAPER, color: INK, fontFamily: pdfFont, paddingBottom: 58 },
-  coverHero: { backgroundColor: '#eef3fa', padding: '38 42 20 42', color: NAVY },
-  coverTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  wordmark: { flexDirection: 'row', alignItems: 'baseline' },
-  wordmarkMain: { fontSize: 16, color: NAVY, fontWeight: 700 },
-  wordmarkAccent: { fontSize: 16, color: GOLD, fontWeight: 700 },
-  wordmarkTag: { marginLeft: 8, fontSize: 8.5, color: SLATE, fontWeight: 600, letterSpacing: 1.1 },
-  documentId: { fontSize: 8.5, color: SLATE, letterSpacing: 1.2 },
-  coverEyebrow: { marginTop: 12, fontSize: 10.5, color: GOLD, fontWeight: 700, letterSpacing: 1.2 },
-  coverTitle: { marginTop: 10, fontSize: 22, color: NAVY, fontWeight: 600 },
-  coverTitleAccent: { marginTop: 3, fontSize: 22, color: GOLD, fontWeight: 600 },
-  coverRule: { marginTop: 18, width: 54, height: 2, backgroundColor: GOLD },
-  coverMeta: { marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: .6, borderTopColor: LINE_COLOR, paddingTop: 12 },
-  coverMetaCell: { width: '50%', paddingRight: 12, marginBottom: 8 },
-  coverMetaLabel: { fontSize: 8.5, color: SLATE, fontWeight: 600, letterSpacing: 1 },
-  coverMetaValue: { marginTop: 5, fontSize: 8.5, color: NAVY, fontWeight: 600 },
-  coverBody: { padding: '20 42 0 42' },
-  metricRail: { flexDirection: 'row', borderTopWidth: 0.7, borderBottomWidth: 0.7, borderColor: LINE_COLOR, paddingVertical: 15 },
+  page: { backgroundColor: PAPER, color: INK, fontFamily: proposalFont, paddingBottom: 58 },
+  summaryHeader: { padding: '38 42 0 42' },
+  summaryBody: { padding: '0 42' },
+  metricRail: { flexDirection: 'row', borderTopWidth: 0.7, borderBottomWidth: 0.7, borderColor: LINE_COLOR, paddingVertical: 13, backgroundColor: '#EEF3FA' },
   metricCell: { width: '25%', minHeight: 54, paddingRight: 13, paddingLeft: 13, borderRightWidth: 0.6, borderRightColor: LINE_COLOR },
-  metricCellFirst: { paddingLeft: 0 },
+  metricCellFirst: { paddingLeft: 12 },
   metricCellLast: { borderRightWidth: 0, paddingRight: 0 },
   metricLabel: { fontSize: 8.5, color: MUTED, fontWeight: 700, letterSpacing: 0.9 },
   metricValueLarge: { marginTop: 5, fontSize: 23, color: NAVY, fontWeight: 600 },
@@ -206,7 +180,7 @@ const styles = StyleSheet.create({
   insightRow: { flexDirection: 'row', borderTopWidth: 0.6, borderTopColor: LINE_COLOR, paddingVertical: 12 },
   insightNumber: { width: 42, fontSize: 18, color: GOLD, fontWeight: 300 },
   insightText: { flex: 1, fontSize: 10.5, color: SLATE },
-  darkPanel: { marginTop: 16, backgroundColor: NAVY, padding: '15 18' },
+  darkPanel: { marginTop: 16, backgroundColor: NAVY, padding: '15 18', borderRadius: 5 },
   darkPanelLabel: { fontSize: 8.5, color: GOLD, fontWeight: 700, letterSpacing: 1.1 },
   darkPanelText: { marginTop: 8, fontSize: 10.5, color: '#ffffff' },
   summaryGrid: { marginTop: 18, flexDirection: 'row', gap: 28 },
@@ -277,10 +251,12 @@ export function EnterpriseAssessmentReport({
   formData,
   result,
   locale = 'id',
+  issuedAt = new Date().toISOString(),
 }: {
   formData: AssessmentData;
   result: AssessmentResult;
   locale?: Locale;
+  issuedAt?: string;
 }) {
   const copy = copyFor(locale);
   const scores = result.scores;
@@ -291,7 +267,6 @@ export function EnterpriseAssessmentReport({
   const maturity = levels.find((level) => scores.overall >= level.min && scores.overall <= level.max) || levels[0];
   const nextMaturity = levels.find((level) => scores.overall < level.min) || null;
   const gap = nextMaturity ? Math.max(0, nextMaturity.min - scores.overall) : 0;
-  const issueDate = new Date().toLocaleDateString(copy.dateLocale, { day: 'numeric', month: 'long', year: 'numeric' });
   const scoreInterpretation = cleanText(result.scoreInterpretation || (locale === 'en'
     ? `${formData.company} is currently in the ${result.category} category, with relative strength in ${strongest} and a strengthening priority in ${priority}.`
     : `${formData.company} berada pada kategori ${result.category}, dengan kekuatan relatif pada ${strongest} dan prioritas penguatan pada ${priority}.`));
@@ -321,33 +296,23 @@ export function EnterpriseAssessmentReport({
   }).join(' ');
 
   return (
-    <Document title={`${locale === 'en' ? 'Diagnostic Report' : 'Laporan Diagnostik'} - ${formData.company}`}>
+    <Document title={`${locale === 'en' ? 'Diagnostic Report' : 'Laporan Diagnostik'} - ${formData.company}`} author="BinaHub" creationDate={new Date(issuedAt)}>
+      <ProposalCoverPage
+        title={locale === 'en' ? ['Report', 'Organizational', 'Diagnostics'] : ['Laporan', 'Diagnostik', 'Organisasi']}
+        client={cleanText(formData.company)}
+        contact={cleanText(formData.name)}
+        issuedAt={issuedAt}
+        locale={locale}
+        description="BinaInsight"
+        status={copy.confidential}
+      />
       <Page size="A4" style={styles.page}>
-        <View style={styles.coverHero}>
-          <View style={styles.coverTop}>
-            <Wordmark />
-            <Text style={styles.documentId}>BI / {new Date().getFullYear()} / EXECUTIVE</Text>
-          </View>
-          <Text style={styles.coverEyebrow}>{copy.report}</Text>
-          <Text style={styles.coverTitle}>{copy.title}</Text>
-          <Text style={styles.coverTitleAccent}>{copy.titleAccent}</Text>
-          <View style={styles.coverRule} />
-          <View style={styles.coverMeta}>
-            {[
-              [copy.preparedFor, formData.name.toUpperCase()],
-              [copy.company, formData.company.toUpperCase()],
-              [copy.issued, issueDate.toUpperCase()],
-              [copy.confidentiality, copy.confidential],
-            ].map(([label, value]) => (
-              <View key={label} style={styles.coverMetaCell}>
-                <Text style={styles.coverMetaLabel}>{label}</Text>
-                <Text style={styles.coverMetaValue}>{value}</Text>
-              </View>
-            ))}
-          </View>
+        <View style={styles.summaryHeader} fixed>
+          <Wordmark />
+          <ReportBanner title={copy.titleAccent} detail={copy.title} />
         </View>
 
-        <View style={styles.coverBody}>
+        <View style={styles.summaryBody}>
           <View style={styles.metricRail}>
             <View style={[styles.metricCell, styles.metricCellFirst]}>
               <Text style={styles.metricLabel}>{copy.overall}</Text>
