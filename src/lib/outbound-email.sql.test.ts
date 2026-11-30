@@ -7,15 +7,21 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const db = new PGlite();
 const migration = readFileSync("supabase/migrations/0060_outbound_email_queue.sql", "utf8");
 const settingsMigration = readFileSync("supabase/migrations/0061_outbound_campaign_settings.sql", "utf8");
+const comparisonMigration = readFileSync("supabase/migrations/0099_outbound_source_comparisons.sql", "utf8");
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
-    create table public.acquisition_campaigns(id uuid primary key);
-    create table public.acquisition_prospects(id uuid primary key);
+    create table public.acquisition_campaigns(id uuid primary key, name text default 'Kampanye contoh', channel text default 'email', status text default 'approved');
+    create table public.prospect_import_batches(id uuid primary key, status text, approved_at timestamptz, approved_by text);
+    create table public.acquisition_prospects(
+      id uuid primary key, campaign_id uuid, batch_id uuid, email text,
+      validation_status text, consent_status text, lawful_basis_snapshot text
+    );
     create table public.outbound_campaign_links(id uuid primary key default gen_random_uuid());
   `);
   await db.exec(migration);
   await db.exec(settingsMigration);
+  await db.exec(comparisonMigration);
 }, 30_000);
 afterAll(async () => { await db.close(); });
 
@@ -66,6 +72,7 @@ describe("outbound queue SQL contracts", () => {
     const { campaignId, prospectId } = await fixture();
     const job = await queue(campaignId, prospectId);
     await db.exec(settingsMigration);
+  await db.exec(comparisonMigration);
     expect((await db.query("select id from outbound_email_jobs where id=$1", [job.jobId])).rows).toHaveLength(1);
   });
   it("deduplicates request retries and a new import of the same email in one campaign", async () => {
@@ -140,5 +147,74 @@ describe("outbound queue SQL contracts", () => {
   it("keeps settings and audits inaccessible to browser roles", async () => {
     expect((await db.query("select has_table_privilege('authenticated','outbound_campaign_settings','update') as allowed")).rows).toEqual([{ allowed: false }]);
     expect((await db.query("select has_function_privilege('anon','save_outbound_settings(uuid,boolean,text,text[],boolean,integer,text)','execute') as allowed")).rows).toEqual([{ allowed: false }]);
+  });
+});
+
+describe("outbound source comparison SQL", () => {
+  async function pair() {
+    const apollo = await fixture(), sellbird = await fixture();
+    const result = await db.query<{ id: string }>(
+      "select create_outbound_source_comparison('Pilot supervisor',$1,$2,'admin@example.com') as id",
+      [apollo.campaignId, sellbird.campaignId],
+    );
+    return { apollo, sellbird, id: result.rows[0].id };
+  }
+
+  it("reserves an initial email once across the pair and leaves unrelated campaigns independent", async () => {
+    const { apollo, sellbird, id } = await pair();
+    const unrelated = await fixture();
+    expect((await queue(apollo.campaignId, apollo.prospectId)).queued).toBe(1);
+    expect(await queue(sellbird.campaignId, sellbird.prospectId, randomUUID(), "initial", " TARGET@EXAMPLE.COM "))
+      .toMatchObject({ queued: 0, alreadyQueued: 1 });
+    expect((await queue(unrelated.campaignId, unrelated.prospectId)).queued).toBe(1);
+    expect((await db.query("select campaign_id from outbound_email_deliveries where comparison_id=$1", [id])).rows)
+      .toEqual([{ campaign_id: apollo.campaignId }]);
+  });
+
+  it("allows test mail to the same admin in both campaigns", async () => {
+    const { apollo, sellbird } = await pair();
+    for (const campaign of [apollo, sellbird]) {
+      expect((await queue(campaign.campaignId, null, randomUUID(), "test", "admin@example.com")).queued).toBe(1);
+    }
+  });
+
+  it("reports shared candidates and their outcomes apart from either source", async () => {
+    const { apollo, sellbird, id } = await pair();
+    const batchId = randomUUID();
+    await db.query("insert into prospect_import_batches values ($1,'approved',now(),'admin@example.com')", [batchId]);
+    const assign = "update acquisition_prospects set campaign_id=$1,batch_id=$2,email=$3,validation_status='valid',consent_status='not_required',lawful_basis_snapshot='legitimate_interest' where id=$4";
+    await db.query(assign, [apollo.campaignId, batchId, "target@example.com", apollo.prospectId]);
+    await db.query(assign, [sellbird.campaignId, batchId, " TARGET@EXAMPLE.COM ", sellbird.prospectId]);
+    const unique = randomUUID();
+    await db.query("insert into acquisition_prospects values ($1,$2,$3,'unique@example.com','valid','not_required','legitimate_interest')", [unique, sellbird.campaignId, batchId]);
+    await queue(apollo.campaignId, apollo.prospectId);
+    await db.query("update outbound_email_deliveries set status='sent',positive_reply=true,meeting_booked=true where comparison_id=$1", [id]);
+    const rows = (await db.query<{ report: unknown }>("select outbound_source_comparison_summary($1) as report", [id])).rows;
+    expect(rows[0].report).toMatchObject({
+      sharedCount: 1, sharedSent: 1, sharedPositive: 1, sharedMeetings: 1,
+      sharedAddresses: [{ email: "target@example.com", queuedFrom: "apollo" }],
+      groups: [
+        { label: "apollo", imported: 0, approved: 0, sent: 0, positive: 0, meetings: 0 },
+        { label: "sellbird", imported: 1, approved: 1, sent: 0, positive: 0, meetings: 0 },
+      ],
+      recipients: [{ email: "target@example.com", shared: true }],
+    });
+  });
+
+  it("rejects reused campaigns and pairing after the first email", async () => {
+    const { apollo } = await pair(), other = await fixture();
+    const sql = "select create_outbound_source_comparison('Uji ulang',$1,$2,'admin@example.com')";
+    await expect(db.query(sql, [apollo.campaignId, other.campaignId])).rejects.toThrow("OUTBOUND_COMPARISON_CAMPAIGN_IN_USE");
+    await queue(other.campaignId, other.prospectId);
+    const unused = await fixture();
+    await expect(db.query(sql, [other.campaignId, unused.campaignId])).rejects.toThrow("OUTBOUND_COMPARISON_ALREADY_QUEUED");
+  });
+
+  it("denies browser roles access and safely reapplies the migration", async () => {
+    await db.exec(comparisonMigration);
+    expect((await db.query("select has_table_privilege('authenticated','outbound_source_comparisons','select') as allowed")).rows)
+      .toEqual([{ allowed: false }]);
+    expect((await db.query("select has_function_privilege('anon','outbound_source_comparison_summary(uuid)','execute') as allowed")).rows)
+      .toEqual([{ allowed: false }]);
   });
 });

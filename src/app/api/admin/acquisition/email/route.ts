@@ -111,9 +111,15 @@ export async function POST(req: NextRequest) {
     }
     const queued = await db.rpc(canActivate ? "activate_and_queue_outbound_email" : "queue_outbound_email", { p_campaign_id: input.campaignId, p_request_key: input.requestKey, p_kind: input.action === "test" ? "test" : "initial", p_locale: input.locale, p_template_version: template.version, p_template_hash: outboundTemplateHash(template), p_subject: template.subject, p_html: template.html, p_actor: admin.email, p_recipients: recipients, p_settings_version: context.settings.version });
     if (queued.error) throw new Error(queued.error.message);
-    const result = queued.data as { jobId: string; queued: number; duplicate: boolean };
+    const result = queued.data as { jobId: string; queued: number; duplicate: boolean; alreadyQueued?: number };
     if (result.queued > 0) startQueue(result.jobId);
-    return NextResponse.json({ success: true, ...result, message: result.queued ? `${result.queued} email masuk antrean. Pantau status di Aktivitas.` : "Permintaan sudah pernah diproses; tidak ada pengiriman ganda." }, { status: 202 });
+    const skipped = result.alreadyQueued ?? 0;
+    const message = skipped
+      ? `${result.queued} email masuk antrean. ${skipped} dilewati karena sudah tercatat di kampanye ini atau pasangannya.`
+      : result.queued
+        ? `${result.queued} email masuk antrean. Pantau status di Aktivitas.`
+        : "Permintaan sudah pernah diproses; tidak ada pengiriman ganda.";
+    return NextResponse.json({ success: true, ...result, message }, { status: 202 });
   } catch (error) { return adminError(error instanceof Error ? error.message : "Pengiriman belum dapat diproses.", error instanceof OutboundBlockedError ? 409 : 503, "OUTBOUND_EMAIL_BLOCKED"); }
 }
 
