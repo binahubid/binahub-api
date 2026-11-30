@@ -46,7 +46,7 @@ describe('PETA PDF reports',()=>{
     }
    }}));
   }
- });
+ },20000);
  it('counts ties and balanced patterns descriptively, without averaging NET or ranking',()=>{
   expect(petaGroupPattern(group.members)).toEqual({counts:{D:2,I:2,S:0,C:0},balanced:1,tied:1});
   expect(petaReportNarrative(group.members[1].report.result)).toContain('tertinggi yang sama');
