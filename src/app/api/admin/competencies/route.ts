@@ -21,13 +21,7 @@ export async function GET(req: NextRequest) {
       framework = await db.from("competency_frameworks").select(columns)
         .eq("id", LEGACY_FRAMEWORK_ID).maybeSingle();
     }
-    const error = framework.error;
-    if (error) {
-      const missingSchema = ["42P01", "PGRST205"].includes(error.code || "");
-      if (missingSchema) return NextResponse.json({ success: false, code: "COMPETENCY_SETUP_REQUIRED",
-        error: "Kamus kompetensi belum terpasang. Tim teknis perlu menjalankan SQL 63." }, { status: 503, headers: privateHeaders });
-      throw error;
-    }
+    if (framework.error) throw framework.error;
     if (!framework.data) return NextResponse.json({ success: false, code: "COMPETENCY_SETUP_REQUIRED",
       error: "Data kamus kompetensi belum tersedia. Tim teknis perlu memeriksa SQL 63." }, { status: 503, headers: privateHeaders });
 
@@ -54,6 +48,11 @@ export async function GET(req: NextRequest) {
         version:'1.0.0-draft.1', freeAreas:['Self-Development','Adaptability','Pressure Management'] },
     }, { headers: privateHeaders });
   } catch (error) {
+    if (error && typeof error === "object" && "code" in error
+      && ["42P01", "PGRST205", "42703"].includes(String(error.code))) {
+      return NextResponse.json({ success: false, code: "COMPETENCY_SETUP_REQUIRED",
+        error: "Skema kamus kompetensi belum lengkap. Tim teknis perlu memeriksa SQL 63 dan SQL 100." }, { status: 503, headers: privateHeaders });
+    }
     console.error("[admin/competencies] Load failed", error);
     return NextResponse.json({ success: false, code: "COMPETENCY_LOAD_FAILED",
       error: "Kamus kompetensi belum dapat dimuat. Silakan coba lagi." }, { status: 500, headers: privateHeaders });
