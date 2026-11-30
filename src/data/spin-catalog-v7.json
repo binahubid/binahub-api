@@ -1,0 +1,1930 @@
+{
+  "schemaVersion": 2,
+  "catalogVersion": "7.0-SS32",
+  "scopeVersion": "spin-ss01-32-v2",
+  "sourceFile": "BinaHub_Signature_Solutions_Catalog_2026_V7.docx",
+  "sourceSha256": "7430afcec2bfeb91ed7c4f3372411689f9ec8fca5e055d4c26792df503d7a25f",
+  "dictionaryVersion": "5.1-pilot",
+  "dictionarySourceSha256": "e62ce889dc05f453b9c3f21a20760b4af1016b439072c667e9b69e4d53e8ecc7",
+  "scopeCodes": [
+    "SS-01",
+    "SS-02",
+    "SS-03",
+    "SS-04",
+    "SS-05",
+    "SS-06",
+    "SS-07",
+    "SS-08",
+    "SS-09",
+    "SS-10",
+    "SS-11",
+    "SS-12",
+    "SS-13",
+    "SS-14",
+    "SS-15",
+    "SS-16",
+    "SS-17",
+    "SS-18",
+    "SS-19",
+    "SS-20",
+    "SS-21",
+    "SS-22",
+    "SS-23",
+    "SS-24",
+    "SS-25",
+    "SS-26",
+    "SS-27",
+    "SS-28",
+    "SS-29",
+    "SS-30",
+    "SS-31",
+    "SS-32"
+  ],
+  "excludedCodes": [],
+  "modules": [
+    {
+      "code": "SS-01",
+      "name": "Emotional Intelligence",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Kenali Diri. Terhubung Lebih Baik.",
+      "serviceBrand": "BinaInsights / BinaLab",
+      "audience": "Profesional, manajer, pemimpin, dan tim",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-01.LO01",
+          "text": "Mengenali pemicu emosi dan pola perilaku pribadi yang memengaruhi interaksi di tempat kerja"
+        },
+        {
+          "id": "SS-01.LO02",
+          "text": "Menerapkan strategi regulasi diri yang praktis untuk menjaga perilaku tetap efektif saat berada di bawah tekanan"
+        },
+        {
+          "id": "SS-01.LO03",
+          "text": "Menunjukkan empati dengan mempertimbangkan sudut pandang orang lain dan menanggapi secara konstruktif"
+        },
+        {
+          "id": "SS-01.LO04",
+          "text": "Menggunakan perilaku komunikasi dan pengelolaan konflik yang memperkuat hubungan profesional"
+        }
+      ],
+      "content": [
+        "Memahami kesadaran diri, emosi, pemicu, dan pola perilaku",
+        "Pengelolaan diri dan regulasi diri dalam situasi yang menantang",
+        "Membaca isyarat sosial dan memahami sudut pandang orang lain",
+        "Empati dan pengelolaan hubungan",
+        "Penerapan pada komunikasi, kolaborasi, konflik, dan kepemimpinan"
+      ],
+      "outputs": [
+        "Peserta mengidentifikasi pola pribadi utama dan area pengembangan.",
+        "Peserta memiliki strategi praktis untuk mengelola respons emosional.",
+        "Peserta meningkatkan kemampuan memahami perspektif dan respons interpersonal.",
+        "Tindakan pengembangan individu atau tim teridentifikasi."
+      ],
+      "core": [
+        "Relationship Building",
+        "Pressure Management",
+        "Conflict Management"
+      ],
+      "secondary": [
+        "Communication",
+        "Collaboration",
+        "Self-Development"
+      ],
+      "note": "Asesmen seperti DISC atau perangkat perilaku/kepribadian lain dapat digunakan bila relevan.",
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-02",
+      "name": "Professional Excellence",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Pola Pikir dan Perilaku di Balik Dampak Profesional.",
+      "serviceBrand": "BinaAcademy / BinaLab",
+      "audience": "Profesional, staf, supervisor, dan manajer",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-02.LO01",
+          "text": "Menunjukkan integritas dengan menyelaraskan tindakan dengan komitmen dan standar profesional"
+        },
+        {
+          "id": "SS-02.LO02",
+          "text": "Menerapkan kriteria kualitas yang disepakati dan memeriksa hasil kerja sebelum diserahkan"
+        },
+        {
+          "id": "SS-02.LO03",
+          "text": "Memperjelas hasil yang diharapkan, memantau komitmen, dan menuntaskan pekerjaan secara andal"
+        },
+        {
+          "id": "SS-02.LO04",
+          "text": "Mengidentifikasi dan menerapkan satu perbaikan untuk memperkuat efektivitas profesional"
+        }
+      ],
+      "content": [
+        "Pola pikir dan sikap profesional",
+        "Rasa kepemilikan (ownership), akuntabilitas, dan keandalan",
+        "Perilaku profesional dan standar tempat kerja",
+        "Pola pikir unggul dan perbaikan diri berkelanjutan",
+        "Penerapan pada kebiasaan kerja, kolaborasi, dan penyelesaian pekerjaan"
+      ],
+      "outputs": [
+        "Peserta memahami perilaku yang berkaitan dengan dampak profesional.",
+        "Komitmen pribadi yang jelas untuk kepemilikan dan akuntabilitas yang lebih kuat.",
+        "Perubahan perilaku praktis yang dapat langsung diterapkan di pekerjaan."
+      ],
+      "core": [
+        "Integrity",
+        "Quality Orientation",
+        "Follow-Through"
+      ],
+      "secondary": [
+        "Initiative",
+        "Achievement Orientation",
+        "Self-Development",
+        "Professional Presence"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-03",
+      "name": "Personal Productivity & Effectiveness",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Bekerja Lebih Baik. Fokus Lebih Baik. Capai Lebih Banyak.",
+      "serviceBrand": "BinaAcademy / BinaLab",
+      "audience": "Profesional, manajer, dan kontributor individu",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-03.LO01",
+          "text": "Memprioritaskan pekerjaan berdasarkan sasaran, urgensi, dan dampak"
+        },
+        {
+          "id": "SS-03.LO02",
+          "text": "Menerjemahkan prioritas menjadi rencana, jadwal, dan pilihan sumber daya yang realistis"
+        },
+        {
+          "id": "SS-03.LO03",
+          "text": "Memantau kemajuan, menangani keterlambatan, dan menuntaskan hasil kerja yang disepakati"
+        },
+        {
+          "id": "SS-03.LO04",
+          "text": "Menjaga kualitas dan fokus saat mengelola tuntutan yang saling bersaing"
+        }
+      ],
+      "content": [
+        "Prioritisasi dan pengelolaan fokus",
+        "Manajemen waktu dan perhatian",
+        "Disiplin eksekusi dan tindak lanjut (follow-through)",
+        "Pembentukan kebiasaan dan sistem kerja pribadi",
+        "Mengelola beban kerja, gangguan, dan prioritas yang saling bersaing"
+      ],
+      "outputs": [
+        "Peserta menetapkan prioritas dan rutinitas eksekusi yang lebih jelas.",
+        "Sistem produktivitas pribadi atau rencana aksi yang praktis.",
+        "Kebiasaan dan komitmen spesifik untuk meningkatkan efektivitas kerja."
+      ],
+      "core": [
+        "Planning & Organizing",
+        "Follow-Through"
+      ],
+      "secondary": [
+        "Achievement Orientation",
+        "Quality Orientation",
+        "Pressure Management"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-04",
+      "name": "Communication & Presentation",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Berkomunikasi Jelas. Memengaruhi Secara Efektif.",
+      "serviceBrand": "BinaAcademy / BinaLab",
+      "audience": "Profesional, manajer, pemimpin, presenter, dan tim yang berhadapan dengan klien",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-04.LO01",
+          "text": "Menyusun pesan menjadi struktur yang jelas dan logis sesuai audiens"
+        },
+        {
+          "id": "SS-04.LO02",
+          "text": "Menggunakan mendengarkan aktif dan klarifikasi untuk membangun pemahaman bersama"
+        },
+        {
+          "id": "SS-04.LO03",
+          "text": "Menyampaikan presentasi dengan percaya diri menggunakan teknik verbal, nonverbal, dan visual yang efektif"
+        },
+        {
+          "id": "SS-04.LO04",
+          "text": "Menggunakan komunikasi yang berpusat pada audiens untuk memperoleh pemahaman dan dukungan terhadap gagasan"
+        },
+        {
+          "id": "SS-04.LO05",
+          "text": "Menunjukkan kehadiran profesional (professional presence) yang sesuai dengan audiens dan konteks"
+        },
+        {
+          "id": "SS-04.LO06",
+          "text": "Mempraktikkan ketegasan yang santun, penghormatan terhadap perbedaan, dan perilaku profesional dalam simulasi komunikasi."
+        }
+      ],
+      "content": [
+        "Dasar-dasar komunikasi dan kejelasan pesan",
+        "Komunikasi interpersonal dan mendengarkan aktif",
+        "Struktur, penyampaian, dan kehadiran dalam presentasi",
+        "Public speaking dan penanganan pertanyaan",
+        "Memengaruhi melalui kebutuhan audiens dan rancangan pesan",
+        "Professional presence: norma kerja, ketegasan santun, dan penghormatan terhadap audiens."
+      ],
+      "outputs": [
+        "Peserta mampu menyusun dan menyampaikan pesan yang lebih jelas.",
+        "Teknik presentasi dan komunikasi yang lebih baik.",
+        "Komitmen komunikasi pribadi dan umpan balik dari latihan. Umpan balik simulasi mencakup ketegasan yang santun, penghormatan terhadap audiens, dan kesesuaian perilaku dengan konteks."
+      ],
+      "core": [
+        "Communication",
+        "Presentation & Public Speaking",
+        "Professional Presence"
+      ],
+      "secondary": [
+        "Influencing"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-05",
+      "name": "Service Excellence",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Ciptakan Layanan yang Diingat Pelanggan.",
+      "serviceBrand": "BinaAcademy / BinaLab",
+      "audience": "Tim yang berhadapan dengan pelanggan, tim layanan, supervisor, dan manajer; terutama lingkungan perhotelan/layanan",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-05.LO01",
+          "text": "Mengidentifikasi kebutuhan dan ekspektasi pelanggan serta menghubungkannya dengan layanan yang diberikan"
+        },
+        {
+          "id": "SS-05.LO02",
+          "text": "Menyampaikan informasi layanan secara jelas, santun, dan akurat"
+        },
+        {
+          "id": "SS-05.LO03",
+          "text": "Menanggapi keluhan secara konstruktif dan memilih tindakan pemulihan layanan (service recovery) yang tepat"
+        },
+        {
+          "id": "SS-05.LO04",
+          "text": "Menunjukkan empati dan keramahan serta mengantisipasi kebutuhan pelanggan yang belum disampaikan"
+        },
+        {
+          "id": "SS-05.LO05",
+          "text": "Menerapkan standar layanan yang konsisten dan memegang tanggung jawab atas hasil bagi pelanggan"
+        }
+      ],
+      "content": [
+        "Pola pikir layanan dan orientasi pelanggan",
+        "Kebutuhan pelanggan dan pengalaman pelanggan (customer experience)",
+        "Komunikasi layanan dan pengelolaan ekspektasi",
+        "Penanganan keluhan dan pemulihan layanan",
+        "Kepemilikan, responsivitas, dan perilaku layanan yang konsisten"
+      ],
+      "outputs": [
+        "Peserta memahami perilaku yang membentuk pengalaman pelanggan.",
+        "Teknik respons dan pemulihan layanan yang praktis.",
+        "Standar layanan pribadi/tim dan komitmen tindakan."
+      ],
+      "core": [
+        "Customer Orientation",
+        "Communication",
+        "Quality Orientation"
+      ],
+      "secondary": [
+        "Conflict Management",
+        "Integrity"
+      ],
+      "note": "Perhotelan dapat digunakan sebagai konteks industri; konten dapat dikonfigurasi untuk lingkungan layanan lainnya.",
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-06",
+      "name": "Problem Solving, Decision Making & Innovation",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Berpikir Jernih. Menyelesaikan Secara Efektif. Ciptakan Hal Berikutnya.",
+      "serviceBrand": "BinaLab / BinaAcademy",
+      "audience": "Profesional, manajer, pemimpin, tim perbaikan, dan tim inovasi",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari atau journey yang lebih panjang",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-06.LO01",
+          "text": "Merumuskan masalah, hasil yang diinginkan, dan kendala yang relevan sebelum memilih solusi"
+        },
+        {
+          "id": "SS-06.LO02",
+          "text": "Menganalisis penyebab dan pola menggunakan informasi yang relevan serta asumsi yang telah diuji"
+        },
+        {
+          "id": "SS-06.LO03",
+          "text": "Membandingkan alternatif berdasarkan kriteria, manfaat, risiko, dan konsekuensi sebelum memutuskan"
+        },
+        {
+          "id": "SS-06.LO04",
+          "text": "Menghasilkan, menguji, dan menyempurnakan gagasan perbaikan menggunakan bukti dari eksperimen atau umpan balik"
+        }
+      ],
+      "content": [
+        "Pembingkaian masalah dan berpikir kritis",
+        "Analisis akar masalah dan pemecahan masalah terstruktur",
+        "Pengambilan keputusan di bawah keterbatasan dan ketidakpastian",
+        "Berpikir kreatif dan pola pikir inovasi",
+        "Design thinking, eksperimen, dan belajar dari hasil"
+      ],
+      "outputs": [
+        "Peserta dapat membingkai dan menganalisis masalah secara lebih sistematis.",
+        "Pendekatan solusi atau keputusan terstruktur yang diterapkan pada kasus nyata.",
+        "Gagasan, eksperimen, atau tindakan perbaikan yang dapat dilanjutkan."
+      ],
+      "core": [
+        "Problem Solving & Decision Making",
+        "Innovation & Creativity"
+      ],
+      "secondary": [
+        "Information Literacy & Critical Evaluation",
+        "Initiative",
+        "Risk Taking"
+      ],
+      "note": "Design Thinking digunakan sebagai metode/komponen, bukan sebagai Signature Solution tersendiri.",
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-07",
+      "name": "First-Time Leader",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Dari Kontributor Individu Menjadi People Leader.",
+      "serviceBrand": "BinaAcademy / BinaCoach",
+      "audience": "Pemimpin yang baru pertama kali memimpin, supervisor yang baru diangkat, dan people manager pemula",
+      "format": null,
+      "duration": "1–2 hari + tindak lanjut opsional",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-07.LO01",
+          "text": "Memperjelas tanggung jawab dan perilaku yang diharapkan dari people leader yang baru pertama kali memimpin"
+        },
+        {
+          "id": "SS-07.LO02",
+          "text": "Menetapkan arah tim dan mendelegasikan tugas dengan hasil, kewenangan, dan tindak lanjut yang jelas"
+        },
+        {
+          "id": "SS-07.LO03",
+          "text": "Melakukan percakapan umpan balik dan pengembangan yang konstruktif untuk mendukung pertumbuhan karyawan"
+        },
+        {
+          "id": "SS-07.LO04",
+          "text": "Membangun akuntabilitas dan kepercayaan saat bertransisi dari rekan sejawat menjadi pemimpin"
+        }
+      ],
+      "content": [
+        "Transisi dari kontributor individu menjadi people leader",
+        "Identitas, pola pikir, dan ekspektasi kepemimpinan",
+        "Memimpin mantan rekan sejawat dan menetapkan arah tim",
+        "Delegasi, umpan balik, percakapan coaching, dan motivasi",
+        "Akuntabilitas dan pengelolaan kinerja orang tingkat dasar"
+      ],
+      "outputs": [
+        "Peserta memperjelas peran dan ekspektasi kepemimpinan mereka.",
+        "Alat bantu delegasi, umpan balik, dan coaching yang praktis.",
+        "Rencana aksi kepemimpinan pribadi untuk transisi menjadi people leader."
+      ],
+      "core": [
+        "Team Leadership",
+        "Delegation",
+        "Developing Others"
+      ],
+      "secondary": [
+        "Communication",
+        "Follow-Through",
+        "Inspiring Others",
+        "Trust Building"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-08",
+      "name": "Adaptive Leadership",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Memimpin di Tengah Perubahan dan Ketidakpastian.",
+      "serviceBrand": "BinaAcademy / BinaCoach",
+      "audience": "Manajer, pemimpin, change leader, dan profesional yang menghadapi perubahan signifikan",
+      "format": null,
+      "duration": "1–2 hari + tindak lanjut opsional",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-08.LO01",
+          "text": "Menilai bagaimana perubahan dan ketidakpastian memengaruhi prioritas tim, pemangku kepentingan, dan kinerja"
+        },
+        {
+          "id": "SS-08.LO02",
+          "text": "Menyesuaikan pendekatan kepemimpinan dan prioritas seiring perubahan kondisi dan bukti"
+        },
+        {
+          "id": "SS-08.LO03",
+          "text": "Mengomunikasikan perubahan secara jelas dan mendukung orang melewati masa transisi"
+        },
+        {
+          "id": "SS-08.LO04",
+          "text": "Mengambil keputusan tepat waktu di tengah ketidakpastian dengan mempertimbangkan risiko serta menjaga efektivitas di bawah tekanan"
+        }
+      ],
+      "content": [
+        "Prinsip kepemimpinan adaptif",
+        "Memimpin di tengah perubahan, ambiguitas, dan ketidakpastian",
+        "Pengambilan keputusan di bawah ketidakpastian",
+        "Komunikasi perubahan dan respons pemangku kepentingan",
+        "Ketahanan (resilience) dan kepemimpinan masa transisi"
+      ],
+      "outputs": [
+        "Peserta mengidentifikasi tantangan kepemimpinan adaptif mereka.",
+        "Pendekatan praktis untuk memimpin perubahan dan ketidakpastian.",
+        "Rencana aksi pribadi/tim untuk kepemimpinan adaptif."
+      ],
+      "core": [
+        "Change Leadership",
+        "Adaptability",
+        "Problem Solving & Decision Making"
+      ],
+      "secondary": [
+        "Communication",
+        "Risk Taking",
+        "Pressure Management",
+        "Resilience & Perseverance"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-09",
+      "name": "AI-Powered Professional",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Bekerja Lebih Cerdas. Berpikir Kritis. Tetap Manusiawi.",
+      "serviceBrand": "BinaAcademy / BinaLab",
+      "audience": "Profesional, manajer, pekerja pengetahuan, dan tim yang beradaptasi dengan pekerjaan berbasis AI",
+      "format": null,
+      "duration": "1 hari standar; dapat dikonfigurasi menjadi 2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-09.LO01",
+          "text": "Mengidentifikasi tugas kerja yang dapat diperkuat oleh alat digital atau AI dan yang tidak sesuai untuk itu"
+        },
+        {
+          "id": "SS-09.LO02",
+          "text": "Menggunakan AI untuk mendukung alur kerja yang telah ditetapkan dengan konteks, instruksi, dan kriteria keluaran yang jelas"
+        },
+        {
+          "id": "SS-09.LO03",
+          "text": "Memverifikasi informasi dan keluaran yang dihasilkan AI sebelum digunakan atau dibagikan"
+        },
+        {
+          "id": "SS-09.LO04",
+          "text": "Melindungi informasi sensitif serta tetap bertanggung jawab atas akurasi, pertimbangan, dan penggunaan yang bertanggung jawab"
+        }
+      ],
+      "content": [
+        "Literasi AI dan contoh penggunaan praktis",
+        "Produktivitas berbantuan AI dan perancangan alur kerja",
+        "Prompting, alat bantu, dan kolaborasi manusia–AI",
+        "Berpikir kritis, verifikasi, dan pertimbangan",
+        "AI yang bertanggung jawab dan batasan profesional"
+      ],
+      "outputs": [
+        "Peserta mengidentifikasi kasus penggunaan AI yang relevan untuk pekerjaan mereka.",
+        "Alur kerja atau eksperimen kerja berbantuan AI yang praktis.",
+        "Prinsip yang jelas untuk penggunaan AI yang bertanggung jawab dan berpusat pada manusia."
+      ],
+      "core": [
+        "Digital & AI Fluency",
+        "Information Literacy & Critical Evaluation"
+      ],
+      "secondary": [
+        "Planning & Organizing",
+        "Initiative",
+        "Quality Orientation",
+        "Integrity"
+      ],
+      "note": "Alat dan latihan dapat disesuaikan dengan lingkungan AI yang disetujui organisasi.",
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-10",
+      "name": "Coaching Skills for Leaders",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Coach with Purpose. Develop People. Enable Performance.",
+      "serviceBrand": "BinaLab",
+      "audience": "Supervisor, manajer, team leader, dan people manager yang perlu mengembangkan anggota tim melalui coaching.",
+      "format": null,
+      "duration": "1 hari standar; opsi 2 hari untuk praktik dan simulasi lanjutan",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-10.LO01",
+          "text": "Memahami peran, prinsip, dan batasan coaching dalam kepemimpinan sehari-hari"
+        },
+        {
+          "id": "SS-10.LO02",
+          "text": "Mempraktikkan keterampilan mendengarkan aktif, pertanyaan terbuka, dan parafrasa untuk membantu anggota tim berpikir"
+        },
+        {
+          "id": "SS-10.LO03",
+          "text": "Memberikan umpan balik yang spesifik dan berorientasi pada perilaku serta dampak"
+        },
+        {
+          "id": "SS-10.LO04",
+          "text": "Membantu anggota tim menyepakati tujuan, langkah tindakan, dan tindak lanjut pengembangan"
+        }
+      ],
+      "content": [
+        "Prinsip dan etika coaching bagi pemimpin",
+        "Perbedaan coaching, mentoring, directing, dan counseling; batas rujukan",
+        "Active listening, pertanyaan terbuka, parafrasa, dan refleksi",
+        "Feedback berbasis perilaku dan dampak",
+        "Goal setting, action commitment, dan follow-through",
+        "Praktik percakapan coaching dengan skenario kerja dan umpan balik terstruktur"
+      ],
+      "outputs": [
+        "Peserta mampu melakukan percakapan coaching terstruktur dengan anggota tim.",
+        "Peserta mempraktikkan pertanyaan terbuka, mendengarkan aktif, dan parafrasa.",
+        "Peserta memberikan umpan balik spesifik dan membantu coachee menyepakati langkah tindakan.",
+        "Peserta menggunakan action plan dan tindak lanjut untuk mendukung pengembangan anggota tim."
+      ],
+      "core": [
+        "Developing Others",
+        "Follow-Through"
+      ],
+      "secondary": [
+        "Communication",
+        "Trust Building"
+      ],
+      "note": "Workshop ini melatih keterampilan coaching dalam peran kepemimpinan; bukan layanan coaching individual atau terapi klinis.",
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-11",
+      "name": "Team Building",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Bangun Koneksi. Perkuat Kolaborasi. Ciptakan Energi Tim.",
+      "serviceBrand": "BinaPlay / BinaLab",
+      "audience": "Tim, departemen, tim proyek, tim kepemimpinan, dan kelompok organisasi",
+      "format": null,
+      "duration": "0,5–1 hari standar; dapat dikonfigurasi dari 2–4 jam hingga 2 hari",
+      "capacity": "Cakupan dasar hingga 30 peserta. Jumlah peserta bisa ditambah.",
+      "objectives": [
+        {
+          "id": "SS-11.LO01",
+          "text": "Membangun kepercayaan dan keterbukaan melalui perilaku tim yang dapat diamati dan komitmen bersama"
+        },
+        {
+          "id": "SS-11.LO02",
+          "text": "Mengoordinasikan kontribusi dan memperkuat kolaborasi menuju tujuan bersama"
+        },
+        {
+          "id": "SS-11.LO03",
+          "text": "Mempraktikkan pemahaman perspektif dan komunikasi konstruktif saat menghadapi tantangan tim"
+        },
+        {
+          "id": "SS-11.LO04",
+          "text": "Menerjemahkan pembelajaran experiential menjadi kesepakatan tim dan tindakan praktis di tempat kerja"
+        }
+      ],
+      "content": [
+        "Koneksi dan kebersamaan tim",
+        "Kepercayaan dan keterbukaan",
+        "Kolaborasi dan sinergi",
+        "Empati dan pemahaman perspektif",
+        "Aktivasi nilai",
+        "budaya dan penyelarasan prioritas bisnis",
+        "Aktivitas experiential, simulasi, permainan, refleksi, dan komitmen tim"
+      ],
+      "outputs": [
+        "Pengalaman tim bersama yang terkait dengan tujuan bisnis atau tim yang jelas.",
+        "Wawasan tim dan pola kolaborasi yang teridentifikasi.",
+        "Komitmen atau tindakan tim yang konkret setelah pengalaman."
+      ],
+      "core": [
+        "Collaboration",
+        "Trust Building"
+      ],
+      "secondary": [
+        "Team Leadership",
+        "Relationship Building",
+        "Communication"
+      ],
+      "note": "Team Building berorientasi pada tujuan tim, dengan aktivitas disesuaikan dengan cara kerja dan kebutuhan tim.",
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Paket Standar"
+    },
+    {
+      "code": "SS-12",
+      "name": "Trust & Psychological Safety",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Ciptakan Tim Tempat Orang Berani Bicara, Mendengar, dan Berkontribusi.",
+      "serviceBrand": "BinaLab / BinaAcademy",
+      "audience": "Tim, pemimpin, dan organisasi yang menginginkan kepercayaan dan psychological safety yang lebih kuat",
+      "format": null,
+      "duration": "1–2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-12.LO01",
+          "text": "Menunjukkan perilaku yang membangun keandalan, keterbukaan, dan kepercayaan interpersonal"
+        },
+        {
+          "id": "SS-12.LO02",
+          "text": "Berlatih menyampaikan pendapat, mendengarkan tanpa menghakimi lebih dulu, dan mengakui perbedaan pandangan"
+        },
+        {
+          "id": "SS-12.LO03",
+          "text": "Menangani perbedaan pendapat secara konstruktif sambil menjaga rasa hormat dan akuntabilitas"
+        },
+        {
+          "id": "SS-12.LO04",
+          "text": "Menyepakati norma tim yang mendukung kontribusi yang aman dan diskusi yang jujur"
+        }
+      ],
+      "content": [
+        "Dasar-dasar kepercayaan dan psychological safety",
+        "Menyampaikan pendapat, mendengarkan, dan berinteraksi secara konstruktif",
+        "Menangani perbedaan pendapat dan kerentanan (vulnerability) di tempat kerja",
+        "Perilaku pemimpin",
+        "tim yang memperkuat psychological safety",
+        "Norma dan komitmen tim yang praktis"
+      ],
+      "outputs": [
+        "Peserta mengidentifikasi perilaku yang memperkuat atau melemahkan kepercayaan.",
+        "Perilaku atau norma tim yang disepakati untuk kolaborasi yang lebih aman.",
+        "Tindakan praktis untuk meningkatkan cara berbicara, mendengarkan, dan berkontribusi."
+      ],
+      "core": [
+        "Trust Building",
+        "Communication"
+      ],
+      "secondary": [
+        "Collaboration",
+        "Conflict Management",
+        "Integrity",
+        "Relationship Building"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-13",
+      "name": "Team Synergy",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Dari Kontribusi Individu Menuju Kinerja Kolektif.",
+      "serviceBrand": "BinaLab / BinaAcademy",
+      "audience": "Tim lintas fungsi, departemen, tim proyek, dan tim kepemimpinan",
+      "format": null,
+      "duration": "1–2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-13.LO01",
+          "text": "Menyelaraskan anggota tim di sekitar tujuan, peran, dan interdependensi bersama"
+        },
+        {
+          "id": "SS-13.LO02",
+          "text": "Mengoordinasikan kontribusi lintas fungsi dan menutup celah kepemilikan atau serah terima pekerjaan (handoff)"
+        },
+        {
+          "id": "SS-13.LO03",
+          "text": "Memecahkan masalah kerja secara kolektif dengan memadukan beragam perspektif dan bukti"
+        },
+        {
+          "id": "SS-13.LO04",
+          "text": "Mengubah keputusan tim menjadi komitmen yang jelas, penanggung jawab, dan tindak lanjut"
+        }
+      ],
+      "content": [
+        "Tujuan, sasaran, dan keselarasan tim",
+        "Kejelasan peran dan interdependensi",
+        "Kolaborasi lintas fungsi",
+        "Pemecahan masalah dan pengambilan keputusan kolektif",
+        "Praktik sinergi dan akuntabilitas bersama"
+      ],
+      "outputs": [
+        "Pemahaman yang lebih jelas tentang peran dan interdependensi.",
+        "Hambatan kolaborasi dan tindakan perbaikan yang teridentifikasi.",
+        "Kesepakatan tim dan komitmen sinergi yang praktis."
+      ],
+      "core": [
+        "Collaboration",
+        "Problem Solving & Decision Making",
+        "Follow-Through"
+      ],
+      "secondary": [
+        "Team Leadership",
+        "Communication",
+        "Relationship Building"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-14",
+      "name": "Empathy Experience",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Experience. Awareness. Choice. Action.",
+      "serviceBrand": "BinaPlay / BinaLab",
+      "audience": "Tim, pemimpin, kelompok yang berhadapan dengan pelanggan, dan organisasi yang menginginkan hubungan antarmanusia yang lebih kuat",
+      "format": null,
+      "duration": "1–2 hari",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-14.LO01",
+          "text": "Mengidentifikasi bagaimana orang yang berbeda dapat mengalami situasi kerja yang sama secara berbeda"
+        },
+        {
+          "id": "SS-14.LO02",
+          "text": "Menggunakan pemahaman perspektif untuk membedakan asumsi dari apa yang mungkin dipikirkan, dirasakan, atau dibutuhkan orang lain"
+        },
+        {
+          "id": "SS-14.LO03",
+          "text": "Memilih respons yang menunjukkan empati sambil menjaga batasan yang sesuai"
+        },
+        {
+          "id": "SS-14.LO04",
+          "text": "Menerjemahkan refleksi menjadi perilaku spesifik yang memperbaiki hubungan dan kolaborasi di tempat kerja"
+        }
+      ],
+      "content": [
+        "Empati dan pemahaman perspektif (perspective-taking)",
+        "Pengalaman dan kesadaran melalui simulasi",
+        "aktivitas experiential",
+        "Memahami SAYS → THINKS → FEELS → DOES",
+        "Pilihan dan respons perilaku",
+        "Tindakan dan penerapan pada hubungan kerja"
+      ],
+      "outputs": [
+        "Peserta mengalami situasi dari berbagai perspektif.",
+        "Kesadaran yang lebih besar akan asumsi, kebutuhan, dan reaksi.",
+        "Komitmen empati-dalam-tindakan yang konkret."
+      ],
+      "core": [
+        "Relationship Building",
+        "Communication"
+      ],
+      "secondary": [
+        "Collaboration",
+        "Professional Presence"
+      ],
+      "note": "Urutan experiential inti: EXPERIENCE → AWARENESS → CHOICE → ACTION.",
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-15",
+      "name": "High-Performing Team",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Bangun Kebiasaan Tim Berkinerja Tinggi.",
+      "serviceBrand": "BinaLab / BinaAcademy / BinaCoach",
+      "audience": "Tim kepemimpinan, tim manajemen, tim proyek, dan tim yang sudah mapan",
+      "format": null,
+      "duration": "1–2 hari + tindak lanjut opsional",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-15.LO01",
+          "text": "Menyelaraskan tujuan tim, ekspektasi kinerja, dan ukuran keberhasilan"
+        },
+        {
+          "id": "SS-15.LO02",
+          "text": "Memperjelas peran, hak pengambilan keputusan, dan cara kerja yang mendukung eksekusi yang andal"
+        },
+        {
+          "id": "SS-15.LO03",
+          "text": "Meninjau kemajuan dan kualitas, menangani kesenjangan kinerja, dan memperkuat akuntabilitas"
+        },
+        {
+          "id": "SS-15.LO04",
+          "text": "Membangun rutinitas tim untuk pembelajaran, perbaikan berkelanjutan, dan hasil yang berkelanjutan"
+        }
+      ],
+      "content": [
+        "Karakteristik dan kebiasaan tim berkinerja tinggi",
+        "Norma kinerja dan akuntabilitas",
+        "Kolaborasi, disiplin, dan eksekusi",
+        "Umpan balik dan siklus pembelajaran",
+        "Praktik perbaikan berkelanjutan"
+      ],
+      "outputs": [
+        "Kekuatan dan kesenjangan kinerja tim menjadi terlihat.",
+        "Norma dan perilaku kinerja yang disepakati.",
+        "Rencana perbaikan tim yang praktis dan tindakan tindak lanjut."
+      ],
+      "core": [
+        "Team Leadership",
+        "Collaboration",
+        "Achievement Orientation"
+      ],
+      "secondary": [
+        "Follow-Through",
+        "Communication",
+        "Quality Orientation"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-16",
+      "name": "Team Agility",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Bangun Tim yang Mampu Beradaptasi.",
+      "serviceBrand": "BinaLab / BinaAcademy / BinaWorks",
+      "audience": "Tim yang menghadapi perubahan, transformasi, cara kerja baru, atau prioritas yang bergejolak",
+      "format": null,
+      "duration": "1–2 hari + tindak lanjut opsional",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-16.LO01",
+          "text": "Mengenali perubahan prioritas, ketergantungan, dan kondisi operasi tim sejak dini"
+        },
+        {
+          "id": "SS-16.LO02",
+          "text": "Menyesuaikan rencana dan metode kerja sambil menjaga tujuan bersama tetap terlihat"
+        },
+        {
+          "id": "SS-16.LO03",
+          "text": "Mengoordinasikan keputusan cepat dan eksperimen di antara anggota tim dengan pengendalian risiko yang memadai"
+        },
+        {
+          "id": "SS-16.LO04",
+          "text": "Pulih dari kemunduran, belajar dari hasil, dan menyesuaikan iterasi kerja berikutnya"
+        }
+      ],
+      "content": [
+        "Ketangkasan (agility) dan adaptabilitas tim",
+        "Kolaborasi cepat dan siklus keputusan",
+        "Eksperimen dan iterasi",
+        "Belajar dari umpan balik dan perubahan kondisi",
+        "Praktik tim yang mendukung responsivitas"
+      ],
+      "outputs": [
+        "Peserta mengidentifikasi hambatan dan peluang agility.",
+        "Praktik atau eksperimen agility tim yang praktis.",
+        "Komitmen tim untuk belajar dan beradaptasi lebih cepat."
+      ],
+      "core": [
+        "Adaptability",
+        "Collaboration"
+      ],
+      "secondary": [
+        "Resilience & Perseverance",
+        "Risk Taking",
+        "Initiative"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-17",
+      "name": "Leading the Team",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Selaraskan. Kembangkan. Gerakkan.",
+      "serviceBrand": "BinaAcademy / BinaCoach",
+      "audience": "Supervisor, manajer, pemimpin tim, dan people manager",
+      "format": null,
+      "duration": "1–2 hari + coaching opsional",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-17.LO01",
+          "text": "Menetapkan arah, prioritas, peran, dan ekspektasi kinerja tim yang jelas"
+        },
+        {
+          "id": "SS-17.LO02",
+          "text": "Mendelegasikan hasil dengan kewenangan, sumber daya, dan akuntabilitas yang sesuai"
+        },
+        {
+          "id": "SS-17.LO03",
+          "text": "Melakukan coaching kepada anggota tim melalui percakapan umpan balik dan pengembangan"
+        },
+        {
+          "id": "SS-17.LO04",
+          "text": "Memantau komitmen tim, menangani masalah kinerja, dan menjaga motivasi menuju hasil bersama"
+        }
+      ],
+      "content": [
+        "Kepemimpinan dan arah tim",
+        "Penyelarasan, delegasi, dan prioritisasi",
+        "Pengembangan orang dan coaching",
+        "Motivasi dan keterlibatan",
+        "Percakapan kinerja dan akuntabilitas"
+      ],
+      "outputs": [
+        "Peserta memperkuat perangkat kepemimpinan tim yang praktis.",
+        "Tindakan delegasi, pengembangan, dan komunikasi yang lebih jelas.",
+        "Rencana aksi kepemimpinan tim."
+      ],
+      "core": [
+        "Team Leadership",
+        "Delegation",
+        "Developing Others"
+      ],
+      "secondary": [
+        "Communication",
+        "Inspiring Others",
+        "Follow-Through"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1,
+        2
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-18",
+      "name": "Culture Activation",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Ubah Nilai Menjadi Perilaku Sehari-hari.",
+      "serviceBrand": "BinaLab / BinaAcademy / BinaWorks",
+      "audience": "Organisasi, unit bisnis, tim kepemimpinan, dan inisiatif transformasi budaya",
+      "format": null,
+      "duration": "3–6 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-18.LO01",
+          "text": "Menerjemahkan nilai organisasi menjadi perilaku kerja yang spesifik dan dapat diamati"
+        },
+        {
+          "id": "SS-18.LO02",
+          "text": "Menyelaraskan praktik kepemimpinan, rutinitas tim, dan pengakuan (recognition) dengan budaya yang diinginkan"
+        },
+        {
+          "id": "SS-18.LO03",
+          "text": "Meneladankan keputusan dan perilaku yang konsisten untuk memperkuat nilai yang dinyatakan"
+        },
+        {
+          "id": "SS-18.LO04",
+          "text": "Mengaktivasi perubahan budaya melalui pelibatan pemangku kepentingan, komunikasi, dan penguatan"
+        }
+      ],
+      "content": [
+        "Penerjemahan nilai menjadi perilaku",
+        "Keselarasan budaya dan ekspektasi perilaku",
+        "Keteladanan kepemimpinan",
+        "Ritual, praktik, dan penguatan sehari-hari",
+        "Menanamkan budaya ke dalam rutinitas tim dan organisasi"
+      ],
+      "outputs": [
+        "Interpretasi perilaku atas nilai-nilai organisasi.",
+        "Perilaku budaya prioritas dan tindakan aktivasi.",
+        "Komitmen pemimpin/tim dan mekanisme penguatan."
+      ],
+      "core": [
+        "Vision & Values Leadership",
+        "Change Leadership"
+      ],
+      "secondary": [
+        "Integrity",
+        "Inspiring Others",
+        "Team Leadership"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-19",
+      "name": "Change & Organizational Agility",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Bangun Organisasi yang Mampu Beradaptasi.",
+      "serviceBrand": "BinaLab / BinaWorks / BinaCoach",
+      "audience": "Organisasi yang sedang bertransformasi, restrukturisasi, perubahan digital, atau pergeseran strategis besar",
+      "format": null,
+      "duration": "3–6 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-19.LO01",
+          "text": "Menilai kesiapan organisasi, dampak perubahan, dan hambatan adopsi"
+        },
+        {
+          "id": "SS-19.LO02",
+          "text": "Merencanakan pelibatan pemangku kepentingan dan komunikasi yang mendukung pemahaman serta transisi"
+        },
+        {
+          "id": "SS-19.LO03",
+          "text": "Menyesuaikan rencana implementasi berdasarkan umpan balik, bukti, dan kondisi yang berkembang"
+        },
+        {
+          "id": "SS-19.LO04",
+          "text": "Mengidentifikasi risiko adopsi dan memantau tindakan yang menjaga keberlanjutan perubahan yang dimaksud"
+        }
+      ],
+      "content": [
+        "Kesiapan perubahan dan ketangkasan organisasi",
+        "Keselarasan pemangku kepentingan dan adopsi",
+        "Komunikasi perubahan dan transisi",
+        "Kapabilitas adaptif dan pembelajaran",
+        "Menanamkan perubahan ke dalam praktik organisasi"
+      ],
+      "outputs": [
+        "Wawasan kesiapan perubahan dan adopsi.",
+        "Hambatan prioritas dan area tindakan.",
+        "Peta jalan (roadmap) perubahan/adopsi atau rencana intervensi yang terstruktur."
+      ],
+      "core": [
+        "Change Leadership",
+        "Adaptability"
+      ],
+      "secondary": [
+        "Communication",
+        "Risk Management"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-20",
+      "name": "Leadership Academy",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Bangun Pemimpin di Setiap Level.",
+      "serviceBrand": "BinaAcademy / BinaCoach",
+      "audience": "Organisasi yang mengembangkan supervisor, manajer, senior manajer, dan pemimpin",
+      "format": null,
+      "duration": "3–6 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-20.LO01",
+          "text": "Menilai kekuatan kepemimpinan dan prioritas pengembangan terhadap ekspektasi peran"
+        },
+        {
+          "id": "SS-20.LO02",
+          "text": "Menerapkan praktik kepemimpinan orang dalam penetapan arah, delegasi, umpan balik, dan akuntabilitas"
+        },
+        {
+          "id": "SS-20.LO03",
+          "text": "Menghubungkan keputusan tim dan pengembangan kapabilitas dengan prioritas organisasi jangka panjang, dengan mempertimbangkan tren dan implikasi jangka panjang"
+        },
+        {
+          "id": "SS-20.LO04",
+          "text": "Mempraktikkan perilaku kepemimpinan melalui penugasan penerapan, umpan balik, dan tinjauan"
+        }
+      ],
+      "content": [
+        "Pola pikir kepemimpinan dan kerangka kapabilitas",
+        "Kepemimpinan orang dan kinerja",
+        "Strategic thinking dan pengambilan keputusan",
+        "Memimpin perubahan dan memengaruhi",
+        "Praktik, refleksi, umpan balik, dan penerapan"
+      ],
+      "outputs": [
+        "Peta jalan pengembangan kapabilitas kepemimpinan.",
+        "Proyek atau praktik kepemimpinan terapan.",
+        "Wawasan kemajuan dan rekomendasi pengembangan."
+      ],
+      "core": [
+        "Team Leadership",
+        "Developing Others",
+        "Strategic Thinking"
+      ],
+      "secondary": [
+        "Delegation",
+        "Influencing",
+        "Problem Solving & Decision Making",
+        "Vision & Values Leadership",
+        "Change Leadership"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-21",
+      "name": "Future Leaders",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Siapkan Talenta Hari Ini untuk Kepemimpinan Esok.",
+      "serviceBrand": "BinaAcademy / BinaCoach",
+      "audience": "Karyawan potensi tinggi (high-potential), pemimpin yang sedang berkembang, dan kandidat jalur suksesi kepemimpinan (leadership pipeline)",
+      "format": null,
+      "duration": "3–6 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-21.LO01",
+          "text": "Menafsirkan tren bisnis dan organisasi yang dapat membentuk prioritas masa depan"
+        },
+        {
+          "id": "SS-21.LO02",
+          "text": "Menghubungkan pilihan strategis dengan penciptaan nilai, sumber daya, pemangku kepentingan, dan implikasi jangka panjang"
+        },
+        {
+          "id": "SS-21.LO03",
+          "text": "Merumuskan dan mengomunikasikan rekomendasi yang beralasan berdasarkan bukti dan asumsi"
+        },
+        {
+          "id": "SS-21.LO04",
+          "text": "Menyusun rencana pengembangan pribadi dan mencari peluang menantang (stretch) yang mempersiapkan tanggung jawab kepemimpinan yang lebih luas"
+        }
+      ],
+      "content": [
+        "Ekspektasi kepemimpinan masa depan",
+        "Strategic thinking dan perspektif bisnis",
+        "Paparan kepemimpinan dan pengaruh",
+        "Kesadaran diri, pengembangan, dan pertumbuhan karier",
+        "Praktik kepemimpinan terapan"
+      ],
+      "outputs": [
+        "Prioritas pengembangan individu.",
+        "Rencana aksi kesiapan kepemimpinan.",
+        "Proyek terapan, refleksi, dan bukti pengembangan."
+      ],
+      "core": [
+        "Strategic Thinking",
+        "Business Acumen",
+        "Self-Development"
+      ],
+      "secondary": [
+        "Initiative",
+        "Influencing",
+        "Problem Solving & Decision Making"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-22",
+      "name": "Internal Trainer & Facilitator Academy",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Bangun Kapabilitas Pembelajaran Internal.",
+      "serviceBrand": "BinaAcademy / BinaLab",
+      "audience": "Trainer internal, subject-matter expert, fasilitator, dan tim HR/L&D",
+      "format": null,
+      "duration": "2–5 hari + tindak lanjut opsional 1–3 bulan",
+      "capacity": "Hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-22.LO01",
+          "text": "Mendiagnosis kebutuhan peserta belajar dan bisnis serta merumuskan hasil belajar yang terukur"
+        },
+        {
+          "id": "SS-22.LO02",
+          "text": "Merancang urutan pembelajaran yang logis dengan latihan, aktivitas, dan asesmen yang sesuai"
+        },
+        {
+          "id": "SS-22.LO03",
+          "text": "Memfasilitasi pembelajaran orang dewasa dengan presentasi, pertanyaan, dan pelibatan peserta yang jelas"
+        },
+        {
+          "id": "SS-22.LO04",
+          "text": "Menilai bukti pembelajaran, memberikan umpan balik konstruktif, dan memperbaiki penyampaian melalui refleksi dan latihan"
+        }
+      ],
+      "content": [
+        "Prinsip pembelajaran orang dewasa (adult learning)",
+        "Desain pelatihan dan modul",
+        "Keterampilan fasilitasi dan presentasi",
+        "Metode pembelajaran dan pelibatan peserta",
+        "Asesmen, umpan balik, latihan, dan peningkatan kemampuan trainer",
+        "Train-the-Trainer (TTT) merupakan kurikulum",
+        "jalur inti"
+      ],
+      "outputs": [
+        "Peserta dapat merancang dan memfasilitasi sesi pembelajaran internal.",
+        "Latihan trainer/fasilitator dengan umpan balik terstruktur.",
+        "Rencana perbaikan pribadi dan standar trainer internal."
+      ],
+      "core": [
+        "Presentation & Public Speaking",
+        "Developing Others"
+      ],
+      "secondary": [
+        "Communication",
+        "Quality Orientation",
+        "Self-Development",
+        "Meeting Leadership"
+      ],
+      "note": "Tarif khusus berlaku untuk SS-22.",
+      "dailyRateIdr": 30000000,
+      "allowedDays": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "pricingModel": "Tarif Harian Khusus"
+    },
+    {
+      "code": "SS-23",
+      "name": "Performance Acceleration",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Hubungkan Kapabilitas Orang dengan Kinerja Bisnis.",
+      "serviceBrand": "BinaWorks / BinaImpact",
+      "audience": "Organisasi, unit bisnis, tim, dan fungsi dengan prioritas kinerja yang jelas",
+      "format": null,
+      "duration": "3–6 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-23.LO01",
+          "text": "Menerjemahkan prioritas bisnis menjadi hasil kinerja dan ukuran yang jelas"
+        },
+        {
+          "id": "SS-23.LO02",
+          "text": "Mengidentifikasi kesenjangan kinerja berdasarkan bukti dan menganalisis penyebab yang berkontribusi"
+        },
+        {
+          "id": "SS-23.LO03",
+          "text": "Memprioritaskan tindakan perbaikan, penanggung jawab, jadwal, dan sumber daya yang dibutuhkan"
+        },
+        {
+          "id": "SS-23.LO04",
+          "text": "Meninjau hasil terhadap target dan menyesuaikan tindakan untuk menjaga peningkatan kinerja"
+        }
+      ],
+      "content": [
+        "Penyelarasan dan prioritas kinerja",
+        "Keterkaitan kapabilitas dan kinerja",
+        "Disiplin eksekusi dan akuntabilitas",
+        "Praktik perbaikan kinerja",
+        "Tindakan, tinjauan, dan penguatan"
+      ],
+      "outputs": [
+        "Wawasan kesenjangan kinerja dan kapabilitas.",
+        "Tindakan perbaikan kinerja prioritas.",
+        "Rencana aksi yang menghubungkan pengembangan orang dengan hasil bisnis."
+      ],
+      "core": [
+        "Achievement Orientation",
+        "Follow-Through",
+        "Problem Solving & Decision Making"
+      ],
+      "secondary": [
+        "Planning & Organizing",
+        "Business Acumen"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-24",
+      "name": "AI-Ready Organization",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Siapkan Orang untuk Tempat Kerja Berbasis AI.",
+      "serviceBrand": "BinaWorks / BinaAcademy / BinaInsights",
+      "audience": "Organisasi yang merencanakan atau memperluas adopsi AI dan cara kerja berbasis AI",
+      "format": null,
+      "duration": "3–6 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-24.LO01",
+          "text": "Menilai peluang, kesiapan, kendala, dan kesenjangan kapabilitas AI organisasi"
+        },
+        {
+          "id": "SS-24.LO02",
+          "text": "Memprioritaskan kasus penggunaan (use case) berdasarkan nilai, kelayakan, kesiapan data, dan risiko"
+        },
+        {
+          "id": "SS-24.LO03",
+          "text": "Merumuskan praktik adopsi yang bertanggung jawab, pertimbangan tata kelola, dan akuntabilitas manusia"
+        },
+        {
+          "id": "SS-24.LO04",
+          "text": "Merencanakan pembangunan kapabilitas tenaga kerja dan adopsi perubahan untuk alur kerja yang dirancang ulang"
+        }
+      ],
+      "content": [
+        "Kesiapan dan adopsi AI",
+        "Kolaborasi manusia–AI",
+        "Kesadaran AI yang bertanggung jawab dan tata kelola",
+        "Perancangan ulang pekerjaan dan peluang alur kerja",
+        "Pembangunan kapabilitas dan adopsi perubahan"
+      ],
+      "outputs": [
+        "Wawasan kesiapan AI dan area prioritas.",
+        "Peta jalan adopsi/use case yang praktis.",
+        "Tindakan kapabilitas dan perubahan untuk tempat kerja berbasis AI."
+      ],
+      "core": [
+        "Digital & AI Fluency",
+        "Change Leadership",
+        "Strategic Thinking"
+      ],
+      "secondary": [
+        "Risk Management",
+        "Developing Others",
+        "Business Acumen"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-25",
+      "name": "Future-Ready Organization",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Bangun Kapabilitas untuk Apa yang Akan Datang.",
+      "serviceBrand": "BinaInsights / BinaAcademy / BinaWorks",
+      "audience": "Organisasi yang bersiap menghadapi pergeseran strategis, kesenjangan kapabilitas, atau kebutuhan tenaga kerja masa depan",
+      "format": null,
+      "duration": "3–12 bulan, dapat dikonfigurasi",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-25.LO01",
+          "text": "Mengidentifikasi tren eksternal dan kesenjangan kapabilitas internal yang dapat memengaruhi kinerja masa depan"
+        },
+        {
+          "id": "SS-25.LO02",
+          "text": "Mengembangkan skenario yang masuk akal dan menilai implikasinya terhadap strategi dan kapabilitas tenaga kerja"
+        },
+        {
+          "id": "SS-25.LO03",
+          "text": "Memprioritaskan investasi kapabilitas dan jalur pembelajaran yang terkait dengan kebutuhan organisasi di masa depan"
+        },
+        {
+          "id": "SS-25.LO04",
+          "text": "Menetapkan sinyal dan titik tinjauan untuk menyesuaikan rencana seiring perubahan asumsi dan kondisi"
+        }
+      ],
+      "content": [
+        "Kesiapan masa depan dan strategi kapabilitas",
+        "Kapabilitas tenaga kerja dan keterampilan kritis",
+        "Adaptabilitas dan budaya belajar",
+        "Kesiapan strategis dan berpikir skenario",
+        "Prioritas kapabilitas dan jalur pengembangan"
+      ],
+      "outputs": [
+        "Prioritas kapabilitas masa depan dan wawasan kesenjangan.",
+        "Peta jalan kapabilitas strategis.",
+        "Rekomendasi tindakan pengembangan dan transformasi."
+      ],
+      "core": [
+        "Strategic Thinking",
+        "Business Acumen"
+      ],
+      "secondary": [
+        "Adaptability",
+        "Developing Others",
+        "Risk Management"
+      ],
+      "note": null,
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Transformasi Kustom"
+    },
+    {
+      "code": "SS-26",
+      "name": "Impact Measurement & Transformation Review",
+      "area": "organization",
+      "specialProgram": false,
+      "descriptor": "Ukur. Belajar. Perbaiki. Tunjukkan Dampak.",
+      "serviceBrand": "BinaImpact",
+      "audience": "Organisasi yang telah menyelesaikan atau sedang menjalankan inisiatif transformasi, pembelajaran, budaya, kepemimpinan, atau kapabilitas",
+      "format": null,
+      "duration": "1–2 hari + tindak lanjut opsional 1–3 bulan",
+      "capacity": "Bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-26.LO01",
+          "text": "Menetapkan ukuran keberhasilan dan kebutuhan bukti yang terkait dengan tujuan transformasi"
+        },
+        {
+          "id": "SS-26.LO02",
+          "text": "Menilai kemajuan dan hasil menggunakan data yang andal, pemeriksaan sumber, dan kriteria yang transparan"
+        },
+        {
+          "id": "SS-26.LO03",
+          "text": "Membedakan bukti yang teramati dari asumsi serta mengidentifikasi kesenjangan antara hasil yang dimaksud dan hasil aktual"
+        },
+        {
+          "id": "SS-26.LO04",
+          "text": "Memprioritaskan rekomendasi, penanggung jawab, dan ukuran tindak lanjut untuk meningkatkan dampak dan akuntabilitas"
+        }
+      ],
+      "content": [
+        "Tinjauan tujuan, intervensi, dan bukti",
+        "Asesmen dan audit",
+        "tinjauan terstruktur",
+        "Diagnosis kesenjangan, kekuatan, dan inkonsistensi",
+        "Prioritisasi tindakan berikutnya",
+        "Pembelajaran dan rekomendasi"
+      ],
+      "outputs": [
+        "Transformation Health Map: ● Mapan / Sesuai; ● Sebagian / Belum Konsisten; ● Perlu Perhatian.",
+        "Area prioritas dan wawasan berbasis bukti.",
+        "Rekomendasi tindakan dan intervensi berikutnya.",
+        "Diskusi tinjauan dan langkah lanjutan yang disepakati."
+      ],
+      "core": [
+        "Quality Orientation",
+        "Problem Solving & Decision Making",
+        "Information Literacy & Critical Evaluation"
+      ],
+      "secondary": [
+        "Achievement Orientation",
+        "Business Acumen",
+        "Follow-Through",
+        "Integrity"
+      ],
+      "note": "Warna status adalah alat komunikasi, bukan skor generik atau sertifikasi; kriteria disepakati dengan klien dan dikaitkan dengan tujuan.",
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Tinjauan Kustom"
+    },
+    {
+      "code": "SS-27",
+      "name": "Spiritual Leadership Journey",
+      "area": "self",
+      "specialProgram": true,
+      "descriptor": "Elevating Leadership, Beyond the Limit.",
+      "serviceBrand": "BinaJourney",
+      "audience": "Pemimpin, profesional Muslim, dan organisasi berbasis Syariah",
+      "format": null,
+      "duration": "Tetap 90 hari",
+      "capacity": "Dapat dikonfigurasi / bergantung pada ruang lingkup",
+      "objectives": [
+        {
+          "id": "SS-27.LO01",
+          "text": "Menggunakan refleksi terstruktur untuk mengidentifikasi pola kepemimpinan, nilai, kekuatan, dan kebutuhan pengembangan"
+        },
+        {
+          "id": "SS-27.LO02",
+          "text": "Memperjelas niat, tujuan transformasi diri, dan komitmen perilaku sebelum perjalanan Umrah"
+        },
+        {
+          "id": "SS-27.LO03",
+          "text": "Memanfaatkan pengalaman Umrah sebagai ruang muhasabah, pembaruan perspektif, dan penguatan komitmen pribadi"
+        },
+        {
+          "id": "SS-27.LO04",
+          "text": "Menerjemahkan wawasan perjalanan menjadi sasaran, kebiasaan, dan tindakan transformasi diri selama 90 hari setelah Umrah"
+        },
+        {
+          "id": "SS-27.LO05",
+          "text": "Meninjau kemajuan dan menjaga konsistensi praktik setelah kembali ke rutinitas kerja"
+        }
+      ],
+      "content": [
+        "Persiapan perjalanan: niat, refleksi diri, dan tujuan pengembangan",
+        "Umrah sebagai pengalaman spiritual yang terintegrasi dengan proses self-transformation",
+        "Muhasabah — refleksi dan kesadaran diri",
+        "Niyyah — tujuan dan niat",
+        "Mujahadah — upaya disiplin dan praktik perubahan",
+        "Istiqamah — konsistensi dan kebiasaan berkelanjutan",
+        "90-day post-Umrah transformation journey, refleksi berkala, dan Personal Transformation Project"
+      ],
+      "outputs": [
+        "Perjalanan transformasi pribadi 90 hari yang terstruktur.",
+        "Refleksi pribadi dan komitmen kepemimpinan.",
+        "Personal Transformation Project.",
+        "Rencana praktik berkelanjutan setelah journey."
+      ],
+      "core": [
+        "Self-Development",
+        "Integrity",
+        "Vision & Values Leadership"
+      ],
+      "secondary": [
+        "Resilience & Perseverance",
+        "Achievement Orientation"
+      ],
+      "note": "Program spiritual khusus dengan persetujuan konteks secara eksplisit. Mengintegrasikan persiapan Umrah, pengalaman spiritual, serta praktik transformasi diri selama 90 hari setelah perjalanan.",
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Journey Kustom"
+    },
+    {
+      "code": "SS-28",
+      "name": "Influence & Inspire",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Build Credibility. Move Ideas. Inspire Action.",
+      "serviceBrand": "BinaLab",
+      "audience": null,
+      "format": "Training / Workshop",
+      "duration": "1 hari",
+      "capacity": "hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-28.LO01",
+          "text": "Menyusun pesan yang mempertimbangkan kebutuhan audiens"
+        },
+        {
+          "id": "SS-28.LO02",
+          "text": "Membangun argumen dan rekomendasi yang didukung alasan"
+        },
+        {
+          "id": "SS-28.LO03",
+          "text": "Memengaruhi pemangku kepentingan secara etis"
+        },
+        {
+          "id": "SS-28.LO04",
+          "text": "Menghubungkan tujuan bersama dengan tindakan yang membangkitkan keterlibatan"
+        }
+      ],
+      "content": [
+        "Pemetaan pemangku kepentingan",
+        "Pesan inti dan framing",
+        "Persuasi berbasis bukti",
+        "Keberatan dan negosiasi awal",
+        "Komunikasi kredibel",
+        "Storytelling profesional tanpa manipulasi",
+        "Mengubah aspirasi menjadi ajakan bertindak"
+      ],
+      "outputs": [
+        "stakeholder message map, rekomendasi/pitch singkat, dan rencana pengaruh yang etis."
+      ],
+      "core": [
+        "Influencing",
+        "Inspiring Others"
+      ],
+      "secondary": [
+        "Communication",
+        "Professional Presence",
+        "Relationship Building"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-29",
+      "name": "Meeting Excellence & Facilitation",
+      "area": "team",
+      "specialProgram": false,
+      "descriptor": "Make Meetings Clear, Inclusive, and Action-Oriented.",
+      "serviceBrand": "BinaLab",
+      "audience": null,
+      "format": "Training / Workshop",
+      "duration": "1 hari",
+      "capacity": "hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-29.LO01",
+          "text": "Menetapkan tujuan dan hasil rapat"
+        },
+        {
+          "id": "SS-29.LO02",
+          "text": "Merancang agenda dan alokasi waktu"
+        },
+        {
+          "id": "SS-29.LO03",
+          "text": "Memfasilitasi diskusi serta partisipasi yang seimbang"
+        },
+        {
+          "id": "SS-29.LO04",
+          "text": "Mengelola penyimpangan diskusi dan perbedaan pendapat"
+        },
+        {
+          "id": "SS-29.LO05",
+          "text": "Mendokumentasikan keputusan, penanggung jawab, tenggat, dan tindak lanjut"
+        }
+      ],
+      "content": [
+        "desain rapat; agenda dan keputusan yang dibutuhkan; fasilitasi diskusi; inklusi suara peserta; pengelolaan waktu dan konflik; pencatatan keputusan; action log dan follow-through; rapat hybrid",
+        "digital"
+      ],
+      "outputs": [
+        "template agenda, fasilitasi simulasi rapat, decision log, dan action tracker."
+      ],
+      "core": [
+        "Meeting Leadership"
+      ],
+      "secondary": [
+        "Communication",
+        "Follow-Through",
+        "Conflict Management",
+        "Professional Presence"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-30",
+      "name": "Initiative & Resilience at Work",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Take Ownership. Learn from Setbacks. Keep Moving.",
+      "serviceBrand": "BinaLab",
+      "audience": null,
+      "format": "Training / Workshop",
+      "duration": "1 hari",
+      "capacity": "hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-30.LO01",
+          "text": "Mengenali masalah dan peluang lebih awal"
+        },
+        {
+          "id": "SS-30.LO02",
+          "text": "Mengambil langkah yang sesuai tanggung jawab tanpa menunggu instruksi"
+        },
+        {
+          "id": "SS-30.LO03",
+          "text": "Mencoba pendekatan alternatif saat menghadapi hambatan"
+        },
+        {
+          "id": "SS-30.LO04",
+          "text": "Mengambil pelajaran dari kemunduran"
+        },
+        {
+          "id": "SS-30.LO05",
+          "text": "Memulihkan momentum secara konstruktif"
+        }
+      ],
+      "content": [
+        "Ownership dan inisiatif",
+        "Batas kewenangan",
+        "Action bias yang bertanggung jawab",
+        "Ketekunan dan strategi alternatif",
+        "Refleksi kegagalan",
+        "Pemulihan momentum",
+        "Rencana eksperimen perbaikan di tempat kerja"
+      ],
+      "outputs": [
+        "personal initiative plan, setback reflection, dan eksperimen tindakan 30 hari."
+      ],
+      "core": [
+        "Initiative",
+        "Resilience & Perseverance"
+      ],
+      "secondary": [
+        "Self-Development",
+        "Follow-Through",
+        "Pressure Management"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-31",
+      "name": "Risk Intelligence & Management",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Anticipate Risk. Make Informed Choices. Protect Outcomes.",
+      "serviceBrand": "BinaWorks",
+      "audience": null,
+      "format": "Workshop / Applied Lab",
+      "duration": "1 hari",
+      "capacity": "hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-31.LO01",
+          "text": "Mengidentifikasi risiko yang dapat menghambat tujuan"
+        },
+        {
+          "id": "SS-31.LO02",
+          "text": "Menilai kemungkinan dan dampak"
+        },
+        {
+          "id": "SS-31.LO03",
+          "text": "Memprioritaskan risiko"
+        },
+        {
+          "id": "SS-31.LO04",
+          "text": "Menetapkan mitigasi, pemilik risiko, dan rencana kontingensi"
+        },
+        {
+          "id": "SS-31.LO05",
+          "text": "Memutuskan kapan risiko dapat diterima, perlu dimitigasi, atau harus dieskalasikan"
+        },
+        {
+          "id": "SS-31.LO06",
+          "text": "Mengambil keputusan dan tindakan dalam ketidakpastian setelah menimbang manfaat, toleransi risiko, langkah pengamanan, dan rencana kontingensi."
+        }
+      ],
+      "content": [
+        "Risk identification",
+        "Likelihood-impact assessment",
+        "Risk appetite dan toleransi",
+        "Risk register",
+        "Mitigasi dan kontingensi",
+        "Indikator risiko",
+        "Monitoring dan eskalasi",
+        "Perbedaan risk management dengan risk taking",
+        "Simulasi keputusan dalam ketidakpastian dan uji coba terkendali."
+      ],
+      "outputs": [
+        "risk register sederhana, risk-priority map, dan rencana mitigasi dengan penanggung jawab, serta keputusan berbasis skenario dengan pengamanan dan kontingensi."
+      ],
+      "core": [
+        "Risk Management",
+        "Risk Taking"
+      ],
+      "secondary": [
+        "Problem Solving & Decision Making",
+        "Strategic Thinking"
+      ],
+      "note": null,
+      "dailyRateIdr": 25000000,
+      "allowedDays": [
+        1
+      ],
+      "pricingModel": "Tarif Harian Standar"
+    },
+    {
+      "code": "SS-32",
+      "name": "Self-Development & Individual Development Planning",
+      "area": "self",
+      "specialProgram": false,
+      "descriptor": "Prioritize What Matters. Learn Deliberately. Apply at Work.",
+      "serviceBrand": "BinaLab / BinaAcademy",
+      "audience": "Profesional, kontributor individu, supervisor, manajer, dan peserta talent development yang ingin mengelola pembelajaran mandiri secara terarah.",
+      "format": "Workshop + IDP Clinic",
+      "duration": "1 hari",
+      "capacity": "hingga 30 peserta",
+      "objectives": [
+        {
+          "id": "SS-32.LO01",
+          "text": "Mengidentifikasi 1–2 kebutuhan belajar prioritas dari tuntutan peran, sasaran kinerja, refleksi pribadi, dan umpan balik yang relevan, tanpa menyamakan skor asesmen dengan kesenjangan objektif."
+        },
+        {
+          "id": "SS-32.LO02",
+          "text": "Memilih fokus materi belajar menggunakan kriteria dampak terhadap pekerjaan, urgensi, relevansi peran, dan kesiapan untuk diterapkan; merumuskan sasaran belajar yang spesifik dan dapat diuji."
+        },
+        {
+          "id": "SS-32.LO03",
+          "text": "Memilih kombinasi metode belajar yang sesuai, termasuk praktik kerja/proyek, mentoring atau feedback, diskusi sejawat, dan sumber belajar terstruktur; menilai kredibilitas serta kegunaan sumber."
+        },
+        {
+          "id": "SS-32.LO04",
+          "text": "Merancang penerapan hasil belajar dalam tugas nyata melalui eksperimen terukur, umpan balik, pencatatan bukti, dan refleksi berkala."
+        },
+        {
+          "id": "SS-32.LO05",
+          "text": "Menyusun Individual Development Plan (IDP) 90 hari dengan prioritas kompetensi, materi, metode, aktivitas aplikasi, indikator bukti, kebutuhan dukungan, dan checkpoint 30/60/90 hari."
+        }
+      ],
+      "content": [
+        "Learning diagnosis: refleksi kekuatan dan area pengembangan, bukti perilaku, umpan balik, dan tuntutan peran.",
+        "Learning Priority Matrix: impact × relevance × urgency × feasibility; pemilihan 1–2 fokus utama dan batas cakupan materi.",
+        "Learning design: rumusan hasil belajar, pemilihan sumber yang kredibel, kurasi topik, alokasi waktu, dan kecocokan metode.",
+        "Metode pembelajaran terapan: action learning, stretch assignment, shadowing, peer learning, mentoring/feedback, kelas, dan microlearning sesuai konteks.",
+        "Transfer of learning: tugas praktik, eksperimen perilaku, jurnal refleksi, bukti hasil, umpan balik, dan penyesuaian strategi.",
+        "IDP clinic: pengisian template IDP, peer review, komitmen dukungan atasan, serta checkpoint 30/60/90 hari."
+      ],
+      "outputs": [
+        "Learning Priority Canvas berisi 1–2 fokus belajar, alasan prioritas, dan sasaran kompetensi yang relevan dengan pekerjaan.",
+        "Individual Development Plan (IDP) 90 hari yang telah diisi peserta: fokus, tujuan, materi, metode, aktivitas penerapan, bukti keberhasilan, timeline, dukungan, dan review 30/60/90 hari.",
+        "Satu rencana praktik kerja/learning experiment yang dapat langsung dimulai serta jadwal feedback dengan atasan atau mentor."
+      ],
+      "core": [
+        "Self-Development"
+      ],
+      "secondary": [
+        "Planning & Organizing",
+        "Follow-Through",
+        "Information Literacy & Critical Evaluation"
+      ],
+      "note": "Pendampingan 30/60/90 hari bersifat layanan tambahan sesuai lingkup. IDP adalah rencana pengembangan, bukan bukti otomatis terjadinya peningkatan kompetensi. Template IDP editable tersedia sebagai file pendamping.",
+      "dailyRateIdr": null,
+      "allowedDays": [],
+      "pricingModel": "Harga Kustom"
+    }
+  ]
+}

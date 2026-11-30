@@ -19,15 +19,25 @@ describe("AI catalog selection boundary", () => {
 
   it("accepts only a code in the approved candidate set", async () => {
     routed.mockImplementation(async () => {
-      const content = JSON.stringify({ moduleCodes: ["SS-08"], reasoning: "Rekomendasi leadership cocok dengan modul adaptif yang tersedia." });
+      const content = JSON.stringify({ matches: [{ code: "SS-08", objective: 1, evidence: "challenge" }], reasoning: "Rekomendasi leadership cocok dengan modul adaptif yang tersedia." });
       return { provider: "lapakvip", model: "test", content };
     });
     await expect(selectStandardCatalogModules(input)).resolves.toMatchObject({ moduleCodes: ["SS-08"] });
   });
 
+  it.each([{ objective: 99, evidence: "challenge" }, { objective: 1, evidence: "diagnostic-01" }])(
+    "rejects an unsupported learning objective or need reference (%j)", async fit => {
+      routed.mockResolvedValue({
+        provider: "synthetic", model: "test",
+        content: JSON.stringify({ matches: [{ code: "SS-08", ...fit }], reasoning: "Kepemimpinan adaptif sesuai kebutuhan tim." }),
+      });
+      await expect(selectStandardCatalogModules(input)).rejects.toThrow("bukti dan sasaran belajar");
+    },
+  );
+
   it("rejects a hallucinated catalog code before a proposal can be sent", async () => {
     routed.mockImplementation(async () => {
-      const content = JSON.stringify({ moduleCodes: ["SS-99"], reasoning: "Rekomendasi leadership cocok dengan modul adaptif yang tersedia." });
+      const content = JSON.stringify({ matches: [{ code: "SS-99", objective: 1, evidence: "challenge" }], reasoning: "Rekomendasi leadership cocok dengan modul adaptif yang tersedia." });
       return { provider: "lapakvip", model: "test", content };
     });
     await expect(selectStandardCatalogModules(input)).rejects.toThrow("di luar daftar");

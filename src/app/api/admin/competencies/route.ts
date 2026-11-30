@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminError } from "@/lib/admin-api";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createServerSupabase } from "@/lib/supabase";
+import { SIGNATURE_COMPETENCY_FRAMEWORK } from "@/lib/spin/catalog";
 
-const FRAMEWORK_ID = "signature-2026-competency-v1";
+const LEGACY_FRAMEWORK_ID = "signature-2026-competency-v1";
 const privateHeaders = { "Cache-Control": "private, no-store" };
 
 // Read-only foundation. Nothing here activates competency scoring or recommendations.
@@ -13,17 +14,14 @@ export async function GET(req: NextRequest) {
 
   try {
     const db = createServerSupabase();
-    const [framework, competencies, mappings] = await Promise.all([
-      db.from("competency_frameworks").select("id,source_file,source_sha256,measurement_status")
-        .eq("id", FRAMEWORK_ID).maybeSingle(),
-      db.from("competency_dictionary")
-        .select("code,name,definition,behavioral_indicators,kpi_source_version,content_status")
-        .eq("framework_id", FRAMEWORK_ID).order("name"),
-      db.from("catalog_module_competencies")
-        .select("module_id,competency_code,role,display_order,source_solution_title,catalog_modules(module_code,active)")
-        .eq("framework_id", FRAMEWORK_ID).order("display_order"),
-    ]);
-    const error = framework.error || competencies.error || mappings.error;
+    const columns = "id,source_file,source_sha256,measurement_status";
+    let framework = await db.from("competency_frameworks").select(columns)
+      .eq("id", SIGNATURE_COMPETENCY_FRAMEWORK).maybeSingle();
+    if (!framework.error && !framework.data) {
+      framework = await db.from("competency_frameworks").select(columns)
+        .eq("id", LEGACY_FRAMEWORK_ID).maybeSingle();
+    }
+    const error = framework.error;
     if (error) {
       const missingSchema = ["42P01", "PGRST205"].includes(error.code || "");
       if (missingSchema) return NextResponse.json({ success: false, code: "COMPETENCY_SETUP_REQUIRED",
@@ -32,6 +30,18 @@ export async function GET(req: NextRequest) {
     }
     if (!framework.data) return NextResponse.json({ success: false, code: "COMPETENCY_SETUP_REQUIRED",
       error: "Data kamus kompetensi belum tersedia. Tim teknis perlu memeriksa SQL 63." }, { status: 503, headers: privateHeaders });
+
+    const current = framework.data.id === SIGNATURE_COMPETENCY_FRAMEWORK;
+    const dictionaryColumns = "code,name,definition,behavioral_indicators,kpi_source_version,content_status";
+    const [competencies, mappings] = await Promise.all([
+      db.from("competency_dictionary")
+        .select(current ? dictionaryColumns + ",cluster_name" : dictionaryColumns)
+        .eq("framework_id", framework.data.id).order(current ? "code" : "name"),
+      db.from("catalog_module_competencies")
+        .select("module_id,competency_code,role,display_order,source_solution_title,catalog_modules(module_code,active)")
+        .eq("framework_id", framework.data.id).order("display_order"),
+    ]);
+    if (competencies.error || mappings.error) throw competencies.error || mappings.error;
 
     let individualAvailable=false;
     try { const ready=await db.rpc('pe_pilot_ready');individualAvailable=!ready.error&&ready.data===true; } catch { /* Older schema keeps the read-only dictionary usable. */ }

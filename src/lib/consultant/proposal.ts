@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { SPIN_CATALOG } from "@/lib/spin/catalog";
 import { SPIN_DEFINITION, validateSpinAnswers } from "@/lib/spin/intake";
 import { spinSummary } from "@/lib/spin/form";
-import { catalogContents } from "@/lib/spin/report";
 import { consultantProgramCapacity, estimateConsultantProgram } from "./pricing";
 import { ConsultantError, consultantRPC } from "./http";
 import { proposalInput, type ConsultantDetail } from "./schemas";
@@ -74,7 +73,8 @@ export function buildConsultantProposal(
       name: p.name,
       objectives: p.objectives.map((o) => o.text),
       capacity: consultantProgramCapacity(p),
-      ...catalogContents(p.sourceText),
+      components: p.content,
+      outputs: p.outputs,
       ...(automatic ?? {
         dailyRate: null,
         total: manual!,

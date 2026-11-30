@@ -51,11 +51,12 @@ type Props = {
   senderRole?: string;
   reference?: string;
   status?: string;
+  titleSizes?: { primary: number; secondary: number };
 };
 
 export function ProposalCoverPage({
   title: [headline, ...secondary], client, issuedAt, locale = "id",
-  description, contact, sender = "BinaHub", senderRole, reference, status,
+  description, contact, sender = "BinaHub", senderRole, reference, status, titleSizes,
 }: Props) {
   const lang = locale === "en" ? "en-US" : "id-ID";
   const timezone = { timeZone: "Asia/Jakarta" };
@@ -63,7 +64,7 @@ export function ProposalCoverPage({
   const month = new Intl.DateTimeFormat(lang, { ...timezone, month: "long" }).format(date);
   const year = new Intl.DateTimeFormat(lang, { ...timezone, year: "numeric" }).format(date);
   const fullDate = new Intl.DateTimeFormat(lang, { ...timezone, dateStyle: "long" }).format(date);
-  const primarySize = headline.length > 14 ? 28 : headline.length > 10 ? 35 : 56;
+  const primarySize = titleSizes?.primary ?? (headline.length > 14 ? 28 : headline.length > 10 ? 35 : 56);
 
   return (
     <Page size="A4" style={styles.page} wrap={false}>
@@ -72,7 +73,7 @@ export function ProposalCoverPage({
       <Text style={styles.year}>{year}</Text>
       <View style={styles.heading}>
         <Text style={[styles.primary, { fontSize: primarySize }]}>{headline}</Text>
-        {secondary.map(line => <Text key={line} style={[styles.secondary, { fontSize: line.length > 14 ? 25 : 29 }]}>{line}</Text>)}
+        {secondary.map(line => <Text key={line} style={[styles.secondary, { fontSize: titleSizes?.secondary ?? (line.length > 14 ? 25 : 29) }]}>{line}</Text>)}
         {description && <Text style={styles.description}>{description}</Text>}
       </View>
       <View style={styles.recipient}>

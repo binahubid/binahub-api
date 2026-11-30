@@ -88,8 +88,8 @@ describe('SPIN public question and report contract',()=>{
    company: 'Synthetic', answers, summary: spinSummary(SPIN_DEFINITION, answers), status: 'confirmed',
    selection, bookingUrl: 'https://cal.com/binahub/konsultasi',
   });
-  expect(report.investments.map(item => item.baseAmountIdr)).toEqual([30_000_000, null]);
-  expect(report.solutions[1]).toMatchObject({ code: 'SS-32', outputs: expect.arrayContaining([expect.stringContaining('IDP')]) });
+  expect(report.investments.map(item => item.baseAmountIdr)).toEqual([30_000_000]);
+  expect(report.exploration?.[0]).toMatchObject({ code: 'SS-32', outputs: expect.arrayContaining([expect.stringContaining('IDP')]) });
   expect(report.confirmations.join(' ')).not.toContain('Investasi Self-Development');
   expect((await renderSpinPDF(report)).subarray(0, 4).toString()).toBe('%PDF');
  }, 15_000);

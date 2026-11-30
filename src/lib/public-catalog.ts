@@ -1,5 +1,78 @@
 import { INCLUDED_SIGNATURE_PARTICIPANTS } from "./signature-pricing";
 
+// V7 replaces the learning content of these three programs. Localize that revision as a whole.
+const revisedEnglishCopy: Record<string, Record<string, string | string[]>> = {
+  "SS-04": {
+    summary: "Communicate clearly. Influence effectively.",
+    tagline: "Communicate clearly. Influence effectively.",
+    learningObjectives: [
+      "Organize messages clearly and logically for the audience.",
+      "Use active listening and clarification to build shared understanding.",
+      "Present confidently using effective verbal, nonverbal, and visual techniques.",
+      "Build understanding and support for ideas through audience-centered communication.",
+      "Demonstrate professional presence suited to the audience and setting.",
+      "Practice respectful assertiveness, respect for differences, and professional conduct in simulations.",
+    ],
+    contentOutline: [
+      "Communication fundamentals and message clarity", "Interpersonal communication and active listening",
+      "Presentation structure, delivery, and presence", "Public speaking and handling questions",
+      "Influence through audience needs and message design", "Professional presence, workplace norms, and respectful assertiveness",
+    ],
+    outputs: [
+      "Clearer messages and presentations.", "Improved presentation and communication techniques.",
+      "A personal communication commitment and practice feedback on assertiveness, respect, and conduct.",
+    ],
+  },
+  "SS-31": {
+    learningObjectives: [
+      "Identify risks that could impede objectives.", "Assess risk likelihood and impact.", "Prioritize risks.",
+      "Set mitigation actions, risk owners, and contingency plans.",
+      "Decide when to accept, mitigate, or escalate a risk.",
+      "Make decisions under uncertainty by weighing benefits, risk tolerance, safeguards, and contingencies.",
+    ],
+    contentOutline: [
+      "Risk identification", "Likelihood and impact", "Risk appetite and tolerance",
+      "Risk registers", "Mitigation and contingencies", "Risk indicators", "Monitoring and escalation",
+      "Risk Management and Risk Taking", "Decision simulations and controlled trials",
+    ],
+    outputs: ["A risk register, a risk-priority map, a mitigation plan with owners, and scenario decisions with safeguards and contingencies."],
+  },
+  "SS-32": {
+    learningObjectives: [
+      "Identify one or two learning priorities from role demands, performance goals, reflection, and feedback.",
+      "Choose learning topics based on impact, urgency, relevance, and feasibility, and set testable learning goals.",
+      "Choose suitable learning methods and assess the credibility and usefulness of sources.",
+      "Plan a measurable workplace experiment with feedback, evidence, and periodic reflection.",
+      "Build a 90-day IDP with priorities, actions, evidence, support, and 30/60/90-day checkpoints.",
+    ],
+    contentOutline: [
+      "Learning diagnosis using behavior evidence, feedback, and role demands.",
+      "Learning Priority Matrix and selection of one or two priorities.",
+      "Learning design, credible sources, and methods.",
+      "Applied learning, stretch assignments, shadowing, peer learning, and mentoring.",
+      "Workplace experiments, reflection, evidence, and feedback.",
+      "IDP clinic, peer review, supervisor support, and 30/60/90-day checkpoints.",
+    ],
+    outputs: [
+      "A Learning Priority Canvas with one or two priorities and their rationale.",
+      "A completed 90-day Individual Development Plan with evidence and review checkpoints.",
+      "A ready-to-start workplace experiment and feedback schedule.",
+    ],
+  },
+};
+
+export function signatureCatalogLocaleCopy(
+  code: string, metadata: Record<string, unknown>, locale: "id" | "en",
+) {
+  const record = (value: unknown): Record<string, unknown> =>
+    value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  return {
+    ...record(record(metadata.localized)[locale]),
+    ...record(record(metadata.publicCatalog)[locale]),
+    ...(locale === "en" && metadata.publicCatalogContentVersion === "7.0-SS32" ? revisedEnglishCopy[code] : undefined),
+  };
+}
+
 export type PublicCatalogModuleRow = {
   id: string;
   product_id: string;
@@ -47,8 +120,7 @@ export function buildPublicCatalog(
     const source = metadata.publicCatalog ?? metadata.localized;
     const localized = source && typeof source === "object" && !Array.isArray(source)
       ? source as Record<string, unknown> : {};
-    const copy = localized[locale] && typeof localized[locale] === "object" && !Array.isArray(localized[locale])
-      ? localized[locale] as Record<string, unknown> : {};
+    const copy = signatureCatalogLocaleCopy(module.module_code, metadata, locale);
     const details = (key: string) => Array.isArray(copy[key])
       ? (copy[key] as unknown[]).filter((value): value is string => typeof value === "string")
       : [];
@@ -73,6 +145,10 @@ export function buildPublicCatalog(
           : `Cakupan dasar hingga ${INCLUDED_SIGNATURE_PARTICIPANTS} peserta. Jumlah peserta bisa ditambah.`
         : field("capacity"),
       serviceBrand: field("serviceBrand"),
+      coreCompetencies: details("coreCompetencies"),
+      secondaryCompetencies: details("secondaryCompetencies"),
+      specialProgram: copy.specialProgram === true,
+      catalogContentVersion: typeof metadata.publicCatalogContentVersion === "string" ? metadata.publicCatalogContentVersion : null,
       notes: teamBuilding
         ? locale === "en"
           ? "Activities are designed around the team’s goals and the way they work together."

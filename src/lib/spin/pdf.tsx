@@ -20,7 +20,8 @@ const s=StyleSheet.create({
 const footer=<PDFFooter label="BinaHub | Rekomendasi pengembangan organisasi"/>;
 const brief=(value:string)=>value.length>220?value.slice(0,217).replace(/\s+\S*$/,'')+'...':value;
 export function SpinPDF({report:r}:{report:SpinReport}){
- const programs=r.solutions.length?r.solutions:r.exploration||[],review=!r.solutions.length&&programs.length>0;
+ const programs=[...r.solutions,...(r.exploration||[])],review=!r.solutions.length&&programs.length>0;
+ const reviewCodes=new Set((r.exploration||[]).map(program=>program.code));
  const advisory=r.advisory||{title:programs.length?'Arah pengembangan yang direkomendasikan':'Mari perjelas arah pengembangan Anda',description:programs.length?'Program berikut menghubungkan kebutuhan kerja dengan fokus pengembangan.':'Belum ada program yang ditetapkan. Gunakan ringkasan ini untuk memperjelas sasaran dan pendekatan bersama BinaHub.',reasons:[]};
  return <Document title="Rekomendasi Pengembangan Organisasi" author="BinaHub" creationDate={new Date(r.issuedAt)} modificationDate={new Date(r.issuedAt)}>
   <ProposalCoverPage title={["Rekomendasi", "Pengembangan", "Organisasi"]} client={r.company}
@@ -31,7 +32,7 @@ export function SpinPDF({report:r}:{report:SpinReport}){
    <View style={s.path}>{[['Kebutuhan utama',r.summary.problem],['Dampak pada pekerjaan',r.summary.impact],['Hasil yang diharapkan',r.summary.outcome]].map(([label,value],index)=><View key={label} style={index===2?[s.pathCell,s.pathEnd]:s.pathCell}><Text style={s.label}>{label}</Text>{spinSummaryPoints(value).slice(0,3).map(point=><Text key={point} style={s.line}>- {brief(point)}</Text>)}{spinSummaryPoints(value).length>3&&<Text style={s.note}>Rincian lainnya pada bagian konteks kebutuhan.</Text>}</View>)}</View>
    <View style={s.status}><Text style={s.sub}>{advisory.title}</Text><Text>{advisory.description}</Text>{advisory.reasons.map(reason=><Text key={reason} style={s.note}>{reason}</Text>)}</View>
    <Text style={s.h}>{review?'Opsi program untuk konsultasi':'Program yang relevan'}</Text>
-   {programs.length?programs.map(program=><View key={program.code} style={s.rule} wrap={false}><Text style={s.sub}>{program.code} | {program.name}</Text>{!!program.competencies?.length&&<Text style={s.tags}>{program.competencies.slice(0,3).join(' / ')}{program.competencies.length>3?' / dan '+(program.competencies.length-3)+' lainnya':''}</Text>}</View>):<Text style={s.body}>Belum ada program yang ditetapkan. Hubungi admin@binahub.id untuk membahas kebutuhan dan sasaran pengembangan.</Text>}
+   {programs.length?programs.map(program=><View key={program.code} style={s.rule} wrap={false}><Text style={s.sub}>{program.code} | {program.name}</Text>{reviewCodes.has(program.code)&&!review&&<Text style={s.note}>Opsi untuk dibahas</Text>}{!!program.competencies?.length&&<Text style={s.tags}>{program.competencies.slice(0,3).join(' / ')}{program.competencies.length>3?' / dan '+(program.competencies.length-3)+' lainnya':''}</Text>}</View>):<Text style={s.body}>Belum ada program yang ditetapkan. Hubungi admin@binahub.id untuk membahas kebutuhan dan sasaran pengembangan.</Text>}
    <Text style={s.note}>Kompetensi merupakan fokus program, bukan hasil pengukuran. Rincian lengkap tersedia pada halaman berikutnya.</Text>{footer}
   </Page>
   {programs.map(program=>{
@@ -39,7 +40,7 @@ export function SpinPDF({report:r}:{report:SpinReport}){
    const amount=investment?.baseAmountIdr;
    const discussion=r.bookingUrl||`mailto:admin@binahub.id?subject=${encodeURIComponent('Diskusi program '+program.name)}`;
    return <Page key={program.code} size="A4" style={s.page}>
-   <PDFHeader title={program.name} meta={`${program.code} | ${review?'Opsi program untuk konsultasi':'Rekomendasi awal untuk '+r.company}`}/>
+   <PDFHeader title={program.name} meta={`${program.code} | ${reviewCodes.has(program.code)?'Opsi program untuk konsultasi':'Rekomendasi awal untuk '+r.company}`}/>
    <View style={s.row}><View style={s.main}><Text style={s.h}>Kenapa program ini relevan?</Text>{program.evidence.map((e,index)=><View key={index} style={s.evidence} wrap={false}><Text style={s.label}>Kebutuhan Anda</Text><Text>{e.need}</Text><Text style={s.objective}>Fokus pembelajaran: {e.objective}</Text></View>)}
     {!!program.competencies?.length&&<View style={s.section}><Text style={s.sub}>Kompetensi yang dikembangkan</Text><Text style={s.tags}>{program.competencies.join(' / ')}</Text><Text style={s.note}>Fokus program, bukan hasil pengukuran kompetensi.</Text></View>}
    </View><View style={s.aside}>

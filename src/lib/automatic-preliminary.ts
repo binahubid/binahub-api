@@ -1,3 +1,4 @@
+import { signatureCatalogLocaleCopy } from "@/lib/public-catalog";
 import { generateAssessmentProposal, selectStandardCatalogModules } from "@/lib/ai-service";
 import { sendProposalEmail } from "@/lib/email-service";
 import { type ProposalResult } from "@/lib/pdf-service";
@@ -6,7 +7,7 @@ import { formatIdr } from "@/lib/proposal-policy";
 import { automaticPreliminaryCommercialEligibility } from "@/lib/preliminary-commercial-policy";
 import { createServerSupabase } from "@/lib/supabase";
 import { isAutoSendableStandardModule, isPublishedSignatureModule } from "@/lib/standard-catalog-policy";
-import { SPIN_CATALOG, type SpinCatalogModule } from "@/lib/spin/catalog";
+import { SPIN_CATALOG, requiresProgramDiscovery, type SpinCatalogModule } from "@/lib/spin/catalog";
 import { INCLUDED_SIGNATURE_PARTICIPANTS, SIGNATURE_PRICING_VERSION, signatureDailyPricing } from "@/lib/signature-pricing";
 import { selectCatalogFallback } from "@/lib/standard-catalog-selection";
 import { recordRuntimeError } from "@/lib/runtime-observability";
@@ -91,11 +92,7 @@ function localizedList(module: CatalogModuleRow, locale: "id" | "en", field: "co
 }
 
 function localizedModule(module: CatalogModuleRow, locale: "id" | "en") {
-  const metadata = objectValue(module.metadata);
-  return {
-    ...objectValue(objectValue(metadata.localized)[locale]),
-    ...objectValue(objectValue(metadata.publicCatalog)[locale]),
-  };
+  return signatureCatalogLocaleCopy(module.module_code, objectValue(module.metadata), locale);
 }
 
 function benefitsFor(module: CatalogModuleRow & { product: SpinCatalogModule }, locale: "id" | "en") {
@@ -112,7 +109,7 @@ function proposalCatalogRate(module: CatalogModuleRow, product: SpinCatalogModul
   if (isAutoSendableStandardModule(module)) {
     return pricing.dailyRateIdr;
   }
-  // V6 published copy identifies these programs even where legacy DB prices are still packages or zero.
+  // These programs use the published daily pricing policy even where legacy DB prices are packages or zero.
   const updated = module.metadata?.publicCatalogRevision === "signature-2026-ss32";
   if (updated && ["SS-10", "SS-11", "SS-28", "SS-29", "SS-30", "SS-31"].includes(product.code)) {
     return pricing.dailyRateIdr;
@@ -252,11 +249,15 @@ export async function createAndSendAutomaticPreliminary(
     if (moduleError) throw new Error(moduleError.message);
 
     const recommendations = arrayValue(assessment.recommendations);
+    const statedNeed = [form.challenge, form.target].filter(value => typeof value === 'string').join(' ');
+    const leadershipCoaching = /\bcoach(?:ing)?\b/i.test(statedNeed)
+      && /\b(?:pemimpin|manajer|manager|leader|leaders|supervisor|atasan)\b/i.test(statedNeed);
     const officialModules = ((moduleRows || []) as unknown as CatalogModuleRow[])
       .filter(isPublishedSignatureModule)
       .flatMap(module => {
         const product = SPIN_CATALOG.modules.find(item => item.code === module.module_code);
         if (!product || (product.code === "SS-27" && form.spiritualOptIn !== "yes")) return [];
+        if (product.code === 'SS-10' && !leadershipCoaching) return [];
         const dailyRate = proposalCatalogRate(module, product);
         if (dailyRate === undefined) return [];
         return [{ ...module, product, dailyRate }];
@@ -273,6 +274,7 @@ export async function createAndSendAutomaticPreliminary(
 
     let selectedModules: typeof officialModules;
     let selectionReason: string;
+    let selectionEvidence: Awaited<ReturnType<typeof selectStandardCatalogModules>>['evidence'] | undefined;
     let selectionMethod: "ai" | "assessment_catalog_match" = "ai";
     const selectionInput = {
       privateIdentities: [form.name, form.email, form.company, form.whatsapp].filter((value): value is string => typeof value === 'string'),
@@ -282,7 +284,8 @@ export async function createAndSendAutomaticPreliminary(
       recommendations: recommendations as Array<{ title?: string; diagnosis?: string; description?: string; service?: string; priority?: string }>,
       candidates: officialModules.map((module) => {
         const copy = localizedModule(module, locale);
-        return { code: module.module_code, name: String(copy.name || module.name), summary: String(copy.summary || ""), scope: localizedList(module, locale, "contentOutline", module.standard_scope).join("; "), objectives: benefitsFor(module, locale).slice(0, 4), duration: String(copy.duration || module.duration_label || ""), serviceBrand: String(copy.serviceBrand || "") };
+        return { code: module.module_code, name: String(copy.name || module.name), summary: String(copy.summary || ""), scope: localizedList(module, locale, "contentOutline", module.standard_scope).join("; "), objectives: module.product.objectives.map(item => item.text), duration: String(copy.duration || module.duration_label || ""), serviceBrand: module.product.serviceBrand,
+          area: module.product.area, core: module.product.core, secondary: module.product.secondary };
       }),
     };
     try {
@@ -293,6 +296,7 @@ export async function createAndSendAutomaticPreliminary(
       }
       selectedModules = selection.moduleCodes.map((code) => officialModules.find((module) => module.module_code === code)!);
       selectionReason = selection.reasoning;
+      selectionEvidence = selection.evidence;
     } catch (selectionError) {
       const detail = safeTelemetryText(selectionError instanceof Error ? selectionError.message : String(selectionError));
       await recordRuntimeError({ code: "STANDARD_PROPOSAL_SELECTION_FAILED", message: detail, route: "/api/proposal/request" });
@@ -333,7 +337,8 @@ export async function createAndSendAutomaticPreliminary(
 
     const total = pricedModules.reduce((sum, module) => sum + module.lineTotal, 0);
     const catalogVersion = Array.from(new Set(selectedModules.map((module) => module.catalog_version))).join("+");
-    const needsDiscussion = selectedModules.length > pricedModules.length;
+    const needsDiscussion = selectedModules.length > pricedModules.length
+      || selectedModules.some(module => requiresProgramDiscovery(module.product));
     const selectedSolutions = selectedModules.map(module => {
       const copy = localizedModule(module, locale);
       const englishCopy = localizedModule(module, "en");
@@ -351,7 +356,7 @@ export async function createAndSendAutomaticPreliminary(
     });
     const scope = selectedModules.flatMap(module => localizedList(module, locale, "contentOutline", module.standard_scope));
     const deliverables = selectedModules.flatMap(module => localizedList(module, locale, "outputs", module.deliverables));
-    const rulesVersion = `${SIGNATURE_PRICING_VERSION}:${catalogVersion}`;
+    const rulesVersion = `${SIGNATURE_PRICING_VERSION}:${SPIN_CATALOG.catalogVersion}:${catalogVersion}`;
 
     const generated = needsDiscussion ? null : await generateAssessmentProposal({
       aiBudget: { maxTokens: 2048, perAttemptTimeoutMs: 10_000, totalTimeoutMs: 25_000 },
@@ -394,6 +399,7 @@ export async function createAndSendAutomaticPreliminary(
       rulesVersion,
     } : {
       ...generated,
+      proposedProgram: locale === 'en' ? 'Development Program Proposal' : 'Proposal Program Pengembangan',
       documentKind: "commercial",
       proposalType: "standard",
       scope,
@@ -428,7 +434,10 @@ export async function createAndSendAutomaticPreliminary(
       kind: needsDiscussion ? "recommendation" : "standard",
       selectedModuleIds: selectedModules.map((module) => module.id),
       selectionReason,
+      selectionEvidence,
       selectionMethod,
+      catalogContentVersion: SPIN_CATALOG.catalogVersion,
+      competencyDictionaryVersion: SPIN_CATALOG.dictionaryVersion,
       ...(needsDiscussion ? {} : { basePriceTotal: total }),
       generatedAt: new Date().toISOString(),
       eligibility,

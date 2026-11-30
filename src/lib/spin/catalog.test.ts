@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import source from '@/data/spin-catalog-v6.json';
-import { SPIN_CATALOG, spinCatalogCandidates, spinMatchingCards, spinCatalogCompetencies, validateSpinCatalog } from './catalog';
+import source from '@/data/spin-catalog-v7.json';
+import { SPIN_CATALOG, spinCatalogCandidates, spinMatchingCards, validateSpinCatalog } from './catalog';
 
 describe('SPIN catalog source and scope', () => {
-  it('preserves actual V6 provenance and supports the 32 approved Solutions', () => {
-    expect(SPIN_CATALOG.catalogVersion).toBe('6.0-SS32');
+  it('preserves V7 and V5.1 provenance and supports the 32 approved Solutions', () => {
+    expect(SPIN_CATALOG.catalogVersion).toBe('7.0-SS32');
     expect(SPIN_CATALOG.scopeCodes).toEqual(Array.from({ length: 32 }, (_, i) => `SS-${String(i + 1).padStart(2, '0')}`));
     expect(SPIN_CATALOG.excludedCodes).toEqual([]);
     expect(SPIN_CATALOG.sourceSha256).toHaveLength(64);
   });
-  it('handles the colon heading on SS-10 without merging it into SS-09', () => {
-    expect(SPIN_CATALOG.modules[9].name).toBe('Coaching Skills for Leaders');
-    expect(SPIN_CATALOG.modules[8].sourceText).not.toContain('SS-10: Coaching Skills for Leaders');
-    expect(SPIN_CATALOG.modules[9].sourceText).toContain('bukan layanan coaching individual');
+  it('places the 32 solutions in three areas and identifies the special program', () => {
+    expect(SPIN_CATALOG.modules.filter(item => item.area === 'self')).toHaveLength(12);
+    expect(SPIN_CATALOG.modules.filter(item => item.area === 'team')).toHaveLength(11);
+    expect(SPIN_CATALOG.modules.filter(item => item.area === 'organization')).toHaveLength(9);
+    expect(SPIN_CATALOG.modules.filter(item => item.specialProgram).map(item => item.code)).toEqual(['SS-27']);
+    expect(SPIN_CATALOG.modules[9]).toMatchObject({ name: 'Coaching Skills for Leaders', area: 'team', serviceBrand: 'BinaLab' });
+    expect(SPIN_CATALOG.modules[9].note).toContain('bukan layanan coaching individual');
   });
   it.each(['no', 'unknown'] as const)('does not offer spiritual content for %s consent', consent => {
     expect(spinCatalogCandidates(consent)).toHaveLength(31);
@@ -24,18 +27,24 @@ describe('SPIN catalog source and scope', () => {
   it('retains source objectives without declaring an instrument score', () => {
     for (const product of SPIN_CATALOG.modules) {
       expect(product.objectives.length).toBeGreaterThan(0);
-      for (const item of product.objectives) expect(product.sourceText).toContain(item.text);
+      for (const [index, item] of product.objectives.entries()) {
+        expect(item.id).toBe(product.code + '.LO' + String(index + 1).padStart(2, '0'));
+      }
     }
   });
-  it('never sends commercial/source internals to the matching model', () => {
-    for (const item of spinMatchingCards('no')) expect(Object.keys(item).sort()).toEqual(['audience', 'code', 'competencies', 'name', 'objectives']);
+  it('only sends program-matching fields to the model', () => {
+    for (const item of spinMatchingCards('no')) expect(Object.keys(item).sort()).toEqual(['area', 'audience', 'code', 'core', 'name', 'objectives', 'secondary']);
   });
-  it('extracts exact competency labels from V6 without guessing core/secondary column alignment',()=>{
-    const cards=spinMatchingCards('no');
-    expect(cards.find(item=>item.code==='SS-29')?.competencies).toEqual(['Meeting Leadership','Communication','Follow-Through','Conflict Management','Professional Presence']);
-    expect(cards.find(item=>item.code==='SS-01')?.competencies).toContain('Pressure Management');
-    for(const card of cards)for(const competency of card.competencies)expect(SPIN_CATALOG.modules.find(m=>m.code===card.code)?.sourceText).toContain(competency);
-    expect(spinCatalogCompetencies('No competency section')).toEqual([]);
+  it('separates mapped core and secondary competencies', () => {
+    const cards = spinMatchingCards('no');
+    expect(cards.find(item => item.code === 'SS-04')).toMatchObject({
+      core: ['Communication', 'Presentation & Public Speaking', 'Professional Presence'],
+      secondary: ['Influencing'],
+    });
+    expect(cards.find(item => item.code === 'SS-31')?.core).toEqual(['Risk Management', 'Risk Taking']);
+    expect(cards.find(item => item.code === 'SS-32')?.secondary).toContain('Information Literacy & Critical Evaluation');
+    expect(SPIN_CATALOG.modules.flatMap(item => item.core)).toHaveLength(77);
+    expect(SPIN_CATALOG.modules.flatMap(item => item.secondary)).toHaveLength(97);
   });
   it('keeps package/custom models separate from fixed daily tariffs', () => {
     expect(SPIN_CATALOG.modules.find(item => item.code === 'SS-11')).toMatchObject({ dailyRateIdr: null, allowedDays: [] });

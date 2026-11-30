@@ -1,3 +1,4 @@
+import { SIGNATURE_COMPETENCY_FRAMEWORK, SPIN_CATALOG, requiresProgramDiscovery } from "@/lib/spin/catalog";
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getPEParticipantDefinition,loadPEInstrument,PE_VERSION } from './definition';
@@ -102,23 +103,69 @@ export function buildPEDevelopmentReport(attempt:PEDeliveryAttempt,instrument:PE
 
 export async function loadPEPersonalSolutions(db:SupabaseClient,priorityCodes:string[]) {
   if(!priorityCodes.length)return {status:'no_priorities',items:[]};
-  const crosswalk=await db.from('pe_catalog_crosswalks').select('catalog_code')
-    .eq('instrument_id','BINAINSIGHTS-PE-V1').eq('instrument_version',PE_VERSION).eq('status','approved').in('pe_code',priorityCodes);
-  if(crosswalk.error)return {status:'unavailable',items:[]};
-  const codes=(crosswalk.data||[]).map(c=>c.catalog_code);
-  if(!codes.length)return {status:'no_matches',items:[]};
-  const links=await db.from('catalog_module_competencies').select('module_id')
-    .eq('framework_id','signature-2026-competency-v1').eq('role','core').in('competency_code',codes);
-  if(links.error)return {status:'unavailable',items:[]};
-  const ids=[...new Set((links.data||[]).map(l=>l.module_id))];
-  if(!ids.length)return {status:'no_matches',items:[]};
-  const modules=await db.from('catalog_modules').select('module_code,slug,name,description,catalog_products!inner(product_key,status,public_visible)')
-    .in('id',ids).eq('active',true).eq('is_mock',false).eq('readiness_status','ready').eq('public_visible',true)
-    .eq('catalog_products.product_key','signature-self').eq('catalog_products.status','ready').eq('catalog_products.public_visible',true)
-    .order('module_code').limit(3);
-  if(modules.error)return {status:'unavailable',items:[]};
-  return {status:modules.data?.length?'available':'no_matches',items:(modules.data||[]).map(m=>({
-    code:m.module_code,title:m.name,description:m.description||'',url:`https://app.binahub.id/catalog?solution=${encodeURIComponent(m.module_code)}`,
-    reason:'Solusi pengembangan individu yang terhubung dengan kandidat fokus latihan Anda. Kesesuaian program dapat dibahas bersama konsultan.',
-  }))};
+  const [crosswalk, activeDictionary] = await Promise.all([
+    db.from('pe_catalog_crosswalks').select('pe_code,catalog_code')
+      .eq('instrument_id','BINAINSIGHTS-PE-V1').eq('instrument_version',PE_VERSION).eq('status','approved').in('pe_code',priorityCodes),
+    db.from('competency_frameworks').select('id').eq('id', SIGNATURE_COMPETENCY_FRAMEWORK).maybeSingle(),
+  ]);
+  if (crosswalk.error || activeDictionary.error) return { status: 'unavailable', items: [] };
+
+  // Code numbers are scoped to the framework. Only the already-approved instrument concepts are bridged.
+  const equivalents: Record<string, { previous: string; current: string; name: string }> = {
+    'PE-02': { previous: 'COMP-024', current: 'COMP-002', name: 'Self-Development' },
+    'PE-04': { previous: 'COMP-001', current: 'COMP-004', name: 'Adaptability' },
+    'PE-06': { previous: 'COMP-020', current: 'COMP-006', name: 'Pressure Management' },
+  };
+  const current = Boolean(activeDictionary.data);
+  const approved = crosswalk.data || [];
+  const relevant = priorityCodes.flatMap((code, index) => {
+    const row = approved.find(item => item.pe_code === code);
+    const concept = equivalents[code];
+    if (!row || !concept || row.catalog_code !== concept.previous) return [];
+    return [{ code: current ? concept.current : concept.previous, name: concept.name, priority: index }];
+  });
+  if (!relevant.length) return { status: 'no_matches', items: [] };
+
+  let mapping = db.from('catalog_module_competencies').select('module_id,competency_code,role')
+    .eq('framework_id', activeDictionary.data?.id ?? 'signature-2026-competency-v1')
+    .in('competency_code', relevant.map(concept => concept.code));
+  if (!current) mapping = mapping.eq('role', 'core');
+  const links = await mapping;
+  if (links.error) return { status: 'unavailable', items: [] };
+  const ids = [...new Set((links.data || []).map(link => link.module_id))];
+  if (!ids.length) return { status: 'no_matches', items: [] };
+
+  const modules = await db.from('catalog_modules')
+    .select('id,module_code,name,description,catalog_products!inner(product_key,status,public_visible)')
+    .in('id', ids).eq('active', true).eq('is_mock', false).eq('readiness_status', 'ready').eq('public_visible', true)
+    .eq('catalog_products.product_key', 'signature-self').eq('catalog_products.status', 'ready').eq('catalog_products.public_visible', true);
+  if (modules.error) return { status: 'unavailable', items: [] };
+
+  const candidates = (modules.data || []).flatMap(module => {
+    const program = SPIN_CATALOG.modules.find(item => item.code === module.module_code);
+    if (current && (!program || program.area !== 'self' || program.specialProgram)) return [];
+    if (!current && ['SS-27','SS-32'].includes(module.module_code)) return [];
+    const fit = (links.data || []).filter(link => link.module_id === module.id).flatMap(link => {
+      const concept = relevant.find(item => item.code === link.competency_code);
+      if (!concept) return [];
+      const isCore = link.role === 'core';
+      if (current && !(isCore ? program?.core : program?.secondary)?.includes(concept.name)) return [];
+      return [{ ...concept, isCore }];
+    }).sort((a, b) => a.priority - b.priority || Number(b.isCore) - Number(a.isCore))[0];
+    if (!fit) return [];
+    const review = program ? requiresProgramDiscovery(program) : false;
+    const code = module.module_code;
+    return [{
+      priority: fit.priority, isCore: fit.isCore, review,
+      item: {
+        code, title: program?.name ?? module.name, description: module.description || '',
+        url: 'https://app.binahub.id/catalog?solution=' + encodeURIComponent(code),
+        reason: review
+          ? fit.name + ' termasuk fokus inti program. Bahas sasaran dan kesiapan program bersama konsultan.'
+          : fit.name + (fit.isCore ? ' adalah kompetensi inti program ini.' : ' dikembangkan sebagai kompetensi pendukung.'),
+      },
+    }];
+  }).sort((a,b) => Number(a.review) - Number(b.review) || a.priority - b.priority
+    || Number(b.isCore) - Number(a.isCore) || a.item.code.localeCompare(b.item.code)).slice(0, 3);
+  return { status: candidates.length ? 'available' : 'no_matches', items: candidates.map(candidate => candidate.item) };
 }

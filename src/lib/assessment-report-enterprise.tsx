@@ -16,6 +16,27 @@ const LINE_COLOR = '#D8DEE8';
 const PAPER = '#FFFFFF';
 const WASH = '#F3F5F8';
 
+const AREA_LEGEND: Record<Locale, Record<(typeof DIMENSIONS)[number], string>> = {
+  id: {
+    Insights: 'Mengenali kekuatan dan kebutuhan pengembangan.',
+    Lab: 'Mengasah keterampilan lewat latihan dan simulasi.',
+    Coach: 'Mendampingi individu lewat percakapan pengembangan.',
+    Play: 'Membangun kerja sama lewat pengalaman tim.',
+    Academy: 'Mengembangkan kemampuan lewat program terstruktur.',
+    Works: 'Menerapkan perubahan dalam proses dan cara kerja.',
+    Impact: 'Mengukur kemajuan dan dampak pengembangan.',
+  },
+  en: {
+    Insights: 'Identify strengths and development needs.',
+    Lab: 'Build skills through practice and simulation.',
+    Coach: 'Support individuals through development conversations.',
+    Play: 'Build collaboration through team experiences.',
+    Academy: 'Build capabilities through structured programs.',
+    Works: 'Put changes into practice in daily work.',
+    Impact: 'Measure development progress and outcomes.',
+  },
+};
+
 const MATURITY_LEVELS = [
   { label: 'Pemula', min: 0, max: 39 },
   { label: 'Berkembang', min: 40, max: 60 },
@@ -33,17 +54,18 @@ const MATURITY_LEVELS_EN = [
 function copyFor(locale: Locale) {
   return locale === 'en'
     ? {
-        title: 'Strategic Maturity',
+        title: 'Organizational Development Level',
+        cover: ['Diagnostic Report', 'Development Level', 'in the Organization'] as const,
         titleAccent: 'Executive Review',
         confidential: 'CONFIDENTIAL',
         overall: 'OVERALL INDEX',
-        maturity: 'MATURITY STAGE',
-        team: 'TEAM SCALE',
+        maturity: 'LEVEL',
+        team: 'SCALE',
         scope: 'DIAGNOSTIC SCOPE',
         dimensions: '7 AREAS / 49 CRITERIA',
         executiveProfile: 'EXECUTIVE PROFILE',
-        maturityModel: 'ORGANIZATIONAL MATURITY MODEL',
-        nextStage: 'NEXT STAGE',
+        maturityModel: 'Organizational Development Level',
+        nextStage: 'NEXT LEVEL',
         gap: 'POINT GAP',
         strongest: 'STRONGEST SIGNAL',
         priority: 'PRIORITY SIGNAL',
@@ -69,20 +91,21 @@ function copyFor(locale: Locale) {
           { period: 'DAY 31-60', title: 'Pilot', text: 'Test the operating rhythm in a controlled scope and document decisions and evidence.' },
           { period: 'DAY 61-90', title: 'Review and scale', text: 'Evaluate adoption and business impact, then standardize the practices that work.' },
         ],
-        footer: 'BinaHub | BinaInsight | Confidential',
+        footer: 'BinaHub | Executive Review | Confidential',
       }
     : {
-        title: 'Kematangan Strategis',
+        title: 'Level Pengembangan dalam Organisasi',
+        cover: ['Laporan Diagnostik', 'Level Pengembangan', 'Dalam Organisasi'] as const,
         titleAccent: 'Tinjauan Eksekutif',
         confidential: 'RAHASIA',
         overall: 'INDEKS KESELURUHAN',
-        maturity: 'TAHAP KEMATANGAN',
-        team: 'SKALA TIM',
+        maturity: 'LEVEL',
+        team: 'SKALA',
         scope: 'CAKUPAN DIAGNOSTIK',
         dimensions: '7 AREA / 49 KRITERIA',
         executiveProfile: 'PROFIL EKSEKUTIF',
-        maturityModel: 'MODEL KEMATANGAN ORGANISASI',
-        nextStage: 'TAHAP BERIKUTNYA',
+        maturityModel: 'Level Pengembangan dalam Organisasi',
+        nextStage: 'LEVEL BERIKUTNYA',
         gap: 'SELISIH POIN',
         strongest: 'SINYAL TERKUAT',
         priority: 'SINYAL PRIORITAS',
@@ -108,7 +131,7 @@ function copyFor(locale: Locale) {
           { period: 'HARI 31-60', title: 'Uji terbatas', text: 'Uji ritme kerja pada lingkup terkendali dan dokumentasikan keputusan serta bukti.' },
           { period: 'HARI 61-90', title: 'Tinjau dan perluas', text: 'Evaluasi adopsi dan dampak bisnis, lalu standardisasi praktik yang terbukti efektif.' },
         ],
-        footer: 'BinaHub | BinaInsight | Dokumen Rahasia',
+        footer: 'BinaHub | Tinjauan Eksekutif | Dokumen Rahasia',
       };
 }
 
@@ -163,14 +186,11 @@ const styles = StyleSheet.create({
   sectionTitleText: { fontSize: 8, color: NAVY, fontWeight: 700, letterSpacing: 1.2 },
   sectionTitleNote: { fontSize: 8.5, color: MUTED },
   diagnosticGrid: { marginTop: 18, flexDirection: 'row' },
-  radarColumn: { width: '44%', paddingRight: 24, borderRightWidth: 0.7, borderRightColor: LINE_COLOR },
-  barsColumn: { flex: 1, paddingLeft: 24 },
+  radarColumn: { width: '48%', paddingRight: 14, borderRightWidth: 0.7, borderRightColor: LINE_COLOR },
+  barsColumn: { flex: 1, paddingLeft: 16 },
   blockLabel: { fontSize: 8.5, color: MUTED, fontWeight: 700, letterSpacing: 1 },
-  radarLegend: { marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  radarLegendItem: { width: '31%', borderTopWidth: 0.5, borderTopColor: LINE_COLOR, paddingTop: 4 },
-  radarLegendLabel: { fontSize: 8.5, color: MUTED },
-  radarLegendValue: { marginTop: 2, fontSize: 8.5, color: NAVY, fontWeight: 700 },
-  barRow: { marginTop: 12 },
+  barRow: { marginTop: 9 },
+  barDescription: { marginTop: 3, fontSize: 8, color: SLATE },
   barTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   barLabel: { fontSize: 8.5, color: INK, fontWeight: 500 },
   barValue: { fontSize: 8.5, color: NAVY, fontWeight: 700 },
@@ -286,24 +306,31 @@ export function EnterpriseAssessmentReport({
     : `Dalam 90 hari ke depan, perkuat ${priority} dan hubungkan prioritas tersebut dengan ritme kerja yang terukur.`));
   const primaryRecommendations = result.recommendations.slice(0, 3);
   const secondaryRecommendations = result.recommendations.slice(3);
-  const angleStep = (2 * Math.PI) / DIMENSIONS.length;
-  const radarCenter = 80;
-  const radarRadius = 56;
-  const radarPoints = DIMENSIONS.map((dimension, index) => {
-    const angle = index * angleStep - Math.PI / 2;
-    const radius = radarRadius * ((scores[dimension] || 0) / 100);
-    return `${radarCenter + radius * Math.cos(angle)},${radarCenter + radius * Math.sin(angle)}`;
-  }).join(' ');
+  const radarCenter = { x: 112, y: 93 };
+  const radarRadius = 55;
+  const radarAxes = DIMENSIONS.map((dimension, index) => {
+    const angle = index * 2 * Math.PI / DIMENSIONS.length - Math.PI / 2;
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+    return {
+      dimension,
+      score: scores[dimension] || 0,
+      point: (radius: number) => [radarCenter.x + radius * dx, radarCenter.y + radius * dy] as const,
+      anchor: dx > 0.6 ? 'start' as const : dx < -0.6 ? 'end' as const : 'middle' as const,
+    };
+  });
+  const radarPoints = radarAxes.map(axis => axis.point(radarRadius * axis.score / 100).join(',')).join(' ');
 
   return (
-    <Document title={`${locale === 'en' ? 'Diagnostic Report' : 'Laporan Diagnostik'} - ${formData.company}`} author="BinaHub" creationDate={new Date(issuedAt)}>
+    <Document title={`${copy.cover.join(' ')} - ${formData.company}`} author="BinaHub" creationDate={new Date(issuedAt)}>
       <ProposalCoverPage
-        title={locale === 'en' ? ['Report', 'Organizational', 'Diagnostics'] : ['Laporan', 'Diagnostik', 'Organisasi']}
+        title={copy.cover}
+        titleSizes={{ primary: 24, secondary: 23 }}
         client={cleanText(formData.company)}
         contact={cleanText(formData.name)}
         issuedAt={issuedAt}
         locale={locale}
-        description="BinaInsight"
+        description={copy.titleAccent}
         status={copy.confidential}
       />
       <Page size="A4" style={styles.page}>
@@ -391,40 +418,35 @@ export function EnterpriseAssessmentReport({
           <View style={styles.diagnosticGrid} wrap={false}>
             <View style={styles.radarColumn}>
               <Text style={styles.blockLabel}>{locale === 'en' ? 'BALANCE INDEX' : 'INDEKS KESEIMBANGAN'}</Text>
-              <Svg width="190" height="190" viewBox="0 0 160 160" style={{ marginTop: 7, alignSelf: 'center' }}>
-                {[0.25, 0.5, 0.75, 1].map((scale) => {
-                  const points = DIMENSIONS.map((_, index) => {
-                    const angle = index * angleStep - Math.PI / 2;
-                    const radius = radarRadius * scale;
-                    return `${radarCenter + radius * Math.cos(angle)},${radarCenter + radius * Math.sin(angle)}`;
-                  }).join(' ');
-                  return <Polygon key={scale} points={points} fill="none" stroke={LINE_COLOR} strokeWidth="0.7" />;
+              <Svg width="222" height="188" viewBox="0 0 224 190" style={{ marginTop: 14, alignSelf: 'center' }}>
+                {[0.25, 0.5, 0.75, 1].map(scale => (
+                  <Polygon key={scale} points={radarAxes.map(axis => axis.point(radarRadius * scale).join(',')).join(' ')}
+                    fill="none" stroke={LINE_COLOR} strokeWidth="0.7" />
+                ))}
+                {radarAxes.map(axis => {
+                  const [x, y] = axis.point(radarRadius);
+                  return <Line key={axis.dimension} x1={radarCenter.x} y1={radarCenter.y}
+                    x2={x} y2={y} stroke={LINE_COLOR} strokeWidth="0.6" />;
                 })}
-                {DIMENSIONS.map((dimension, index) => {
-                  const angle = index * angleStep - Math.PI / 2;
+                <Polygon points={radarPoints} fill="#DCE4F0" fillOpacity={0.8} stroke={NAVY} strokeWidth="1.3" />
+                {radarAxes.map(axis => {
+                  const [x, y] = axis.point(radarRadius * axis.score / 100);
+                  return <Circle key={axis.dimension} cx={x} cy={y} r="2.3" fill={NAVY} />;
+                })}
+                {radarAxes.map(axis => {
+                  const [x, y] = axis.point(70);
                   return (
-                    <Line
-                      key={dimension}
-                      x1={radarCenter}
-                      y1={radarCenter}
-                      x2={radarCenter + radarRadius * Math.cos(angle)}
-                      y2={radarCenter + radarRadius * Math.sin(angle)}
-                      stroke={LINE_COLOR}
-                      strokeWidth="0.6"
-                    />
+                    <React.Fragment key={axis.dimension}>
+                      <Text x={x} y={y - 1} textAnchor={axis.anchor} fill={INK} style={{ fontSize: 8.5 }}>
+                        {axis.dimension}
+                      </Text>
+                      <Text x={x} y={y + 10} textAnchor={axis.anchor} fill={NAVY} style={{ fontSize: 9, fontWeight: 700 }}>
+                        {String(axis.score)}
+                      </Text>
+                    </React.Fragment>
                   );
                 })}
-                <Polygon points={radarPoints} fill="#DCE4F0" stroke={NAVY} strokeWidth="1.8" />
-                <Circle cx={radarCenter} cy={radarCenter} r="2" fill={GOLD} />
               </Svg>
-              <View style={styles.radarLegend}>
-                {DIMENSIONS.map((dimension) => (
-                  <View key={dimension} style={styles.radarLegendItem}>
-                    <Text style={styles.radarLegendLabel}>{dimension.toUpperCase()}</Text>
-                    <Text style={styles.radarLegendValue}>{scores[dimension] || 0}</Text>
-                  </View>
-                ))}
-              </View>
             </View>
 
             <View style={styles.barsColumn}>
@@ -438,6 +460,7 @@ export function EnterpriseAssessmentReport({
                   <View style={styles.barTrack}>
                     <View style={[styles.barFill, { width: `${scores[dimension] || 0}%`, backgroundColor: dimension === strongest ? GOLD : NAVY }]} />
                   </View>
+                  <Text style={styles.barDescription}>{AREA_LEGEND[locale][dimension]}</Text>
                 </View>
               ))}
             </View>

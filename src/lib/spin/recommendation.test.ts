@@ -25,6 +25,13 @@ describe('SPIN evidence matching boundaries', () => {
   it('accepts the special route only after explicit spiritual consent', () => {
     expect(validateSpinMatches(syntheticSpinSelection('SS-27'), syntheticSpinNeeds({ spiritualOptIn: 'yes' }))).toHaveLength(1);
   });
+  it.each(['SS-18','SS-22','SS-32'])('routes %s to program discovery', code => {
+    expect(validateSpinMatches(syntheticSpinSelection(code), syntheticSpinNeeds())[0].reviewReason).toBe('discovery');
+  });
+  it('requires the right leadership audience before recommending coaching skills training', () => {
+    expect(validateSpinMatches(syntheticSpinSelection('SS-10'), syntheticSpinNeeds({ audience: 'professional' }))[0].reviewReason).toBe('leadership_audience');
+    expect(validateSpinMatches(syntheticSpinSelection('SS-10'), syntheticSpinNeeds({ audience: 'new_leader' }))[0].reviewReason).toBeNull();
+  });
   it('rejects cross-product objectives', () => {
     expect(() => validateSpinMatches(syntheticSpinSelection('SS-29', 'SS-07.LO02'), syntheticSpinNeeds())).toThrow('SPIN_EVIDENCE_REFERENCE_INVALID');
   });

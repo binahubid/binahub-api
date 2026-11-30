@@ -57,7 +57,10 @@ async function check(name: string, document: React.ReactElement, expected: strin
 }
 describe('Shared BinaHub PDF layout', () => {
   it.each(['id', 'en'] as const)('preserves organization report data and long text in %s', async locale => {
-    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, ['AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67', locale === 'en' ? 'PREPARED FOR' : 'DISIAPKAN UNTUK']);
+    const expected = locale === 'id'
+      ? ['Laporan Diagnostik Level Pengembangan Dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
+      : ['Diagnostic Report Development Level in the Organization', 'Executive Review', 'AREA PORTFOLIO', 'Measure development progress and outcomes.'];
+    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67']);
   }, 30000);
   it.each(['commercial', 'preliminary'] as const)('paginates %s proposal rows and final section', async documentKind => {
     await check(`proposal-${documentKind}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, documentKind }} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Konfirmasi ruang lingkup bersama BinaHub.']);

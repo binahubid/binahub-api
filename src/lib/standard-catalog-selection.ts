@@ -3,12 +3,12 @@ export type CatalogSelectionInput = {
   challenge: string;
   target: string;
   recommendations: Array<{ title?: string; diagnosis?: string; description?: string; priority?: string }>;
-  candidates: Array<{ code: string; name: string; summary: string; scope: string }>;
+  candidates: Array<{ code: string; name: string; summary: string; scope: string; core?: string[]; secondary?: string[]; objectives?: string[] }>;
 };
 
 // Match published programs against explicit topics in the diagnostic.
 const topics = [
-  { need: /konflik|conflict|kompak|cohesion|kepercayaan|\btrust\b|psychological safety|keamanan psikologis/, solution: /konflik|conflict|kepercayaan|\btrust\b|psychological safety|keamanan psikologis|sinergi tim|team synergy/ },
+  { need: /konflik|conflict|kompak|cohesion|kepercayaan|\btrust\b|psychological safety|keamanan psikologis/, solution: /konflik|conflict|kepercayaan|\btrust\b|psychological safety|keamanan psikologis/ },
   { need: /komunikasi|communication|presentasi|presentation|public speaking/, solution: /komunikasi|communication|presentasi|presentation/ },
   { need: /empati|empathy|emosional|emotional|stres|stress|burnout/, solution: /empati|empathy|emosional|emotional/ },
   { need: /kolaborasi|collaborat|kerja sama|kerjasama|teamwork|silo/, solution: /sinergi tim|team synergy|kolaborasi|collaborat|teamwork/ },
@@ -26,14 +26,23 @@ const topics = [
 export function selectCatalogFallback(input: CatalogSelectionInput) {
   const directNeed = `${input.challenge} ${input.target}`.toLowerCase();
   const recommendationNeed = input.recommendations.map((item) => `${item.title || ""} ${item.diagnosis || ""} ${item.description || ""}`).join(" ").toLowerCase();
-  const evidence = topics.map((topic) => ({ ...topic, weight: topic.need.test(directNeed) ? 4 : topic.need.test(recommendationNeed) ? 1 : 0 })).filter((topic) => topic.weight > 0);
+  const evidence = topics.map((topic) => ({ ...topic, weight: topic.need.test(directNeed) ? 4 : !directNeed.trim() && topic.need.test(recommendationNeed) ? 1 : 0 })).filter((topic) => topic.weight > 0);
   const ranked = input.candidates.filter((candidate) => /^SS-\d{2}$/.test(candidate.code)).map((candidate) => {
     const heading = `${candidate.name} ${candidate.summary}`.toLowerCase();
     const scope = candidate.scope.toLowerCase();
-    const score = evidence.reduce((total, topic) => total + topic.weight * (topic.solution.test(heading) ? 3 : topic.solution.test(scope) ? 1 : 0), 0);
+    const core = (candidate.core ?? []).join(' ').toLowerCase();
+    const secondary = (candidate.secondary ?? []).join(' ').toLowerCase();
+    const objectives = (candidate.objectives ?? []).join(' ').toLowerCase();
+    const score = evidence.reduce((total, topic) => {
+      const strength = topic.solution.test(heading) ? 4
+        : topic.solution.test(core) ? 3
+          : topic.solution.test(objectives) ? 2
+            : topic.solution.test(scope) || topic.solution.test(secondary) ? 1 : 0;
+      return total + topic.weight * strength;
+    }, 0);
     return { candidate, score };
   }).filter((item) => item.score >= 3).sort((a, b) => b.score - a.score || a.candidate.code.localeCompare(b.candidate.code));
-  if (!ranked.length) return null;
+  if (!ranked.length || ranked[0].score === ranked[1]?.score) return null;
   // One strongest match avoids adding unnecessary modules when AI is offline.
   const best = ranked[0].candidate;
   return {

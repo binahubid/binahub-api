@@ -4,7 +4,7 @@ import { describe,it,expect,vi } from 'vitest';
 vi.mock('server-only',()=>({}));
 import { readPEInstrument } from './definition';
 import { makeSyntheticPEInstrument } from './synthetic-fixture';
-import { buildPEDevelopmentReport,projectPEFreeDefinition,createPEParticipantStore } from './delivery';
+import { buildPEDevelopmentReport,projectPEFreeDefinition,createPEParticipantStore,loadPEPersonalSolutions } from './delivery';
 import { scorePEResponses } from './scoring';
 import { PE_FREE_CODES,PE_POLICY_ID,type PEDeliveryAttempt } from './delivery-contracts';
 
@@ -51,5 +51,45 @@ describe('participant projections and transparent development report',()=>{
     await expect(store.read(a.id)).rejects.toThrow(/^PE_ENTITLEMENT_REQUIRED$/);
     rpc.mockResolvedValueOnce({data:null,error:{message:'private database diagnostic'}});
     await expect(store.read(a.id)).rejects.toThrow(/^PE_STORAGE_UNAVAILABLE$/);
+  });
+});
+
+it('uses the approved V1 concept with V5.1 core and secondary links, excluding incompatible programs', async () => {
+  const framework = 'signature-2026-competency-v5-1-pilot';
+  const link = (module_id: string, role: 'core' | 'secondary') => ({ module_id, competency_code: 'COMP-006', role });
+  const responses = {
+    pe_catalog_crosswalks: [{ pe_code: 'PE-06', catalog_code: 'COMP-020' }],
+    competency_frameworks: { id: framework },
+    catalog_module_competencies: [link('1', 'core'), link('3', 'secondary'), link('4', 'core'), link('27', 'core')],
+    catalog_modules: [
+      { id: '1', module_code: 'SS-01', name: 'Legacy name', description: '' },
+      { id: '3', module_code: 'SS-03', name: 'Productivity', description: '' },
+      { id: '4', module_code: 'SS-04', name: 'Communication', description: '' },
+      { id: '27', module_code: 'SS-27', name: 'Spiritual Leadership Journey', description: '' },
+    ],
+  };
+  const eq = vi.fn();
+  const contains = vi.fn();
+  const db = {
+    from: (table: keyof typeof responses) => {
+      const result = Promise.resolve({ data: responses[table], error: null });
+      const query = Object.assign(result, {
+        select: () => query,
+        eq: (key: string, value: unknown) => { eq(table, key, value); return query; },
+        in: (key: string, value: unknown) => { contains(table, key, value); return query; },
+        maybeSingle: () => result,
+      });
+      return query;
+    },
+  } as unknown as SupabaseClient;
+  const result = await loadPEPersonalSolutions(db, ['PE-06']);
+  expect(contains).toHaveBeenCalledWith('catalog_module_competencies', 'competency_code', ['COMP-006']);
+  expect(eq).toHaveBeenCalledWith('catalog_module_competencies', 'framework_id', framework);
+  expect(result).toMatchObject({
+    status: 'available',
+    items: [
+      { code: 'SS-01', title: 'Emotional Intelligence', reason: expect.stringContaining('kompetensi inti') },
+      { code: 'SS-03', reason: expect.stringContaining('kompetensi pendukung') },
+    ],
   });
 });

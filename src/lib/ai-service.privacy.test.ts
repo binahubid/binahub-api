@@ -54,8 +54,7 @@ describe("AI purpose-specific data projections (no provider calls)", () => {
   it("reapplies known identity minimization when a personalized analysis moves to catalog selection", async () => {
     routed.mockResolvedValue({
       content: JSON.stringify({
-        moduleCodes: ["SS-08"],
-        reasoning: "Kebutuhan kepemimpinan tim sesuai lingkup modul.",
+        matches: [{ code: "SS-08", objective: 1, evidence: "challenge" }], reasoning: "Kebutuhan kepemimpinan tim sesuai lingkup modul.",
       }),
     });
     await selectStandardCatalogModules({

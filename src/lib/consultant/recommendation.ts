@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase";
-import { spinCatalogCandidates } from "@/lib/spin/catalog";
+import { SPIN_CATALOG, spinCatalogCandidates } from "@/lib/spin/catalog";
 import { spinArray, spinSanitize, type SpinAnswers } from "@/lib/spin/form";
 import { SpinNeedsSchema, spinHasRequiredEvidence, type SpinNeeds } from "@/lib/spin/recommendation";
 import { SPIN_DEFINITION, SpinAnswerSchema, validateSpinAnswers, spinInternalRules, spinNeeds } from "@/lib/spin/intake";
@@ -123,13 +123,15 @@ export async function suggestConsultantPrograms(detail: ConsultantDetail, versio
     const originalNeeds = original && SpinNeedsSchema.safeParse(
       spinNeeds(spinSanitize(SPIN_DEFINITION, original), "confirmed"),
     ).data;
-    if (report && originalNeeds && needsKey(parsed.data) === needsKey(originalNeeds)) {
+    if (report?.catalogVersion === SPIN_CATALOG.catalogVersion
+      && report.dictionaryVersion === SPIN_CATALOG.dictionaryVersion
+      && originalNeeds && needsKey(parsed.data) === needsKey(originalNeeds)) {
       const recommended = report.solutions.length > 0;
       const candidates = spinCatalogCandidates(parsed.data.spiritualOptIn);
-      const programs = (recommended ? report.solutions : report.exploration ?? [])
+      const programs = [...report.solutions, ...(report.exploration ?? [])]
         .filter(({ code }) => candidates.some(program => program.code === code))
         .map(program => ({ code: program.code, reason: program.evidence[0]?.objective ?? "" }));
-      if (programs.length) return { source: "initial", status: recommended ? "suggested" : "review", programs };
+      if (programs.length) return { source: "initial", status: recommended && !report.exploration?.length ? "suggested" : "review", programs };
     }
   }
 
@@ -139,7 +141,8 @@ export async function suggestConsultantPrograms(detail: ConsultantDetail, versio
     const { fitType, confidence } = spinInternalRules(answers, { status: "confirmed" });
     return {
       source: "checklist",
-      status: ["A", "B"].includes(fitType) && confidence !== "low" ? "suggested" : "review",
+      status: ["A", "B"].includes(fitType) && confidence !== "low"
+        && !result.publicReportDraft.recommendations.some(program => program.reviewReason) ? "suggested" : "review",
       programs: result.publicReportDraft.recommendations.map(program => ({
         code: program.solutionCode,
         reason: program.fitEvidence[0]?.learningObjective ?? "",

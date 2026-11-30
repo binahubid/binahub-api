@@ -258,6 +258,7 @@ describe("Consultant proposal and email workflow", () => {
         id, submitted_at: date, status: "ready", question_version: SPIN_DEFINITION.version, answers: originalAnswers,
         report: {
           version: "spin-report-v3-v1", reference: id, issuedAt: date, company: person.company,
+          catalogVersion: "7.0-SS32", dictionaryVersion: "5.1-pilot",
           summary: { situation: "", problem: "", impact: "", outcome: "" }, snapshot: [], investments: [],
           confirmations: [], nextStep: "", bookingUrl: null, taxNote: "", disclaimer: "",
           solutions: [{ code: "SS-11", name: "Team Building", components: [], outputs: [], evidence: [{ need: "Kolaborasi tim", objective: "Mengoordinasikan kontribusi tim" }] }],
