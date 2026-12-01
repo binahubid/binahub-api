@@ -1574,7 +1574,7 @@
       "serviceBrand": "BinaJourney",
       "audience": "Pemimpin, profesional Muslim, dan organisasi berbasis Syariah",
       "format": null,
-      "duration": "Tetap 90 hari",
+      "duration": "Pendampingan 30/60/90 hari",
       "capacity": "Dapat dikonfigurasi / bergantung pada ruang lingkup",
       "objectives": [
         {
@@ -1591,7 +1591,7 @@
         },
         {
           "id": "SS-27.LO04",
-          "text": "Menerjemahkan wawasan perjalanan menjadi sasaran, kebiasaan, dan tindakan transformasi diri selama 90 hari setelah Umrah"
+          "text": "Menerjemahkan wawasan perjalanan menjadi sasaran, kebiasaan, dan tindakan transformasi diri setelah Umrah, dengan evaluasi pada hari ke-30, 60, dan 90"
         },
         {
           "id": "SS-27.LO05",
@@ -1605,10 +1605,10 @@
         "Niyyah — tujuan dan niat",
         "Mujahadah — upaya disiplin dan praktik perubahan",
         "Istiqamah — konsistensi dan kebiasaan berkelanjutan",
-        "90-day post-Umrah transformation journey, refleksi berkala, dan Personal Transformation Project"
+        "Transformasi pasca-Umrah dengan refleksi hari ke-30, 60, dan 90 serta Personal Transformation Project"
       ],
       "outputs": [
-        "Perjalanan transformasi pribadi 90 hari yang terstruktur.",
+        "Perjalanan transformasi pribadi dengan evaluasi 30/60/90 hari.",
         "Refleksi pribadi dan komitmen kepemimpinan.",
         "Personal Transformation Project.",
         "Rencana praktik berkelanjutan setelah journey."
@@ -1622,7 +1622,7 @@
         "Resilience & Perseverance",
         "Achievement Orientation"
       ],
-      "note": "Program spiritual khusus dengan persetujuan konteks secara eksplisit. Mengintegrasikan persiapan Umrah, pengalaman spiritual, serta praktik transformasi diri selama 90 hari setelah perjalanan.",
+      "note": "Program spiritual khusus dengan persetujuan konteks secara eksplisit. Mengintegrasikan persiapan Umrah, pengalaman spiritual, serta praktik transformasi diri dengan evaluasi pada hari ke-30, 60, dan 90 setelah perjalanan.",
       "dailyRateIdr": null,
       "allowedDays": [],
       "pricingModel": "Journey Kustom"

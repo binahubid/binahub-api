@@ -38,17 +38,10 @@ const AREA_LEGEND: Record<Locale, Record<(typeof DIMENSIONS)[number], string>> =
 };
 
 const MATURITY_LEVELS = [
-  { label: 'Pemula', min: 0, max: 39 },
-  { label: 'Berkembang', min: 40, max: 60 },
-  { label: 'Profesional', min: 61, max: 80 },
-  { label: 'Unggulan', min: 81, max: 100 },
-];
-
-const MATURITY_LEVELS_EN = [
-  { label: 'Starter', min: 0, max: 39 },
-  { label: 'Developing', min: 40, max: 60 },
-  { label: 'Professional', min: 61, max: 80 },
-  { label: 'Leading', min: 81, max: 100 },
+  { label: 'Beginner', min: 0, max: 39 },
+  { label: 'Intermediate', min: 40, max: 60 },
+  { label: 'Advanced', min: 61, max: 80 },
+  { label: 'Expert', min: 81, max: 100 },
 ];
 
 function copyFor(locale: Locale) {
@@ -94,8 +87,8 @@ function copyFor(locale: Locale) {
         footer: 'BinaHub | Executive Review | Confidential',
       }
     : {
-        title: 'Level Pengembangan dalam Organisasi',
-        cover: ['Laporan Diagnostik', 'Level Pengembangan', 'Dalam Organisasi'] as const,
+        title: 'Level Pengembangan SDM dalam Organisasi',
+        cover: ['Laporan Diagnostik', 'Level Pengembangan SDM', 'dalam Organisasi'] as const,
         titleAccent: 'Tinjauan Eksekutif',
         confidential: 'RAHASIA',
         overall: 'Indeks keseluruhan',
@@ -104,7 +97,7 @@ function copyFor(locale: Locale) {
         scope: 'Cakupan diagnostik',
         dimensions: '7 area / 49 kriteria',
         executiveProfile: 'PROFIL EKSEKUTIF',
-        maturityModel: 'Level Pengembangan dalam Organisasi',
+        maturityModel: 'Level Pengembangan SDM dalam Organisasi',
         nextStage: 'LEVEL BERIKUTNYA',
         gap: 'SELISIH POIN',
         strongest: 'SINYAL TERKUAT',
@@ -142,6 +135,13 @@ function cleanText(text = '') {
     .replace(/([.!?])(?=[A-ZÀ-Ý])/g, '$1 ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function percentageCopy(value: string) {
+  const text = value.replace(/\(\s*([^()]*\d\s*%[^()]*?)\s*\)/g, '$1');
+  return text.split(/(\d+(?:[.,]\d+)?\s*%)/g).map((part, index) =>
+    index % 2 === 0 ? part : <Text key={index} style={{ fontWeight: 700 }}>{part.replace(/\s+%/, '%')}</Text>,
+  );
 }
 
 const styles = StyleSheet.create({
@@ -262,8 +262,8 @@ function PriorityRow({
         <Text style={styles.priorityTitle}>{cleanText(recommendation.title)}</Text>
       </View>
       <View style={styles.priorityDetail}>
-        {recommendation.diagnosis ? <Text style={styles.priorityDiagnosis}>{cleanText(recommendation.diagnosis)}</Text> : null}
-        <Text style={styles.priorityDescription}>{cleanText(recommendation.description)}</Text>
+        {recommendation.diagnosis ? <Text style={styles.priorityDiagnosis}>{percentageCopy(cleanText(recommendation.diagnosis))}</Text> : null}
+        <Text style={styles.priorityDescription}>{percentageCopy(cleanText(recommendation.description))}</Text>
       </View>
     </View>
   );
@@ -285,20 +285,20 @@ export function EnterpriseAssessmentReport({
   const rankedDimensions = [...DIMENSIONS].sort((a, b) => (scores[b] || 0) - (scores[a] || 0));
   const strongest = rankedDimensions[0];
   const priority = rankedDimensions[rankedDimensions.length - 1];
-  const levels = locale === 'en' ? MATURITY_LEVELS_EN : MATURITY_LEVELS;
+  const levels = MATURITY_LEVELS;
   const maturity = levels.find((level) => scores.overall >= level.min && scores.overall <= level.max) || levels[0];
   const nextMaturity = levels.find((level) => scores.overall < level.min) || null;
   const gap = nextMaturity ? Math.max(0, nextMaturity.min - scores.overall) : 0;
   const scoreInterpretation = cleanText(result.scoreInterpretation || (locale === 'en'
-    ? `${formData.company} is currently in the ${result.category} category, with relative strength in ${strongest} and a strengthening priority in ${priority}.`
-    : `${formData.company} berada pada kategori ${result.category}, dengan kekuatan relatif pada ${strongest} dan prioritas penguatan pada ${priority}.`));
+    ? `${formData.company} is at the ${maturity.label} level. ${strongest} scored highest and ${priority} needs the most attention.`
+    : `${formData.company} berada di level ${maturity.label}. Skor tertinggi ada pada ${strongest}. ${priority} menjadi prioritas pengembangan.`));
   const crossInsights = result.crossDimensionalInsights?.length ? result.crossDimensionalInsights : [
     locale === 'en'
       ? `${strongest} is a relative strength, while ${priority} is the priority area to address.`
       : `${strongest} menjadi kekuatan relatif, sementara ${priority} menjadi area prioritas yang perlu ditangani.`,
     locale === 'en'
       ? 'The distribution suggests a need to connect strategic potential with a more consistent implementation discipline.'
-      : 'Distribusi skor menunjukkan perlunya menghubungkan potensi strategis dengan disiplin implementasi yang lebih konsisten.',
+      : 'Gunakan temuan dari area terkuat untuk membantu memperbaiki cara kerja di area prioritas.',
   ];
   const riskProjection = cleanText(result.riskProjection || (locale === 'en'
     ? `If ${priority} is not strengthened, the organization risks slower execution as growth demands increase.`
@@ -350,7 +350,7 @@ export function EnterpriseAssessmentReport({
             <View style={styles.metricDetails}>
               <View style={styles.metricCell}>
                 <Text style={styles.metricLabel}>{copy.maturity}</Text>
-                <Text style={styles.metricValue}>{result.category}</Text>
+                <Text style={styles.metricValue}>{maturity.label}</Text>
               </View>
               <View style={styles.metricCell}>
                 <Text style={styles.metricLabel}>{copy.team}</Text>
@@ -369,7 +369,7 @@ export function EnterpriseAssessmentReport({
               <Text style={styles.profileArchetype}>{result.archetype || (locale === 'en' ? 'Strategic Builder' : 'Pembangun Strategis')}</Text>
             </View>
             <View style={styles.profileBody}>
-              <Text style={styles.bodyText}>{scoreInterpretation}</Text>
+              <Text style={styles.bodyText}>{percentageCopy(scoreInterpretation)}</Text>
             </View>
           </View>
 
@@ -478,14 +478,14 @@ export function EnterpriseAssessmentReport({
             {crossInsights.slice(0, 2).map((insight, index) => (
               <View key={index} style={styles.insightRow} wrap={false}>
                 <Text style={styles.insightNumber}>{String(index + 1).padStart(2, '0')}</Text>
-                <Text style={styles.insightText}>{cleanText(insight)}</Text>
+                <Text style={styles.insightText}>{percentageCopy(cleanText(insight))}</Text>
               </View>
             ))}
           </View>
 
           <View style={styles.darkPanel} wrap={false}>
             <Text style={styles.darkPanelLabel}>{copy.risk}</Text>
-            <Text style={styles.darkPanelText}>{riskProjection}</Text>
+            <Text style={styles.darkPanelText}>{percentageCopy(riskProjection)}</Text>
           </View>
         </View>
         <PDFFooter label={copy.footer} />
@@ -496,14 +496,18 @@ export function EnterpriseAssessmentReport({
         <View style={styles.content}>
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionTitleText}>{copy.executiveSummary}</Text>
-            <Text style={styles.sectionTitleNote}>{result.category.toUpperCase()}</Text>
+            <Text style={styles.sectionTitleNote}>{maturity.label}</Text>
           </View>
           <View style={styles.summaryGrid}>
             <View style={styles.summaryLead}>
               <Text style={styles.sectionKicker}>{result.archetype || (locale === 'en' ? 'STRATEGIC BUILDER' : 'PEMBANGUN STRATEGIS')}</Text>
               <Text style={styles.sectionHeading}>{scores.overall} / 100</Text>
             </View>
-            <Text style={styles.summaryCopy}>{cleanText(result.aiAnalysis)}</Text>
+            <View style={styles.summaryCopy}>
+              {cleanText(result.aiAnalysis).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý](?!\.))/).map((point, index) => (
+                <Text key={index} style={{ marginBottom: 5 }}>• {percentageCopy(point)}</Text>
+              ))}
+            </View>
           </View>
 
           <View style={styles.priorities}>
@@ -518,7 +522,7 @@ export function EnterpriseAssessmentReport({
 
           <View style={styles.darkPanel} wrap={false}>
             <Text style={styles.darkPanelLabel}>{copy.strategicDirection}</Text>
-            <Text style={styles.darkPanelText}>{strategicKey}</Text>
+            <Text style={styles.darkPanelText}>{percentageCopy(strategicKey)}</Text>
           </View>
         </View>
         <PDFFooter label={copy.footer} />

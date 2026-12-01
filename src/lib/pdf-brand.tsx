@@ -6,7 +6,7 @@ import { Font, Image as PDFImage, StyleSheet, Text, View } from '@react-pdf/rend
 // Shared with the approved PETA print identity. Assets are embedded, never fetched.
 export const pdfColors = { navy: '#0b2c6b', ink: '#24364b', muted: '#405779', ice: '#eef3fa', rule: '#dce4ef', gold: '#a66a12' };
 export const pdfFont = 'BinaHubInter';
-const logo = { data: readFileSync(path.join(process.cwd(), 'public/brand/binahub-wordmark.png')), format: 'png' as const };
+const logo = { data: readFileSync(path.join(process.cwd(), 'public/brand/binahub-wordmark-tagline.png')), format: 'png' as const };
 Font.register({ family: pdfFont, fonts: [
   { src: path.join(process.cwd(), 'public/fonts/Inter-Regular.ttf'), fontWeight: 400 },
   { src: path.join(process.cwd(), 'public/fonts/Inter-SemiBold.ttf'), fontWeight: 600 },

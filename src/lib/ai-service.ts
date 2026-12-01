@@ -223,7 +223,7 @@ Return JSON exactly like this, no markdown:
   "category": "${categoryExamples}",
   "archetype": "${archetypeExamples}",
   "scoreInterpretation": "<2 sentences explaining the overall score contextually for this company. Explain whether this indicates a strong foundation, developing phase, or risk area.>",
-  "analysis": "<4-5 sentence executive analysis. Mention cross-area patterns, main strength, main bottleneck, and business implications.>",
+  "analysis": "<Three short sentences in plain English, one idea each: what works, what needs attention, and what that means in daily work.>",
   "crossDimensionalInsights": [
     "<insight 1 connecting two or more areas and explaining what it means>",
     "<insight 2 connecting two or more areas and explaining what it means>"
@@ -249,7 +249,7 @@ Analisis data diagnostic assessment berikut dan berikan penilaian profesional, t
 
 Gaya analisis wajib:
 - Semua output wajib menggunakan Bahasa Indonesia. Jangan gunakan label, istilah profil, atau archetype berbahasa Inggris.
-- Diagnosis dulu, solusi kedua.
+- Diagnosis dulu, solusi kedua. Pakai kosakata sehari-hari, kalimat pendek, dan istilah yang dipahami pembaca umum. Jika menyebut persentase, tulis langsung seperti 75% tanpa tanda kurung.
 - Hindari bahasa generik seperti "meningkatkan sinergi", "mengoptimalkan SDM", atau "mendorong transformasi" tanpa konteks.
 - Gunakan cross-area reasoning: hubungkan minimal dua skor area untuk menjelaskan pola.
 - Jelaskan implikasi bisnis atau risiko eksekusi, bukan hanya daftar rekomendasi.
@@ -278,7 +278,7 @@ Berikan output dalam format JSON PERSIS seperti ini (tanpa markdown, langsung JS
   "category": "${categoryExamples}",
   "archetype": "${archetypeExamples}",
   "scoreInterpretation": "<2 kalimat yang menjelaskan arti skor keseluruhan secara kontekstual untuk perusahaan ini. Jelaskan apakah ini fondasi kuat, fase berkembang, atau area risiko.>",
-  "analysis": "<paragraf analisis eksekutif 4-5 kalimat. Harus menyebut pola lintas area, kekuatan utama, bottleneck utama, dan implikasi bisnis.>",
+  "analysis": "<Tiga kalimat singkat dalam bahasa sehari-hari, satu gagasan per kalimat: apa yang sudah berjalan baik, apa yang perlu diperbaiki, dan dampaknya pada pekerjaan.>",
   "crossDimensionalInsights": [
     "<insight 1 yang menghubungkan dua atau lebih area dan menjelaskan maknanya>",
     "<insight 2 yang menghubungkan dua atau lebih area dan menjelaskan maknanya>"

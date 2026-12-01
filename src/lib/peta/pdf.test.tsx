@@ -28,8 +28,8 @@ describe('PETA PDF reports',()=>{
   }}));
  });
  it('embeds the original logo and keeps text leading stable through pagination in both reports',async()=>{
-  const logoPath=path.join(process.cwd(),'public','brand','binahub-wordmark.png');
-  expect(createHash('sha256').update(readFileSync(logoPath)).digest('hex')).toBe('b5c2d29be695d4df48669f3295596eeaa4684a53d2e8ddfa309ea4d8c597004a');
+  const logoPath=path.join(process.cwd(),'public','brand','binahub-wordmark-tagline.png');
+  expect(createHash('sha256').update(readFileSync(logoPath)).digest('hex')).toBe('6b80eed8da4ed289aed5db3ce95616c2cafe0b0f00541b7d937dd5bcfc30545e');
   for(const document of [PetaIndividualPDF({data:individual}),PetaGroupPDF({data:group})]){
    await renderToBuffer(React.cloneElement(document,{onRender:(props:unknown)=>{
     const pages=(props as {_INTERNAL__LAYOUT__DATA_:{children:LayoutNode[]}})._INTERNAL__LAYOUT__DATA_.children;

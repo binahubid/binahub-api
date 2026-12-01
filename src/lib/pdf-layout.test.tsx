@@ -59,7 +59,7 @@ async function check(name: string, document: React.ReactElement, expected: strin
 describe('Shared BinaHub PDF layout', () => {
   it.each(['id', 'en'] as const)('preserves organization report data and long text in %s', async locale => {
     const expected = locale === 'id'
-      ? ['Laporan Diagnostik Level Pengembangan Dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
+      ? ['Laporan Diagnostik Level Pengembangan SDM dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
       : ['Diagnostic Report Development Level in the Organization', 'Executive Review', 'AREA PORTFOLIO', 'Measure development progress and outcomes.'];
     await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67']);
   }, 30000);
