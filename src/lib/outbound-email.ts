@@ -6,7 +6,6 @@ import { createOutboundCampaignToken, outboundCampaignTokenDigest, outboundLinkS
 import { renderApprovedOutreachHtml } from "./email-template-renderer";
 import { evaluateFollowUpWindow } from "./follow-up-policy";
 import { sendOutreachEmail, OutreachSuppressedError } from "./email-service";
-import { broadcastEmailSender } from "./email-identities";
 import { campaignMessageKey, isCampaignMessage } from "./outbound-campaign-message";
 
 type Db = ReturnType<typeof createServerSupabase>;
@@ -17,7 +16,7 @@ import {meetingPublicCopy,meetingPublicHtml,PUBLIC_COPY_VERSION} from './meeting
 const escape = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]!));
 
 export function outboundTemplateHash(template: Pick<ApprovedOutreachTemplate, "version" | "subject" | "html">) {
-  return createHash("sha256").update(JSON.stringify([template.version, template.subject, template.html, PUBLIC_COPY_VERSION, broadcastEmailSender])).digest("hex");
+  return createHash("sha256").update(JSON.stringify([template.version, template.subject, template.html, PUBLIC_COPY_VERSION])).digest("hex");
 }
 
 /** Only the approved diagnostic CTA is replaced; company-site links stay intact. */
