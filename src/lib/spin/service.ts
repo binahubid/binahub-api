@@ -22,11 +22,12 @@ export async function prepareSpinRecommendation(input: unknown) {
     const response = await callRoutedAI({
       purpose: 'reasoning', jsonMode: true, messages: request.messages,
       validateContent: content => { parse(content); },
-      budget: { maxTokens: 1200, perAttemptTimeoutMs: 10_000, totalTimeoutMs: 25_000 },
+      budget: { maxTokens: 2400, perAttemptTimeoutMs: 20_000, totalTimeoutMs: 40_000 },
     });
     return buildSpinRecommendationResult(request.needs, parse(response.content));
   } catch {
-    // Never replace failure with a generic sale, leak provider errors, or retry an email.
+    // Log the outcome without recording the request, model output, or contact data.
+    console.warn('[SPIN] AI_MATCH_UNAVAILABLE');
     return buildSpinRecommendationResult(request.needs, { matches: [] }, 'AI_MATCH_UNAVAILABLE');
   }
 }

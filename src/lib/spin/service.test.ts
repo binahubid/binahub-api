@@ -21,7 +21,7 @@ describe('SPIN AI adapter (mocked; no provider or email calls)', () => {
     const result = await prepareSpinRecommendation(syntheticSpinNeeds());
     expect(result.publicReportDraft.recommendations[0].solutionCode).toBe('SS-29');
     expect(routed).toHaveBeenCalledWith(expect.objectContaining({ purpose: 'reasoning', jsonMode: true,
-      budget: { maxTokens: 1200, perAttemptTimeoutMs: 10_000, totalTimeoutMs: 25_000 } }));
+      budget: { maxTokens: 2400, perAttemptTimeoutMs: 20_000, totalTimeoutMs: 40_000 } }));
     expect(routed.mock.calls[0][0]).not.toHaveProperty('environment');
     expect(result.internalConsultant.automaticDeliveryAllowed).toBe(false);
   });

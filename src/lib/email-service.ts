@@ -125,14 +125,14 @@ export async function sendReviewedInquiryReply(input: {
   body: string;
 }) {
   const normalizedTo = normalizeRecipientEmail(input.to);
-  const consultationUrl = escapeHtml(getConsultationUrl());
+  const consultationUrl = 'https://api.binahub.id/api/consultation/book';
   const safeBody = escapeHtml(input.body)
     .replace(/^•\s+(.+)$/gm, '<span style="display:block;padding-left:16px;">• $1</span>')
     .replace(/\n/g, '<br>');
   const html = renderApprovedOutreachHtml(`
     <p style="margin-top:0;">Yth. Bapak/Ibu ${escapeHtml(input.name)},</p>
     <div>${safeBody}</div>
-    <p style="margin:26px 0 0;color:#475569;">Jika Bapak/Ibu lebih nyaman berdiskusi langsung, silakan <a href="${consultationUrl}" style="color:#0B2C6B;font-weight:700;">pilih waktu konsultasi melalui Cal.com</a>.</p>
+    <p style="margin:26px 0 0;color:#475569;">Jika Bapak/Ibu lebih nyaman berdiskusi langsung, silakan <a href="${consultationUrl}" style="color:#0B2C6B;font-weight:700;">pilih waktu konsultasi</a>.</p>
     <p style="margin:26px 0 0;">Salam hangat,</p>
     <p style="margin:8px 0 0;"><strong>BinaHub</strong><br>Consultant | BinaHub<br><em>People. Learning. Elevated.</em></p>
   `);
@@ -142,6 +142,14 @@ export async function sendReviewedInquiryReply(input: {
     replyTo: REPLY_TO,
     subject: safeHeader(input.subject),
     html,
+    text: `Yth. Bapak/Ibu ${input.name},
+
+${input.body}
+
+Pilih waktu konsultasi: ${consultationUrl}
+
+Salam hangat,
+BinaHub`,
     tags: [{ name: 'category', value: 'inquiry_human_reviewed_reply' }],
   });
   if (response.error) throw new Error(`Resend gagal mengirim balasan inquiry: ${response.error.message}`);

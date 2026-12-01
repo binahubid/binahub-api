@@ -12,7 +12,10 @@ import { buildSpinReport, SpinReportSchema } from './report';
 import { renderSpinPDF } from './pdf';
 import { type SpinAnswers } from './form';
 
-export function spinConfigured(){return !!(process.env.PROPOSAL_LINK_SECRET&&process.env.PROPOSAL_LINK_SECRET.length>=32&&process.env.RESEND_API_KEY&&process.env.EMAIL_FROM?.includes('@')&&!process.env.EMAIL_FROM.includes('resend.dev'));}
+export function spinConfigured() {
+ return Boolean(process.env.PROPOSAL_LINK_SECRET && process.env.PROPOSAL_LINK_SECRET.length >= 32
+  && process.env.RESEND_API_KEY?.trim());
+}
 export const spinRandomKey=()=>randomBytes(32).toString('hex');
 export function spinLinkKey(job:string) {
  if(!process.env.PROPOSAL_LINK_SECRET||process.env.PROPOSAL_LINK_SECRET.length<32)throw new SpinError('SPIN_SETUP_REQUIRED');

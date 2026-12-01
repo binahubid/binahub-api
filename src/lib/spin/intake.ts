@@ -3,6 +3,7 @@ import { z } from 'zod';
 import source from '@/data/spin-questions-v3.2.json';
 import { SPIN_NOTICE_VERSION, spinArray, spinConflicts, spinErrors, spinFit, spinLabel, spinPersonalPattern, spinSanitize, spinSummary, type SpinAnswers, type SpinDefinition } from './form';
 import {applySpinMeetingCopy} from './meeting-copy';
+import { isSpinEvidenceSafe } from './recommendation';
 export const SPIN_DEFINITION = applySpinMeetingCopy(source as SpinDefinition);
 export const SpinKey = z.string().regex(/^[a-f0-9]{64}$/);
 export const SpinAnswerSchema = z.record(z.string(), z.union([z.string().max(500), z.number().finite(), z.array(z.string().max(50)).max(10)]));
@@ -68,8 +69,12 @@ export function spinInternalRules(a:SpinAnswers,confirmation:{status:string}) {
 export function spinNeeds(a:SpinAnswers,status:'confirmed'|'edited'|'supplemented') {
   const label=(k:string)=>spinLabel(SPIN_DEFINITION,a,k);
   const evidence: {id:string;text:string}[]=[];
-  for(const [key,id] of [['problemCluster','Q04'],['symptoms','Q05'],['example','Q06'],['desiredOutcome','Q13'],['effects','Q07'],['barriers','Q09'],['benefits','Q14'],['benefitOther','Q14.other'],['successMeasures','Q15']] as const)
-    if(a[key]!==undefined&&!(key==='desiredOutcome'&&a.outcomeHelp==='help'))evidence.push({id,text:label(key).slice(0,500)});
+  for(const [key,id] of [['problemCluster','Q04'],['symptoms','Q05'],['example','Q06'],['desiredOutcome','Q13'],['effects','Q07'],['barriers','Q09'],['benefits','Q14'],['benefitOther','Q14.other'],['successMeasures','Q15']] as const) {
+    if (a[key] === undefined || (key === 'desiredOutcome' && a.outcomeHelp === 'help')) continue;
+    const text = label(key);
+    // Check the full answer before shortening it so a partial token cannot reach the model.
+    if (text.trim() && isSpinEvidenceSafe(text)) evidence.push({ id, text: text.slice(0, 500) });
+  }
   const audience=spinArray(a,'audienceGroups');
   // A request for help is not an absent answer. Specific benefits may support
   // exploratory matching, but never become a respondent-confirmed target.
@@ -97,7 +102,8 @@ export function spinConfirmedNeeds(answers:SpinAnswers,confirmation:unknown,summ
  for(const [key,id] of Object.entries(refs) as Array<[keyof typeof refs,string]>) {
   if(!checked.confirmation.corrections[key]?.trim())continue;
   needs.evidence=needs.evidence.filter(item=>item.id!==id);
-  needs.evidence.push({id,text:checked.summary[key].slice(0,500)});
+  const text = checked.summary[key];
+  if (isSpinEvidenceSafe(text)) needs.evidence.push({ id, text: text.slice(0, 500) });
  }
  return needs;
 }

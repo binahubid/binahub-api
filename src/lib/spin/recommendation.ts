@@ -6,7 +6,8 @@ export const SPIN_APPROVAL_REFERENCE = 'CEO WhatsApp shared by user 2026-10-22: 
 
 // Pattern detection is a minimization layer, not a claim that free text is anonymous.
 const personalPatterns = /[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|\b\d(?:[\s().-]*\d){8,}\b|\bBearer\s+|\b(?:api[_ -]?key|password|secret|token)\s*[:=]|\b(?:sk-|sk_|cc_|re_)[A-Za-z0-9_-]{16,}/i;
-const safeText = z.string().trim().min(1).max(500).refine(value => !personalPatterns.test(value), 'SPIN_PERSONAL_DATA_IN_EVIDENCE');
+export const isSpinEvidenceSafe = (value: string) => !personalPatterns.test(value);
+const safeText = z.string().trim().min(1).max(500).refine(isSpinEvidenceSafe, 'SPIN_PERSONAL_DATA_IN_EVIDENCE');
 const barrierCodes = ['B1', 'B2', 'B3', 'B4', 'B5', 'B6', 'B7'] as const;
 export const SpinNeedsSchema = z.object({
   summaryStatus: z.enum(['confirmed', 'edited', 'supplemented', 'unconfirmed']),

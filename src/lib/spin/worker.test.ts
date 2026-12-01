@@ -31,8 +31,8 @@ function answers(){
   priorEfforts:['P8'],approaches:['A1'],duration:'one',deliveryMode:'onsite',location:'Jakarta',facilities:'ready',
   desiredOutcome:'Rapat menghasilkan keputusan dan tindak lanjut yang jelas.'}),true);
 }
-async function submit(mode:'confirmed'|'edited'|'supplemented'='confirmed'){
- const id=randomUUID(),hash=spinHash(id),a=answers();
+async function submit(mode:'confirmed'|'edited'|'supplemented'='confirmed', answerOverrides: SpinAnswers = {}){
+ const id=randomUUID(),hash=spinHash(id),a=validateSpinAnswers({...answers(), ...answerOverrides},true);
  await rpc('spin_start',{p_id:id,p_hash:hash,p_version:SPIN_DEFINITION.version,p_notice:'spin-processing-indefinite-v1'});
  const confirmation={hash:summaryHash(a),status:mode,corrections:mode==='confirmed'?{}:{outcome:'Keputusan rapat memiliki penanggung jawab dan tenggat pelaksanaan.'}};
  const reviewed=validateSpinWrite({key:hash,revision:0,answers:a,confirmation});
@@ -81,6 +81,16 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   expect((await processSpinWork(id)).processed).toBe(false);
   expect(mocks.ai).toHaveBeenCalledOnce();expect(mocks.send).toHaveBeenCalledOnce();
  },20000);
+ it('matches and sends with only the active sender configuration, omitting unsafe legacy evidence',async()=>{
+  vi.stubEnv('EMAIL_FROM','');
+  const id=await submit('confirmed',{example:'Contoh teks yang memuat sk_fixture_only_12345678.'});
+  expect(await processSpinWork(id)).toEqual({processed:true,status:'sent'});
+  const prompt=JSON.parse(mocks.ai.mock.calls[0][0].messages[1].content);
+  expect(prompt.needs.evidence).not.toContainEqual(expect.objectContaining({id:'Q06'}));
+  expect(JSON.stringify(prompt)).not.toContain('sk_fixture_only_12345678');
+  expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({from:'BinaHub Solutions <solutions@binahub.id>'}),expect.anything());
+ },20000);
+
  it.each([new Error('Synthetic provider failure'), 'not JSON'])('delivers a summary without invented matches when AI returns %s',async failure=>{
   const id=await submit();
   if(failure instanceof Error)mocks.ai.mockRejectedValue(failure);
