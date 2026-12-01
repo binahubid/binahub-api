@@ -32,9 +32,7 @@ export async function processSpinWork(id?:string) {
    const answers=validateSpinAnswers(row.answers,true),needs=spinConfirmedNeeds(answers,row.confirmation,row.summary);
    stage='analysis';
    const selection=await prepareSpinRecommendation(needs);
-   // Provider/schema failure is retryable work, not a completed consultation report.
-   // A valid AI response with no supported match still follows the consultation path.
-   if(selection.internalConsultant.consultationReasons.includes('AI_MATCH_UNAVAILABLE'))throw new Error('SPIN_ANALYSIS_PENDING');
+   // The report distinguishes a validated match from a temporarily unavailable match.
    stage='report';
    const report=buildSpinReport({id:row.id,submittedAt:row.submitted_at,company:row.contact.company,answers,summary:row.summary,status:row.confirmation.status,selection,bookingUrl:process.env.CALCOM_BOOKING_URL});
    stage='persist';
