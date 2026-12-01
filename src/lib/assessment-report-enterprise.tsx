@@ -58,11 +58,11 @@ function copyFor(locale: Locale) {
         cover: ['Diagnostic Report', 'Development Level', 'in the Organization'] as const,
         titleAccent: 'Executive Review',
         confidential: 'CONFIDENTIAL',
-        overall: 'OVERALL INDEX',
-        maturity: 'LEVEL',
-        team: 'SCALE',
-        scope: 'DIAGNOSTIC SCOPE',
-        dimensions: '7 AREAS / 49 CRITERIA',
+        overall: 'Overall index',
+        maturity: 'Level',
+        team: 'Scale',
+        scope: 'Diagnostic scope',
+        dimensions: '7 areas / 49 criteria',
         executiveProfile: 'EXECUTIVE PROFILE',
         maturityModel: 'Organizational Development Level',
         nextStage: 'NEXT LEVEL',
@@ -98,11 +98,11 @@ function copyFor(locale: Locale) {
         cover: ['Laporan Diagnostik', 'Level Pengembangan', 'Dalam Organisasi'] as const,
         titleAccent: 'Tinjauan Eksekutif',
         confidential: 'RAHASIA',
-        overall: 'INDEKS KESELURUHAN',
-        maturity: 'LEVEL',
-        team: 'SKALA',
-        scope: 'CAKUPAN DIAGNOSTIK',
-        dimensions: '7 AREA / 49 KRITERIA',
+        overall: 'Indeks keseluruhan',
+        maturity: 'Level',
+        team: 'Skala',
+        scope: 'Cakupan diagnostik',
+        dimensions: '7 area / 49 kriteria',
         executiveProfile: 'PROFIL EKSEKUTIF',
         maturityModel: 'Level Pengembangan dalam Organisasi',
         nextStage: 'LEVEL BERIKUTNYA',
@@ -148,13 +148,15 @@ const styles = StyleSheet.create({
   page: { backgroundColor: PAPER, color: INK, fontFamily: proposalFont, paddingBottom: 58 },
   summaryHeader: { padding: '38 42 0 42' },
   summaryBody: { padding: '0 42' },
-  metricRail: { flexDirection: 'row', borderTopWidth: 0.7, borderBottomWidth: 0.7, borderColor: LINE_COLOR, paddingVertical: 13, backgroundColor: '#EEF3FA' },
-  metricCell: { width: '25%', minHeight: 54, paddingRight: 13, paddingLeft: 13, borderRightWidth: 0.6, borderRightColor: LINE_COLOR },
-  metricCellFirst: { paddingLeft: 12 },
-  metricCellLast: { borderRightWidth: 0, paddingRight: 0 },
-  metricLabel: { fontSize: 8.5, color: MUTED, fontWeight: 700, letterSpacing: 0.9 },
-  metricValueLarge: { marginTop: 5, fontSize: 23, color: NAVY, fontWeight: 600 },
-  metricValue: { marginTop: 7, fontSize: 11, color: NAVY, fontWeight: 600 },
+  metricRail: { flexDirection: 'row', borderWidth: 0.7, borderColor: LINE_COLOR, borderRadius: 5, overflow: 'hidden', backgroundColor: WASH },
+  metricScore: { width: '24%', paddingVertical: 10, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: NAVY },
+  metricDetails: { flex: 1, flexDirection: 'row', alignItems: 'stretch', paddingVertical: 17, paddingHorizontal: 4 },
+  metricCell: { flex: 1, flexBasis: 0, paddingHorizontal: 12, borderRightWidth: 0.6, borderRightColor: LINE_COLOR },
+  metricScope: { flex: 1.22, borderRightWidth: 0 },
+  metricLabel: { fontSize: 8.5, color: MUTED, fontWeight: 600 },
+  metricScoreLabel: { color: '#E5ECFA' },
+  metricValueLarge: { marginTop: 1, fontSize: 29, color: PAPER, fontWeight: 700 },
+  metricValue: { marginTop: 5, fontSize: 11, color: INK, fontWeight: 600 },
   sectionKicker: { fontSize: 8.5, color: GOLD, fontWeight: 700, letterSpacing: 1.4 },
   sectionHeading: { marginTop: 5, fontSize: 17, color: NAVY, fontWeight: 600 },
   profileGrid: { marginTop: 26, flexDirection: 'row', gap: 28 },
@@ -340,22 +342,24 @@ export function EnterpriseAssessmentReport({
         </View>
 
         <View style={styles.summaryBody}>
-          <View style={styles.metricRail}>
-            <View style={[styles.metricCell, styles.metricCellFirst]}>
-              <Text style={styles.metricLabel}>{copy.overall}</Text>
+          <View style={styles.metricRail} wrap={false}>
+            <View style={styles.metricScore}>
+              <Text style={[styles.metricLabel, styles.metricScoreLabel]}>{copy.overall}</Text>
               <Text style={styles.metricValueLarge}>{scores.overall}</Text>
             </View>
-            <View style={styles.metricCell}>
-              <Text style={styles.metricLabel}>{copy.maturity}</Text>
-              <Text style={styles.metricValue}>{result.category}</Text>
-            </View>
-            <View style={styles.metricCell}>
-              <Text style={styles.metricLabel}>{copy.team}</Text>
-              <Text style={styles.metricValue}>{formData.employees || '-'}</Text>
-            </View>
-            <View style={[styles.metricCell, styles.metricCellLast]}>
-              <Text style={styles.metricLabel}>{copy.scope}</Text>
-              <Text style={styles.metricValue}>{copy.dimensions}</Text>
+            <View style={styles.metricDetails}>
+              <View style={styles.metricCell}>
+                <Text style={styles.metricLabel}>{copy.maturity}</Text>
+                <Text style={styles.metricValue}>{result.category}</Text>
+              </View>
+              <View style={styles.metricCell}>
+                <Text style={styles.metricLabel}>{copy.team}</Text>
+                <Text style={styles.metricValue}>{formData.employees || '-'}</Text>
+              </View>
+              <View style={[styles.metricCell, styles.metricScope]}>
+                <Text style={styles.metricLabel}>{copy.scope}</Text>
+                <Text style={styles.metricValue}>{copy.dimensions}</Text>
+              </View>
             </View>
           </View>
 
