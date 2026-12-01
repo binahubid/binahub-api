@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const pdfAssets = [
   './public/brand/binahub-wordmark.png',
+  './public/brand/binahub-wordmark-tagline.png',
   './public/fonts/Inter-Regular.ttf',
   './public/fonts/Inter-SemiBold.ttf',
   './public/fonts/Inter-Bold.ttf',

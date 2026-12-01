@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Font, Image as PDFImage, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
+import { PDFBrand } from "./pdf-brand";
+
 export const proposalFont = "Plus Jakarta Sans";
 const fonts = path.join(process.cwd(), "public/fonts");
 Font.register({
@@ -22,6 +24,7 @@ const artwork = {
 const styles = StyleSheet.create({
   page: { fontFamily: proposalFont, color: "#122843", backgroundColor: "#FFFFFF" },
   artwork: { width: "100%", height: 841.89 },
+  brand: { position: "absolute", top: 43, left: 410, width: 148, height: 49, paddingTop: 6, paddingLeft: 11, backgroundColor: "#FFFFFF" },
   month: { position: "absolute", left: 61, top: 117, fontSize: 10, color: "#DFE9F5", fontWeight: 700, letterSpacing: 1.65 },
   year: { position: "absolute", left: 60, top: 132, fontSize: 39, color: "#FFFFFF", fontWeight: 700, letterSpacing: -1.2 },
   heading: { position: "absolute", left: 48, width: 248, top: 276, color: "#FFFFFF" },
@@ -69,6 +72,7 @@ export function ProposalCoverPage({
   return (
     <Page size="A4" style={styles.page} wrap={false}>
       <PDFImage src={artwork} style={styles.artwork} />
+      <View style={styles.brand}><PDFBrand /></View>
       <Text style={styles.month}>{month.toLocaleUpperCase(lang)}</Text>
       <Text style={styles.year}>{year}</Text>
       <View style={styles.heading}>

@@ -82,7 +82,7 @@ function copyFor(locale: Locale) {
       }
     : {
         title: 'Level Pengembangan SDM dalam Organisasi',
-        cover: ['Laporan Diagnostik', 'Level Pengembangan SDM', 'dalam Organisasi'] as const,
+        cover: ['Laporan Diagnostik', 'Level Pengembangan', 'SDM dalam Organisasi'] as const,
         titleAccent: 'Tinjauan Eksekutif',
         confidential: 'RAHASIA',
         overall: 'Indeks keseluruhan',
