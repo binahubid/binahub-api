@@ -47,7 +47,7 @@ export function buildPEReport(attempt: PEDeliveryAttempt, instrument: PEInstrume
       focusNames: priorities.map(priority => priority.name),
       description: 'Profil ini merangkum pengalaman kerja dan respons studi kasus Anda. Fokus latihan adalah kandidat pengembangan berdasarkan relevansi dan kecukupan bukti, bukan label kemampuan atau diagnosis.',
     },
-    methodology: base.methodology + ' Pengalaman kerja memakai skala frekuensi 1–5 untuk tiga bulan terakhir; NA dikeluarkan dari perhitungan. Skor tampil bila sedikitnya tiga dari empat respons valid. Studi kasus memakai aturan kredit CEO dan memerlukan dua skenario terjawab per Area.',
+    methodology: base.methodology + ' Pengalaman kerja memakai skala frekuensi 1–5 untuk tiga bulan terakhir; NA dikeluarkan dari perhitungan. Skor tampil bila sedikitnya tiga dari empat respons valid. Skor studi kasus dihitung dari pilihan jawaban Anda. Skor tampil jika Anda menjawab dua skenario pada area tersebut.',
     privacy: {
       purpose: 'Refleksi dan rekomendasi pengembangan pribadi oleh tim BinaHub dengan izin Anda.',
       access: 'Hasil tidak dibagikan otomatis ke perusahaan. Anda dapat mencabut akses tim BinaHub dan meminta penghapusan.',
