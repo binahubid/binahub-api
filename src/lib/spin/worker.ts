@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHmac, randomBytes } from 'node:crypto';
 import { Resend } from 'resend';
+import { proposalEmailSender } from '@/lib/email-identities';
 import { createServerSupabase } from '@/lib/supabase';
 import { resolvePublicAppUrl } from '@/lib/public-app-url';
 import { renderApprovedOutreachHtml } from '@/lib/email-template-renderer';
@@ -48,7 +49,7 @@ export async function processSpinWork(id?:string) {
 }
 export async function processSpinMail(id?:string) {
  if(!spinConfigured())return {processed:false,status:'setup_required'};
- const mail=await spinRPC('spin_claim_mail',{p_id:id||null,p_from:process.env.EMAIL_FROM,p_origin:resolvePublicAppUrl()}) as Mail|null;
+ const mail=await spinRPC('spin_claim_mail',{p_id:id||null,p_from:proposalEmailSender(),p_origin:resolvePublicAppUrl()}) as Mail|null;
  if(!mail)return {processed:false};
  let accepted=false;
  try{

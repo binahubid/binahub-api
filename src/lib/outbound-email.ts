@@ -6,6 +6,8 @@ import { createOutboundCampaignToken, outboundCampaignTokenDigest, outboundLinkS
 import { renderApprovedOutreachHtml } from "./email-template-renderer";
 import { evaluateFollowUpWindow } from "./follow-up-policy";
 import { sendOutreachEmail, OutreachSuppressedError } from "./email-service";
+import { broadcastEmailSender } from "./email-identities";
+import { campaignMessageKey, isCampaignMessage } from "./outbound-campaign-message";
 
 type Db = ReturnType<typeof createServerSupabase>;
 export type OutboundProspect = { id: string; batch_id: string; source_id: string; campaign_id: string | null; name: string; email: string; company: string | null; consent_status: string; validation_status: string };
@@ -15,15 +17,20 @@ import {meetingPublicCopy,meetingPublicHtml,PUBLIC_COPY_VERSION} from './meeting
 const escape = (value: string) => value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]!));
 
 export function outboundTemplateHash(template: Pick<ApprovedOutreachTemplate, "version" | "subject" | "html">) {
-  return createHash("sha256").update(JSON.stringify([template.version, template.subject, template.html,PUBLIC_COPY_VERSION])).digest("hex");
+  return createHash("sha256").update(JSON.stringify([template.version, template.subject, template.html, PUBLIC_COPY_VERSION, broadcastEmailSender])).digest("hex");
 }
 
 /** Only the approved diagnostic CTA is replaced; company-site links stay intact. */
-export function renderInitialOutreach(template: Pick<ApprovedOutreachTemplate, "subject" | "html">, recipient: { name: string; company: string | null }, trackingUrl: string) {
+export function renderInitialOutreach(template: Pick<ApprovedOutreachTemplate, "subject" | "html"> & { templateKey?: string }, recipient: { name: string; company: string | null }, trackingUrl: string) {
   if (!/^https:\/\//.test(trackingUrl)) throw new OutboundBlockedError("Tautan email harus HTTPS.");
   const substitutions = { name: recipient.name, company: recipient.company || "Perusahaan Anda" };
-  let subject = meetingPublicCopy(template.subject);
-  let html = meetingPublicHtml(template.html);
+  const manual = isCampaignMessage(template.templateKey);
+  let subject = manual ? template.subject : meetingPublicCopy(template.subject);
+  let html = manual ? template.html : meetingPublicHtml(template.html);
+  if (manual) {
+    const link = escape(trackingUrl);
+    html = html.replaceAll("{{assessment_url}}", `<a href="${link}">${link}</a>`);
+  }
   for (const [key, value] of Object.entries(substitutions)) {
     subject = subject.replaceAll(`{{${key}}}`, value.replace(/[\r\n]/g, " "));
     html = html.replaceAll(`{{${key}}}`, escape(value));
@@ -34,7 +41,7 @@ export function renderInitialOutreach(template: Pick<ApprovedOutreachTemplate, "
     return `href=${quote}${escape(trackingUrl)}${quote}`;
   });
   html = html.replaceAll("{{assessment_url}}", escape(trackingUrl));
-  if (!replaced && !template.html.includes("{{assessment_url}}")) throw new OutboundBlockedError("Template email belum memiliki tautan diagnosa yang dapat dilacak.");
+  if (!manual && !replaced && !template.html.includes("{{assessment_url}}")) throw new OutboundBlockedError("Template email belum memiliki tautan diagnosa yang dapat dilacak.");
   if (/{{[^}]+}}/.test(html + subject)) throw new OutboundBlockedError("Template email memiliki variabel yang belum didukung.");
   return { subject: subject.replace(/[\r\n]+/g, " ").slice(0, 300), html, previewHtml: renderApprovedOutreachHtml(html) };
 }
@@ -44,11 +51,12 @@ export async function loadOutboundContext(db: Db, campaignId: string, locale: "i
   if (campaignResult.error) throw new Error(campaignResult.error.message);
   const campaign = campaignResult.data;
   if (!campaign) throw new OutboundBlockedError("Kampanye tidak ditemukan.");
-  const [sourceResult, template, settings] = await Promise.all([
+  const [sourceResult, manualTemplate, settings] = await Promise.all([
     db.from("acquisition_sources").select("*").eq("id", campaign.source_id).maybeSingle(),
-    loadApprovedOutreachTemplate(db, "marketing_blast_initial", locale),
+    loadApprovedOutreachTemplate(db, campaignMessageKey(campaignId), locale),
     loadOutboundSettings(db, campaignId),
   ]);
+  const template = manualTemplate || await loadApprovedOutreachTemplate(db, "marketing_blast_initial", locale);
   if (sourceResult.error) throw new Error(sourceResult.error.message);
   const source = sourceResult.data;
   const blockers: string[] = [];
@@ -65,7 +73,7 @@ export async function loadOutboundContext(db: Db, campaignId: string, locale: "i
   const setupBlockers = [...blockers];
   if (!settings.enabled) blockers.push("Pengiriman kampanye dijeda. Atur pengiriman dari halaman ini.");
   if (settings.recipientMode === "restricted" && !settings.allowedEmails.length) blockers.push("Tambahkan alamat uji pada Pengaturan pengiriman.");
-  return { campaign, source, template, settings, audience: outboundAudience(settings), setupBlockers, blockers, ready: blockers.length === 0 };
+  return { campaign, source, template, manualTemplate, settings, audience: outboundAudience(settings), setupBlockers, blockers, ready: blockers.length === 0 };
 }
 
 export function recipientBlocker(prospect: OutboundProspect, source: { id: string; lawful_basis: string; retention_days: number }, campaignId: string, batch: { status: string; approved_by: string | null; approved_at: string | null; created_at: string } | undefined, audience: ReadonlySet<string> | null, suppressed: ReadonlySet<string>) {

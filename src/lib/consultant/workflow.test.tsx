@@ -34,7 +34,6 @@ vi.mock("@/lib/supabase", () => ({
 }));
 vi.mock("@/lib/email-service", () => ({
   sendOutreachEmail: db.send,
-  outreachSenderHeader: (name: string) => `${name} <${process.env.EMAIL_FROM}>`,
   OutreachSuppressedError: class extends Error {},
 }));
 
@@ -383,7 +382,7 @@ describe("Consultant proposal and email workflow", () => {
       .rejects.toThrow("CONSULTANT_NOT_ASSIGNED");
     expect(db.row).not.toHaveBeenCalled();
     await expect(getConsultantEmailIdentity(detail)).resolves.toEqual({
-      from: `${member.display_name} | BinaHub <email@example.invalid>`,
+      from: `${member.display_name} | BinaHub <solutions@binahub.id>`,
       to: person.email,
       replyTo: member.email,
     });

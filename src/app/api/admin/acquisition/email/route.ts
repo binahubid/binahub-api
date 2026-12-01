@@ -1,4 +1,5 @@
 import { after, NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { adminError, parseValidatedBody } from "@/lib/admin-api";
 import { requireAdmin } from "@/lib/admin-auth";
@@ -6,6 +7,8 @@ import { createServerSupabase } from "@/lib/supabase";
 import { loadOutboundContext, OutboundBlockedError, outboundTemplateHash, processOutboundQueue, recipientBlocker, renderInitialOutreach, type OutboundProspect } from "@/lib/outbound-email";
 import { recordRuntimeError } from "@/lib/runtime-observability";
 import { outboundSettingsSchema } from "@/lib/outbound-settings";
+import { campaignMessageHtml, campaignMessageKey, campaignMessageSchema, campaignMessageText } from "@/lib/outbound-campaign-message";
+import { broadcastEmailSender } from "@/lib/email-identities";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -14,6 +17,7 @@ const schema = z.object({
   locale: z.enum(["id", "en"]).default("id"), requestKey: z.string().uuid(),
   prospectIds: z.array(z.string().uuid()).max(50).default([]),
   settingsVersion: z.number().int().min(0),
+  templateHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   activateForSelection: z.boolean().default(false),
   confirmation: z.enum(["SEND_TEST_TO_MY_EMAIL", "SEND_SELECTED_RECIPIENTS", "PROCESS_APPROVED_QUEUE"]),
 }).strict();
@@ -67,7 +71,12 @@ export async function GET(req: NextRequest) {
       const blockedReason = prior ? "Email pertama sudah masuk antrean atau pernah diproses" : context.source ? recipientBlocker(prospect, context.source, query.data.campaignId, batchMap.get(prospect.batch_id), context.settings.version === 0 ? null : context.audience, targets.suppressed) : "Sumber data belum tersedia";
       return { ...prospect, blockedReason, deliveryStatus: prior?.status || null };
     });
-    return NextResponse.json({ success: true, ready: context.ready, blockers: context.blockers, setupBlockers: context.setupBlockers, settings: context.settings, myEmail: admin.email, mode: context.settings.enabled ? context.settings.recipientMode : "paused", preview, templateVersion: template?.version || null, testSent, prospects, deliveries: targets.deliveries }, { headers: { "Cache-Control": "no-store" } });
+    const manualMessage = context.manualTemplate ? {
+      subject: context.manualTemplate.subject,
+      body: campaignMessageText(context.manualTemplate.html),
+      version: context.manualTemplate.version,
+    } : null;
+    return NextResponse.json({ success: true, ready: context.ready, blockers: context.blockers, setupBlockers: context.setupBlockers, settings: context.settings, myEmail: admin.email, mode: context.settings.enabled ? context.settings.recipientMode : "paused", preview, templateVersion: template?.version || null, templateHash: template ? outboundTemplateHash(template) : null, manualMessage, sender: broadcastEmailSender, testSent, prospects, deliveries: targets.deliveries }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return adminError(error instanceof Error ? error.message : "Kampanye email belum dapat dimuat.", 503, "OUTBOUND_EMAIL_LOAD_FAILED"); }
 }
 
@@ -91,6 +100,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: true, message: "Antrean diproses. Tidak ada penerima baru yang ditambahkan." }, { status: 202 });
     }
     const template = context.template;
+    if (template && (context.manualTemplate || input.templateHash) && input.templateHash !== outboundTemplateHash(template)) {
+      throw new OutboundBlockedError("Isi email berubah. Perbarui dan tinjau pratinjau sebelum mengirim.");
+    }
     renderInitialOutreach(template, { name: "Bapak/Ibu", company: "Perusahaan Anda" }, "https://binahub.id/insight");
     let recipients: Array<{ prospectId: string | null; name: string; email: string; company: string | null }>;
     if (input.action === "test") {
@@ -121,6 +133,50 @@ export async function POST(req: NextRequest) {
         : "Permintaan sudah pernah diproses; tidak ada pengiriman ganda.";
     return NextResponse.json({ success: true, ...result, message }, { status: 202 });
   } catch (error) { return adminError(error instanceof Error ? error.message : "Pengiriman belum dapat diproses.", error instanceof OutboundBlockedError ? 409 : 503, "OUTBOUND_EMAIL_BLOCKED"); }
+}
+
+export async function PUT(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if ("error" in admin) return adminError(admin.error || "Akses admin tidak valid.", admin.status, "ADMIN_REQUIRED");
+  const parsed = await parseValidatedBody(req, campaignMessageSchema);
+  if (parsed.error || !parsed.data) return adminError(parsed.error, 400, "INVALID_CAMPAIGN_MESSAGE");
+  const { campaignId, locale, expectedVersion, message } = parsed.data;
+  const conflict = () => adminError("Isi email sudah berubah. Muat ulang kampanye sebelum menyimpan.", 409, "CAMPAIGN_MESSAGE_CONFLICT");
+  try {
+    const db = createServerSupabase();
+    const campaign = await db.from("acquisition_campaigns").select("id,acquisition_sources!inner(channel)")
+      .eq("id", campaignId).eq("channel", "email").eq("acquisition_sources.channel", "outbound").maybeSingle();
+    if (campaign.error) throw campaign.error;
+    if (!campaign.data) return adminError("Pilih kampanye email outbound.", 404, "INVALID_OUTBOUND_CAMPAIGN");
+    const key = campaignMessageKey(campaignId);
+    const now = new Date().toISOString();
+    const row = message ? {
+      subject_template: message.subject,
+      html_template: campaignMessageHtml(message.body),
+      version: randomUUID(),
+      status: "approved",
+      owner: admin.email,
+      approved_by: admin.email,
+      approved_at: now,
+      approval_note: "Isi email kampanye disimpan oleh admin.",
+      updated_at: now,
+    } : { status: "archived", updated_at: now };
+    if (expectedVersion) {
+      const result = await db.from("outreach_templates").update(row).eq("template_key", key).eq("locale", locale)
+        .eq("status", "approved").eq("version", expectedVersion).select("id").maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) return conflict();
+    } else if (message) {
+      const result = await db.from("outreach_templates").insert({
+        ...row, template_key: key, locale, is_mock: false, created_by: admin.email,
+      });
+      if (result.error?.code === "23505") return conflict();
+      if (result.error) throw result.error;
+    }
+    return NextResponse.json({ success: true, message: message ? "Isi email tersimpan. Buka pratinjau sebelum mengirim." : "Kampanye kembali memakai templat bawaan." });
+  } catch {
+    return adminError("Isi email belum dapat disimpan. Muat ulang kampanye dan coba lagi.", 503, "CAMPAIGN_MESSAGE_SAVE_FAILED");
+  }
 }
 
 export async function PATCH(req: NextRequest) {

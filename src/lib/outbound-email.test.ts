@@ -5,8 +5,20 @@ vi.mock("./outbound-settings", async (original) => ({ ...await original<typeof i
 vi.mock("./email-service", () => ({ sendOutreachEmail: mocks.send, OutreachSuppressedError: class extends Error {} }));
 vi.mock("./outreach-template", () => ({ loadApprovedOutreachTemplate: mocks.template }));
 import { OutreachSuppressedError } from "./email-service";
+import { campaignMessageHtml, campaignMessageKey, campaignMessageText } from "./outbound-campaign-message";
 import { outboundTemplateHash, processOutboundQueue, recipientBlocker, renderInitialOutreach, type OutboundProspect } from "./outbound-email";
 const template = { version: "ceo-v1", subject: "Halo {{company}}", html: '<p>Yth {{name}}</p><a href="https://binahub.id/diagnosa">Diagnosa</a><a href="https://binahub.id">Website</a>' };
+it("preserves manual email text and only inserts a tracked diagnosis link on request", () => {
+  const body = "Halo {{name}}\n\nContoh <em> & teks.";
+  const html = campaignMessageHtml(body);
+  expect(campaignMessageText(html)).toBe(body);
+  const manual = { templateKey: campaignMessageKey("11111111-1111-4111-8111-111111111111"), subject: "Diagnosis {{company}}", html };
+  const recipient = { name: "A & B", company: "Uji" };
+  expect(renderInitialOutreach(manual, recipient, "https://example.com/link").html)
+    .toBe('<div style="line-height:1.7">Halo A &amp; B<br><br>Contoh &lt;em&gt; &amp; teks.</div>');
+  expect(renderInitialOutreach({ ...manual, html: campaignMessageHtml("Daftar {{assessment_url}}") }, recipient, "https://example.com/link").html)
+    .toContain('<a href="https://example.com/link">https://example.com/link</a>');
+});
 const source = { id: "source", lawful_basis: "legitimate_interest", retention_days: 365 };
 const prospect: OutboundProspect = { id: "one", source_id: "source", campaign_id: "campaign", batch_id: "batch", name: "Rina", email: "rina@example.com", company: "Contoh", consent_status: "unknown", validation_status: "valid" };
 const batch = { status: "approved", approved_by: "admin@example.com", approved_at: "2026-10-06T00:00:00Z", created_at: new Date().toISOString() };

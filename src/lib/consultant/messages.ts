@@ -5,8 +5,8 @@ import { createServerSupabase } from "@/lib/supabase";
 import {
   sendOutreachEmail,
   OutreachSuppressedError,
-  outreachSenderHeader,
 } from "@/lib/email-service";
+import { proposalEmailSender } from "@/lib/email-identities";
 import { consultantRPC, ConsultantError } from "./http";
 import { consultantProposalFilename, consultantProposalPDF } from "./pdf";
 import type { ProposalSnapshot } from "./proposal";
@@ -76,7 +76,7 @@ export async function getConsultantEmailIdentity(detail: ConsultantDetail) {
     throw new ConsultantError("CONSULTANT_CLOSED", 409);
   const member = await readConsultantSender(detail);
   return {
-    from: outreachSenderHeader(consultantSenderName(member.display_name)),
+    from: proposalEmailSender(consultantSenderName(member.display_name)),
     to: detail.record.email,
     replyTo: envelopeSchema.shape.replyTo.parse(member.email),
   };

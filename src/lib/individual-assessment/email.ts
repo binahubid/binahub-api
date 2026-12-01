@@ -1,5 +1,6 @@
 import 'server-only';
 import { Resend } from 'resend';
+import { diagnosisEmailSender } from '@/lib/email-identities';
 import { createServerSupabase } from '@/lib/supabase';
 import { resolvePublicAppUrl } from '@/lib/public-app-url';
 import { pePilotRPC } from './pilot';
@@ -38,7 +39,7 @@ export async function processPEReportEmail(attemptId?: string) {
     }catch{console.error('[PE email] PE_REPORT_RECOVERY_RETRY');}
     try{await pePilotRPC(db,'pe_cleanup_result_sessions');}catch{console.error('[PE retention] PE_SESSION_CLEANUP_RETRY');}
   }
-  const claim = await pePilotRPC(db, 'pe_claim_report_email', { p_id: attemptId || null,p_from:process.env.EMAIL_FROM,p_origin:resolvePublicAppUrl() }) as {
+  const claim = await pePilotRPC(db, 'pe_claim_report_email', { p_id: attemptId || null,p_from:diagnosisEmailSender,p_origin:resolvePublicAppUrl() }) as {
     id: string; attemptId: string; leaseToken: string; email: string; name: string;from:string;origin:string; linkHash: string; snapshot: PEReportSnapshot;
   } | null;
   if (!claim) return { processed: false };

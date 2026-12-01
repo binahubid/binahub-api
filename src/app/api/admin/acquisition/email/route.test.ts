@@ -7,7 +7,9 @@ vi.mock("@/lib/supabase", () => ({ createServerSupabase: mocks.db }));
 vi.mock("@/lib/email-service", () => ({ sendOutreachEmail: vi.fn(), OutreachSuppressedError: class extends Error {} }));
 vi.mock("@/lib/runtime-observability", () => ({ recordRuntimeError: vi.fn() }));
 vi.mock("@/lib/outbound-email", async (original) => ({ ...await original<typeof import("@/lib/outbound-email")>(), loadOutboundContext: mocks.context, processOutboundQueue: mocks.process }));
-import { GET, POST, PATCH } from "./route";
+import { GET, POST, PATCH, PUT } from "./route";
+import { campaignMessageKey } from "@/lib/outbound-campaign-message";
+import { outboundTemplateHash } from "@/lib/outbound-email";
 const campaignId = "11111111-1111-4111-8111-111111111111", prospectId = "22222222-2222-4222-8222-222222222222";
 const requestKey = "33333333-3333-4333-8333-333333333333";
 const template = { version: "approved-v1", subject: "Halo {{company}}", html: '<p>{{name}}</p><a href="https://binahub.id/diagnosa">Diagnosa</a>' };
@@ -34,6 +36,32 @@ const request = (override: Record<string, unknown> = {}) => new NextRequest("htt
 const settingsRequest = (override: Record<string, unknown> = {}) => new NextRequest("https://api.example.com/api/admin/acquisition/email", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaignId, enabled: true, recipientMode: "restricted", allowedEmails: ["target@example.com"], businessHoursOnly: false, expectedVersion: 0, confirmation: "SAVE_OUTBOUND_SETTINGS", ...override }) });
 
 describe("admin initial outreach endpoint", () => {
+  it("saves a campaign-specific message as escaped text without queueing an email", async () => {
+    const insert = vi.fn().mockResolvedValue({ error: null });
+    const campaign = { select: () => campaign, eq: () => campaign, maybeSingle: async () => ({ data: { id: campaignId } }) };
+    mocks.db.mockReturnValue({ rpc, from: (table: string) => table === "acquisition_campaigns" ? campaign : { insert } });
+    const response = await PUT(new NextRequest("https://api.example.com/api/admin/acquisition/email", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ campaignId, locale: "id", expectedVersion: null, message: { subject: "Halo {{name}}", body: "A & B\n<script>contoh</script>" } }),
+    }));
+    expect(response.status).toBe(200);
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({
+      template_key: campaignMessageKey(campaignId), locale: "id", subject_template: "Halo {{name}}",
+      html_template: '<div style="line-height:1.7">A &amp; B<br>&lt;script&gt;contoh&lt;/script&gt;</div>',
+    }));
+    expect(rpc).not.toHaveBeenCalled();
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it("blocks a send when the saved manual message differs from the reviewed preview", async () => {
+    const context = await mocks.context();
+    const manualTemplate = { ...template, templateKey: campaignMessageKey(campaignId), subject: "Isi baru" };
+    mocks.context.mockResolvedValue({ ...context, manualTemplate, template: manualTemplate });
+    const response = await POST(request({ templateHash: outboundTemplateHash(template) }));
+    expect(response.status).toBe(409);
+    expect(rpc).not.toHaveBeenCalled();
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
   it("denies unauthenticated readers and writers before loading privileged data", async () => {
     mocks.auth.mockResolvedValue({ error: "Not allowed", status: 403 });
     expect((await POST(request())).status).toBe(403);

@@ -9,6 +9,7 @@ import { createUnsubscribeToken, normalizeRecipientEmail } from '@/lib/unsubscri
 import { renderApprovedOutreachHtml, type EmailLayout } from '@/lib/email-template-renderer';
 import { clientProposalCopy } from '@/lib/proposal-copy';
 import { assessmentAreaCopy } from './assessment-area-copy';
+import { broadcastEmailSender, diagnosisEmailSender, proposalEmailSender } from './email-identities';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -381,7 +382,7 @@ export async function sendAssessmentEmail(
 
     // Send to client
     const clientRes = await resend.emails.send({
-      from: `${COMPANY_NAME} <${FROM}>`,
+      from: diagnosisEmailSender,
       to: formData.email,
       subject: copy.subject,
       html: htmlBody,
@@ -402,7 +403,7 @@ export async function sendAssessmentEmail(
 
     // Send copy to company
     const adminRes = await resend.emails.send({
-      from: `${COMPANY_NAME} <${FROM}>`,
+      from: diagnosisEmailSender,
       to: COMPANY_COPY,
       subject: safeHeader(`[LEAD BARU] Assessment: ${formData.company} (${result.category})`),
       html: `<p>Data diagnostik baru telah diterima dari <strong>${safeName}</strong> (${safeCompany}).<br>
@@ -429,11 +430,6 @@ export async function sendAssessmentEmail(
     console.error('[Email Error] Failed to send assessment emails:', error);
     throw error;
   }
-}
-
-export function outreachSenderHeader(senderName?: string) {
-  const name = senderName ? safeHeader(senderName).replace(/[<>"\\,]/g, '') : COMPANY_NAME;
-  return `${name} <${FROM}>`;
 }
 
 export async function sendOutreachEmail(
@@ -469,7 +465,9 @@ export async function sendOutreachEmail(
     options?.layout,
   );
   const response = await resend.emails.send({
-    from: outreachSenderHeader(options?.senderName),
+    from: options?.category === 'marketing_initial' ? broadcastEmailSender
+      : options?.category === 'consultant_reviewed' ? proposalEmailSender(options.senderName)
+      : `${COMPANY_NAME} <${FROM}>`,
     to: normalizedTo,
     replyTo: options?.replyTo || REPLY_TO,
     subject: safeHeader(subject),
@@ -647,7 +645,7 @@ export async function sendProposalEmail(
 `;
 
   const response = await resend.emails.send({
-    from: `${COMPANY_NAME} <${FROM}>`,
+    from: proposalEmailSender(),
     to,
     subject,
     html,
