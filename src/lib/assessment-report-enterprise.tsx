@@ -191,15 +191,15 @@ const styles = StyleSheet.create({
   radarColumn: { width: '48%', paddingRight: 14, borderRightWidth: 0.7, borderRightColor: LINE_COLOR },
   barsColumn: { flex: 1, paddingLeft: 16 },
   blockLabel: { fontSize: 8.5, color: MUTED, fontWeight: 700, letterSpacing: 1 },
-  barRow: { marginTop: 9 },
+  barRow: { marginTop: 7 },
   barDescription: { marginTop: 3, fontSize: 8, color: SLATE },
   barTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   barLabel: { fontSize: 8.5, color: INK, fontWeight: 500 },
   barValue: { fontSize: 8.5, color: NAVY, fontWeight: 700 },
   barTrack: { marginTop: 4, height: 3, backgroundColor: '#E9EDF2' },
   barFill: { height: 3, backgroundColor: NAVY },
-  insightSection: { marginTop: 24 },
-  insightRow: { flexDirection: 'row', borderTopWidth: 0.6, borderTopColor: LINE_COLOR, paddingVertical: 12 },
+  insightSection: { marginTop: 18 },
+  insightRow: { flexDirection: 'row', borderTopWidth: 0.6, borderTopColor: LINE_COLOR, paddingVertical: 9 },
   insightNumber: { width: 42, fontSize: 18, color: GOLD, fontWeight: 300 },
   insightText: { flex: 1, fontSize: 10.5, color: SLATE },
   darkPanel: { marginTop: 16, backgroundColor: NAVY, padding: '15 18', borderRadius: 5 },
@@ -471,7 +471,7 @@ export function EnterpriseAssessmentReport({
           </View>
 
           <View style={styles.insightSection}>
-            <View style={styles.sectionTitleRow}>
+            <View style={styles.sectionTitleRow} minPresenceAhead={45}>
               <Text style={styles.sectionTitleText}>{copy.crossReading}</Text>
               <Text style={styles.sectionTitleNote}>01-02</Text>
             </View>
@@ -483,7 +483,7 @@ export function EnterpriseAssessmentReport({
             ))}
           </View>
 
-          <View style={styles.darkPanel}>
+          <View style={styles.darkPanel} wrap={false}>
             <Text style={styles.darkPanelLabel}>{copy.risk}</Text>
             <Text style={styles.darkPanelText}>{riskProjection}</Text>
           </View>
@@ -516,7 +516,7 @@ export function EnterpriseAssessmentReport({
             ))}
           </View>
 
-          <View style={styles.darkPanel}>
+          <View style={styles.darkPanel} wrap={false}>
             <Text style={styles.darkPanelLabel}>{copy.strategicDirection}</Text>
             <Text style={styles.darkPanelText}>{strategicKey}</Text>
           </View>

@@ -13,7 +13,7 @@ import { buildTbosProgramReport, TBOS_REPORT_DIMENSIONS } from './tbos-report-da
 import type { AssessmentResult, ProposalResult } from './pdf-service';
 import type { AssessmentData } from './validations';
 
-type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number }; props?: { render?: unknown }; children?: Node[]; lines?: { box: { height: number } }[] };
+type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number }; props?: { render?: unknown }; children?: Node[]; lines?: { string?: string; box: { height: number } }[] };
 const nodes = (n: Node): Node[] => [n, ...(n.children || []).flatMap(nodes)];
 const content = (n: Node): string => [n.value || '', ...(n.children || []).map(content)].join(' ');
 const paragraph = 'Tim menyelaraskan prioritas lintas fungsi, membagi tanggung jawab, dan meninjau bukti penerapan secara berkala. ';
@@ -54,6 +54,7 @@ async function check(name: string, document: React.ReactElement, expected: strin
     const compact = (n: Node): unknown => ({ type:n.type,value:n.value,box:n.box,style:{fontSize:n.style?.fontSize},children:n.children?.map(compact) });
     writeFileSync(path.join(process.env.PDF_LAYOUT_QA_DIR, name + '.layout.json'), JSON.stringify(pages.map(compact)));
   }
+  return pages;
 }
 describe('Shared BinaHub PDF layout', () => {
   it.each(['id', 'en'] as const)('preserves organization report data and long text in %s', async locale => {
@@ -61,6 +62,21 @@ describe('Shared BinaHub PDF layout', () => {
       ? ['Laporan Diagnostik Level Pengembangan Dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
       : ['Diagnostic Report Development Level in the Organization', 'Executive Review', 'AREA PORTFOLIO', 'Measure development progress and outcomes.'];
     await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67']);
+  }, 30000);
+  it('keeps the entire long risk projection together after the diagnostic map', async () => {
+    const riskEnd = 'AKHIR PROYEKSI RISIKO';
+    const risk = 'PROYEKSI RISIKO 12-18 BULAN';
+    const longResult = {
+      ...result,
+      crossDimensionalInsights: [paragraph.repeat(7), paragraph.repeat(7)],
+      riskProjection: paragraph.repeat(24) + riskEnd,
+    };
+    const pages = await check('diagnosis-risk-long', <EnterpriseAssessmentReport formData={form} result={longResult} locale="id" issuedAt="2026-11-02T03:00:00Z" />, [risk, riskEnd]);
+    const riskPage = pages.find(page => content(page).includes(risk));
+    expect(riskPage).toBeDefined();
+    const rendered = nodes(riskPage!).flatMap(node => node.lines?.map(line => line.string) ?? []).join(' ');
+    expect(rendered).toContain(riskEnd);
+    expect(rendered).toContain('Peta Intelijen Diagnostik');
   }, 30000);
   it.each(['commercial', 'preliminary'] as const)('paginates %s proposal rows and final section', async documentKind => {
     await check(`proposal-${documentKind}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, documentKind }} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Konfirmasi ruang lingkup bersama BinaHub.']);
