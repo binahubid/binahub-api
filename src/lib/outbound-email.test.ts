@@ -8,6 +8,13 @@ import { OutreachSuppressedError } from "./email-service";
 import { campaignMessageHtml, campaignMessageKey, campaignMessageText } from "./outbound-campaign-message";
 import { outboundTemplateHash, processOutboundQueue, recipientBlocker, renderInitialOutreach, type OutboundProspect } from "./outbound-email";
 const template = { version: "ceo-v1", subject: "Halo {{company}}", html: '<p>Yth {{name}}</p><a href="https://binahub.id/diagnosa">Diagnosa</a><a href="https://binahub.id">Website</a>' };
+it("personalizes the broadcast salutation and does not repeat the honorific for an email-only import", () => {
+  const draft = { ...template, html: template.html.replace("Yth {{name}}", "Yth. Bapak/Ibu {{name}},") };
+  const render = (name: string) => renderInitialOutreach(draft, { name, company: null }, "https://example.com/diagnosis").html;
+  expect(render("[Nama Penerima]")).toContain("Yth. Bapak/Ibu [Nama Penerima],");
+  expect(render("Rina")).toContain("Yth. Bapak/Ibu Rina,");
+  expect(render("Bapak/Ibu")).toContain("Yth. Bapak/Ibu,");
+});
 it("preserves manual email text and only inserts a tracked diagnosis link on request", () => {
   const body = "Halo {{name}}\n\nContoh <em> & teks.";
   const html = campaignMessageHtml(body);

@@ -88,7 +88,7 @@ describe("admin initial outreach endpoint", () => {
   it("queues tests only to the requesting admin and rejects client-supplied addresses", async () => {
     expect((await POST(request({ action: "test", confirmation: "SEND_TEST_TO_MY_EMAIL", prospectIds: [], email: "other@example.com" }))).status).toBe(400);
     expect((await POST(request({ action: "test", confirmation: "SEND_TEST_TO_MY_EMAIL", prospectIds: [] }))).status).toBe(202);
-    expect(rpc.mock.calls[0][1].p_recipients).toEqual([{ prospectId: null, name: "Bapak/Ibu", email: "admin@example.com", company: "BinaHub" }]);
+    expect(rpc.mock.calls[0][1].p_recipients).toEqual([{ prospectId: null, name: "[Nama Penerima]", email: "admin@example.com", company: "BinaHub" }]);
   });
   it("blocks revoked recipient permission and changed operational readiness", async () => {
     optedOut = true; expect((await POST(request())).status).toBe(409);

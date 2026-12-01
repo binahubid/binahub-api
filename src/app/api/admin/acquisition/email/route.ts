@@ -22,6 +22,7 @@ const schema = z.object({
   confirmation: z.enum(["SEND_TEST_TO_MY_EMAIL", "SEND_SELECTED_RECIPIENTS", "PROCESS_APPROVED_QUEUE"]),
 }).strict();
 const querySchema = z.object({ campaignId: z.string().uuid(), locale: z.enum(["id", "en"]).default("id") });
+const sampleRecipientName = (locale: "id" | "en") => locale === "en" ? "[Recipient name]" : "[Nama Penerima]";
 
 function startQueue(jobId?: string) {
   after(async () => {
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
     const db = createServerSupabase();
     const [context, targets] = await Promise.all([loadOutboundContext(db, query.data.campaignId, query.data.locale), campaignTargets(db, query.data.campaignId)]);
     const { template } = context;
-    const preview = template ? renderInitialOutreach(template, { name: "Bapak/Ibu", company: "Perusahaan Anda" }, `https://binahub.id${query.data.locale === "en" ? "/en/insight" : "/insight"}`) : null;
+    const preview = template ? renderInitialOutreach(template, { name: sampleRecipientName(query.data.locale), company: "Perusahaan Anda" }, `https://binahub.id${query.data.locale === "en" ? "/en/insight" : "/insight"}`) : null;
     const testResult = template ? await db.from("outbound_email_jobs").select("id,outbound_email_deliveries(status,email)").eq("campaign_id", query.data.campaignId).eq("kind", "test").eq("requested_by", admin.email).eq("template_hash", outboundTemplateHash(template)).eq("locale", query.data.locale).gte("created_at", new Date(Date.now() - 24 * 60 * 60_000).toISOString()).limit(100) : { data: [], error: null };
     if (testResult.error) throw new Error(testResult.error.message);
     const testSent = (testResult.data || []).some((job) => job.outbound_email_deliveries.some((row: { status: string; email: string }) => row.status === "sent" && row.email === admin.email));
@@ -103,11 +104,11 @@ export async function POST(req: NextRequest) {
     if (template && (context.manualTemplate || input.templateHash) && input.templateHash !== outboundTemplateHash(template)) {
       throw new OutboundBlockedError("Isi email berubah. Perbarui dan tinjau pratinjau sebelum mengirim.");
     }
-    renderInitialOutreach(template, { name: "Bapak/Ibu", company: "Perusahaan Anda" }, "https://binahub.id/insight");
+    renderInitialOutreach(template, { name: sampleRecipientName(input.locale), company: "Perusahaan Anda" }, "https://binahub.id/insight");
     let recipients: Array<{ prospectId: string | null; name: string; email: string; company: string | null }>;
     if (input.action === "test") {
       // The explicit test is always limited to the authenticated admin, not an arbitrary address.
-      recipients = [{ prospectId: null, name: "Bapak/Ibu", email: admin.email, company: "BinaHub" }];
+      recipients = [{ prospectId: null, name: sampleRecipientName(input.locale), email: admin.email, company: "BinaHub" }];
     } else {
       if (!input.prospectIds.length || new Set(input.prospectIds).size !== input.prospectIds.length) throw new OutboundBlockedError("Pilih 1–50 target yang berbeda.");
       // Preview and explicit recipient confirmation are mandatory; a test to the admin is optional.

@@ -26,6 +26,9 @@ export function renderInitialOutreach(template: Pick<ApprovedOutreachTemplate, "
   const manual = isCampaignMessage(template.templateKey);
   let subject = manual ? template.subject : meetingPublicCopy(template.subject);
   let html = manual ? template.html : meetingPublicHtml(template.html);
+  if (!manual && /^bapak\s*\/\s*ibu$/i.test(recipient.name.trim())) {
+    html = html.replace('Yth. Bapak/Ibu {{name}},', 'Yth. Bapak/Ibu,');
+  }
   if (manual) {
     const link = escape(trackingUrl);
     html = html.replaceAll("{{assessment_url}}", `<a href="${link}">${link}</a>`);
