@@ -10,6 +10,7 @@ import { renderApprovedOutreachHtml, type EmailLayout } from '@/lib/email-templa
 import { clientProposalCopy } from '@/lib/proposal-copy';
 import { assessmentAreaCopy } from './assessment-area-copy';
 import { broadcastEmailSender, diagnosisEmailSender, proposalEmailSender } from './email-identities';
+import { getDevelopmentLevel } from './assessment-development-level';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -162,7 +163,7 @@ export async function sendAssessmentEmail(
   const safeWhatsapp = escapeHtml(formData.whatsapp || '-');
   const safeChallenge = escapeHtml(formData.challenge || '-');
   const safeTarget = escapeHtml(formData.target || '-');
-  const safeCategory = escapeHtml(String(result.category));
+  const level = getDevelopmentLevel(result.scores.overall).label;
   const safeArchetype = result.archetype ? escapeHtml(result.archetype) : '';
   const dimensionLabels: Record<string, { id: string; en: string }> = {
     strategy: { id: 'Strategi', en: 'Strategy' },
@@ -207,9 +208,9 @@ export async function sendAssessmentEmail(
         fileName: `BinaHub_Diagnostic_Result_${safeFilenamePart(formData.company)}.pdf`,
       }
     : {
-        title: 'Hasil Diagnosa Efektivitas Tim/Organisasi',
+        title: 'Hasil Diagnosis Pengembangan SDM dalam Organisasi',
         preheader: 'Hasil Diagnosa BinaHub',
-        heading: 'Gambaran Awal Kondisi Tim Anda',
+        heading: 'Gambaran Pengembangan SDM di Organisasi Anda',
         greeting: `Yth. <strong>Bapak/Ibu ${safeName}</strong>,`,
         intro: `Terima kasih telah mengikuti <strong>Diagnosa Efektivitas Tim/Organisasi dari BinaHub</strong>. Ringkasan berikut memberikan gambaran awal kondisi tim Anda, sedangkan analisis lengkap tersedia dalam laporan PDF terlampir.`,
         overallScore: 'Skor Keseluruhan',
@@ -226,14 +227,16 @@ export async function sendAssessmentEmail(
         closing: 'Salam hangat,',
         footer: 'CEO | BinaHub<br><em>People. Learning. Elevated.</em><br><a href="https://www.binahub.id" style="color:#0B2C6B;">www.binahub.id</a>',
         auto: 'Email ini dikirim secara otomatis. Jika membutuhkan bantuan, balas ke',
-        subject: safeHeader(`Hasil Diagnosa BinaHub · ${formData.company}`),
+        subject: safeHeader(`Hasil Diagnosis Pengembangan SDM · ${formData.company}`),
         fileName: `Hasil_Diagnosa_BinaHub_${safeFilenamePart(formData.company)}.pdf`,
       };
   // Brand Colors
   const navy = '#0B2C6B';
   const gold = '#D9A441';
   const offWhite = '#F5F7FA';
-  const scoreInterpretation = escapeHtml(result.scoreInterpretation || `Skor ${result.scores.overall} menempatkan ${formData.company} pada kategori ${result.category}. Ini menunjukkan fondasi organisasi yang dapat diperkuat melalui prioritas strategis yang lebih tajam.`);
+  const scoreInterpretation = escapeHtml(result.scoreInterpretation || (isEnglish
+    ? `With a score of ${result.scores.overall}, ${formData.company} is at the ${level} level.`
+    : `Dengan skor ${result.scores.overall}, ${formData.company} berada di level ${level}.`));
   const crossInsights: string[] = [];
   const appUrl = getAppUrl();
   const apiUrl = (process.env.NEXT_PUBLIC_BINAHUB_API_URL || '').replace(/\/$/, '');
@@ -276,7 +279,7 @@ export async function sendAssessmentEmail(
         <p style="color:#64748B;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin:0 0 15px;font-weight:600;">${copy.overallScore}</p>
         <div style="font-size:64px;font-weight:700;color:${navy};margin:0 0 15px;line-height:1;">${result.scores.overall}</div>
         <div style="display:inline-block;background:${gold};color:${navy};padding:6px 20px;border-radius:4px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:1px;">
-          ${copy.stage}: ${safeCategory}
+          ${copy.stage}: ${level}
         </div>
         <p style="color:#475569;font-size:14px;line-height:1.6;margin:22px 0 0;font-weight:400;">
           ${scoreInterpretation}
@@ -292,7 +295,7 @@ export async function sendAssessmentEmail(
         <div style="flex:1;min-width:220px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;padding:20px;">
           <h2 style="color:${navy};font-size:15px;margin:0 0 12px;">${copy.strengthTitle}</h2>
           <ul style="margin:0;padding-left:20px;color:#475569;font-size:14px;line-height:1.7;">
-            ${strengthItems.map((item) => `<li>${escapeHtml(item.label)} — ${item.score}</li>`).join('') || `<li>${safeCategory}</li>`}
+            ${strengthItems.map((item) => `<li>${escapeHtml(item.label)} — ${item.score}</li>`).join('') || `<li>${level}</li>`}
           </ul>
         </div>
         <div style="flex:1;min-width:220px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:20px;">
@@ -408,7 +411,7 @@ export async function sendAssessmentEmail(
       subject: safeHeader(`[LEAD BARU] Assessment: ${formData.company} (${result.category})`),
       html: `<p>Data diagnostik baru telah diterima dari <strong>${safeName}</strong> (${safeCompany}).<br>
       Email: ${safeEmail}<br>WhatsApp: ${safeWhatsapp}<br>
-      Skor: ${result.scores.overall}/100 — Kategori: ${safeCategory}</p>
+      Skor: ${result.scores.overall}/100 — Level: ${level}</p>
       <p><strong>Tantangan:</strong> ${safeChallenge}<br><strong>Target 3–6 bulan:</strong> ${safeTarget}</p>
       <p>PDF hasil diagnostik klien terlampir jika pembuatan PDF berhasil. Detail assessment juga dapat dilihat di Assessment Admin.</p>`,
       attachments: pdfBuffer

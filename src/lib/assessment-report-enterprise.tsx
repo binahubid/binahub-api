@@ -6,6 +6,7 @@ import { DIMENSIONS, type AssessmentData } from './validations';
 import { PDFBrand, PDFFooter } from './pdf-brand';
 import { ProposalCoverPage, proposalFont } from './proposal-cover';
 import { ReportBanner } from './report-pdf';
+import { getDevelopmentLevel, MATURITY_LEVELS } from './assessment-development-level';
 
 const NAVY = '#0A285F';
 const INK = '#152033';
@@ -36,13 +37,6 @@ const AREA_LEGEND: Record<Locale, Record<(typeof DIMENSIONS)[number], string>> =
     Impact: 'Measure development progress and outcomes.',
   },
 };
-
-const MATURITY_LEVELS = [
-  { label: 'Beginner', min: 0, max: 39 },
-  { label: 'Intermediate', min: 40, max: 60 },
-  { label: 'Advanced', min: 61, max: 80 },
-  { label: 'Expert', min: 81, max: 100 },
-];
 
 function copyFor(locale: Locale) {
   return locale === 'en'
@@ -100,29 +94,29 @@ function copyFor(locale: Locale) {
         maturityModel: 'Level Pengembangan SDM dalam Organisasi',
         nextStage: 'LEVEL BERIKUTNYA',
         gap: 'SELISIH POIN',
-        strongest: 'SINYAL TERKUAT',
-        priority: 'SINYAL PRIORITAS',
+        strongest: 'AREA TERKUAT',
+        priority: 'AREA PRIORITAS',
         diagnosticMap: 'Peta Intelijen Diagnostik',
-        diagnosticMapSub: 'Distribusi, keseimbangan, dan pembacaan lintas area',
+        diagnosticMapSub: 'Perbandingan skor dan hubungan antararea',
         scoreDistribution: 'DISTRIBUSI SKOR',
         portfolio: 'PORTOFOLIO AREA',
-        crossReading: 'PEMBACAAN LINTAS AREA',
+        crossReading: 'HUBUNGAN ANTARAREA',
         risk: 'PROYEKSI RISIKO 12-18 BULAN',
         strategicPriorities: 'Prioritas Strategis',
-        strategicPrioritiesSub: 'Interpretasi eksekutif dan fokus awal 90 hari',
+        strategicPrioritiesSub: 'Temuan utama dan fokus 90 hari pertama',
         executiveSummary: 'RINGKASAN EKSEKUTIF',
         priorityActions: 'TINDAKAN PRIORITAS',
         strategicDirection: 'ARAH STRATEGIS',
-        roadmap: 'Roadmap Transformasi',
-        roadmapSub: 'Inisiatif pendukung dan ritme implementasi',
+        roadmap: 'Rencana Pengembangan',
+        roadmapSub: 'Kegiatan pendukung dan jadwal pelaksanaan',
         supportingInitiatives: 'INISIATIF PENDUKUNG',
-        implementation: 'RITME IMPLEMENTASI 90 HARI',
+        implementation: 'RENCANA KERJA 90 HARI',
         nextStep: 'LANGKAH YANG DIREKOMENDASIKAN',
-        nextStepText: 'Tinjau temuan ini bersama tim BinaHub dan terjemahkan prioritas terpilih menjadi rencana implementasi yang memiliki owner, hak keputusan, dan ukuran hasil yang jelas.',
+        nextStepText: 'Bahas temuan ini bersama tim BinaHub. Pilih prioritas, tentukan penanggung jawab dan pengambil keputusan, lalu sepakati ukuran keberhasilannya.',
         phases: [
-          { period: 'HARI 0-30', title: 'Selaraskan', text: 'Konfirmasi prioritas, owner, ukuran keberhasilan, dan proses pertama yang akan diperbaiki.' },
-          { period: 'HARI 31-60', title: 'Uji terbatas', text: 'Uji ritme kerja pada lingkup terkendali dan dokumentasikan keputusan serta bukti.' },
-          { period: 'HARI 61-90', title: 'Tinjau dan perluas', text: 'Evaluasi adopsi dan dampak bisnis, lalu standardisasi praktik yang terbukti efektif.' },
+          { period: 'HARI 0-30', title: 'Selaraskan', text: 'Pilih prioritas, tunjuk penanggung jawab, dan sepakati cara mengukur hasil.' },
+          { period: 'HARI 31-60', title: 'Uji terbatas', text: 'Uji cara kerja baru di satu tim. Catat keputusan dan hasilnya.' },
+          { period: 'HARI 61-90', title: 'Tinjau dan perluas', text: 'Tinjau apakah cara kerja baru diterapkan dan apa hasilnya. Terapkan praktik yang berhasil ke tim lain.' },
         ],
         footer: 'BinaHub | Tinjauan Eksekutif | Dokumen Rahasia',
       };
@@ -286,7 +280,7 @@ export function EnterpriseAssessmentReport({
   const strongest = rankedDimensions[0];
   const priority = rankedDimensions[rankedDimensions.length - 1];
   const levels = MATURITY_LEVELS;
-  const maturity = levels.find((level) => scores.overall >= level.min && scores.overall <= level.max) || levels[0];
+  const maturity = getDevelopmentLevel(scores.overall);
   const nextMaturity = levels.find((level) => scores.overall < level.min) || null;
   const gap = nextMaturity ? Math.max(0, nextMaturity.min - scores.overall) : 0;
   const scoreInterpretation = cleanText(result.scoreInterpretation || (locale === 'en'
@@ -399,12 +393,12 @@ export function EnterpriseAssessmentReport({
             <View style={styles.signal}>
               <Text style={styles.signalIndex}>01 / {copy.strongest}</Text>
               <Text style={styles.signalTitle}>{strongest}</Text>
-              <Text style={styles.signalText}>{locale === 'en' ? 'Highest-performing area in the current assessment portfolio.' : 'Area dengan performa tertinggi dalam portofolio assessment saat ini.'}</Text>
+              <Text style={styles.signalText}>{locale === 'en' ? 'Highest-performing area in the current assessment portfolio.' : 'Area dengan skor tertinggi dalam diagnosis ini.'}</Text>
             </View>
             <View style={styles.signal}>
               <Text style={styles.signalIndex}>02 / {copy.priority}</Text>
               <Text style={styles.signalTitle}>{priority}</Text>
-              <Text style={styles.signalText}>{locale === 'en' ? 'The area most likely to constrain the next stage of execution.' : 'Area yang paling berpotensi membatasi tahap eksekusi berikutnya.'}</Text>
+              <Text style={styles.signalText}>{locale === 'en' ? 'The area most likely to constrain the next stage of execution.' : 'Area dengan skor terendah yang perlu ditinjau lebih dulu.'}</Text>
             </View>
           </View>
         </View>
@@ -441,10 +435,10 @@ export function EnterpriseAssessmentReport({
                   const [x, y] = axis.point(70);
                   return (
                     <React.Fragment key={axis.dimension}>
-                      <Text x={x} y={y - 1} textAnchor={axis.anchor} fill={INK} style={{ fontSize: 8.5 }}>
+                      <Text x={x} y={y - 1} textAnchor={axis.anchor} fill={INK} style={{ fontFamily: proposalFont, fontSize: 8.5 }}>
                         {axis.dimension}
                       </Text>
-                      <Text x={x} y={y + 10} textAnchor={axis.anchor} fill={NAVY} style={{ fontSize: 9, fontWeight: 700 }}>
+                      <Text x={x} y={y + 10} textAnchor={axis.anchor} fill={NAVY} style={{ fontFamily: proposalFont, fontSize: 9, fontWeight: 700 }}>
                         {String(axis.score)}
                       </Text>
                     </React.Fragment>
