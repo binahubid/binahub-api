@@ -2,6 +2,9 @@
   "name": "binahub-api",
   "version": "0.47.17",
   "private": true,
+  "allowScripts": {
+    "unrs-resolver@1.12.2": true
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
@@ -72,18 +75,19 @@
     "@types/uuid": "^10.0.0",
     "eslint": "^9",
     "eslint-config-next": "^16.4.5",
-    "minimatch": "11.0.1",
+    "minimatch": "11.0.10",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "~8.1.6",
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "minimatch": "11.0.1",
+    "minimatch": "$minimatch",
     "sharp": "^0.35.5",
     "vite": "$vite",
     "brace-expansion@>=1 <2": "1.1.21",
-    "brace-expansion@>=4 <6": "5.0.12"
+    "brace-expansion@>=4 <6": "5.0.12",
+    "cross-spawn": "7.1.0"
   },
   "description": "Backend API untuk BinaHub, ditargetkan ke `api.binahub.id` dan dikonsumsi frontend `app.binahub.id`.",
   "main": "index.js",
