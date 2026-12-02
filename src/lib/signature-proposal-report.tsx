@@ -127,7 +127,7 @@ const translations = {
 } as const;
 
 function BulletList({ items }: { items: string[] }) {
-  return <View>{items.filter(Boolean).map((item, index) => <PDFListItem key={index} index={index}>{item}</PDFListItem>)}</View>;
+  return <View>{items.filter(Boolean).map((item, index) => <PDFListItem key={index}>{item}</PDFListItem>)}</View>;
 }
 
 function Section({ number, title, children, keepTogether = false }: { number: string; title: string; children: React.ReactNode; keepTogether?: boolean }) {

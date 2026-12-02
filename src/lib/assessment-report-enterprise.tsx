@@ -499,7 +499,7 @@ export function EnterpriseAssessmentReport({
             </View>
             <View style={styles.summaryCopy}>
               {cleanText(result.aiAnalysis).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý](?!\.))/).map((point, index) => (
-                <PDFListItem key={index} index={index}>{percentageCopy(point)}</PDFListItem>
+                <PDFListItem key={index}>{percentageCopy(point)}</PDFListItem>
               ))}
             </View>
           </View>

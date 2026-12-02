@@ -146,7 +146,7 @@ function FlowDiagram({ stages }: { stages: DiagramStage[] }) {
           <CornerBackdrop color={palette.marker} />
           <Text style={s.flowTitle} minPresenceAhead={24}>{label}</Text>
           {items.map((item, itemIndex) => (
-            <PDFListItem key={itemIndex} index={itemIndex} color={palette.marker}>{item}</PDFListItem>
+            <PDFListItem key={itemIndex} color={palette.marker}>{item}</PDFListItem>
           ))}
         </View>
       </View>

@@ -26,7 +26,7 @@ export const pdfStyles = StyleSheet.create({
   note: { fontSize: 8.5, color: pdfColors.muted },
   footer: { position: 'absolute', bottom: 22, left: 42, right: 42, height: 22, borderTopWidth: .6, borderTopColor: pdfColors.rule, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   listRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 5 },
-  listMarker: { width: 19, flexShrink: 0, paddingRight: 4, fontWeight: 600, color: pdfColors.gold },
+  listMarker: { width: 12, flexShrink: 0, fontWeight: 600, color: pdfColors.gold },
   listText: { flex: 1 },
   footerLabel: { fontSize: 8, color: pdfColors.muted, flex: 1, paddingRight: 16 },
   footerPage: { width: 74, height: 12, fontSize: 8, color: pdfColors.muted, textAlign: 'right' },
@@ -40,11 +40,11 @@ export const pdfOverviewStyles = StyleSheet.create({
   main: { width: '61%' },
   aside: { width: '35%', backgroundColor: '#f1f5fb', padding: 12, borderRadius: 7 },
 });
-export function PDFListItem({ index, children, color }: {
-  index: number; children: React.ReactNode; color?: string;
+export function PDFListItem({ children, color }: {
+  children: React.ReactNode; color?: string;
 }) {
   return <View style={pdfStyles.listRow} wrap={false}>
-    <Text style={color ? [pdfStyles.listMarker, { color }] : pdfStyles.listMarker}>{String(index + 1).padStart(2, "0")}</Text>
+    <Text style={color ? [pdfStyles.listMarker, { color }] : pdfStyles.listMarker}>•</Text>
     <Text style={pdfStyles.listText}>{children}</Text>
   </View>;
 }
