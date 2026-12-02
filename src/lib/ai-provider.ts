@@ -118,6 +118,13 @@ function statusCode(error: unknown) {
 function publicFailure(error: unknown) {
   const status = statusCode(error);
   if (status) return `HTTP ${status}`;
+  if (error instanceof Error) {
+    if (error.message === "Empty response from AI model") return "empty_output";
+    if (error.name === "ZodError") return "invalid_schema";
+    if (/^SPIN_(?:AI_OUTPUT_INVALID|EVIDENCE_NOT_READY|DUPLICATE_SOLUTION|SOLUTION_OUTSIDE_SCOPE|EVIDENCE_REFERENCE_INVALID|EVIDENCE_INCOMPLETE)$/.test(error.message)) {
+      return error.message;
+    }
+  }
   if (error instanceof SyntaxError || error instanceof Error && /invalid ai response|invalid ai assessment/i.test(error.message)) {
     return "invalid_output";
   }
