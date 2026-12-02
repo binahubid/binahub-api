@@ -17,7 +17,7 @@ vi.mock("@/lib/consultant/http", async importOriginal => ({
   requireConsultant: mocks.requireConsultant,
   consultantRPC: mocks.rpc,
 }));
-import { GET } from "./route";
+import { GET, POST } from "./route";
 
 const actor = "f145be99-3a87-46b3-9168-2036f1dfce25";
 const ownAssociate = "51725877-a105-47da-8924-ef27e4c2cb7b";
@@ -57,4 +57,25 @@ it("never loads referrals for a user without a linked active membership", async 
   mocks.row.mockResolvedValue({ data: null, error: null });
   expect(await (await GET(route)).json()).toEqual({ success: true, connected: false });
   expect(mocks.rpc).not.toHaveBeenCalled();
+});
+
+it("loads the active share code using only the authenticated consultant ID", async () => {
+  mocks.rpc.mockResolvedValueOnce({
+    total: 0, totals: { visits: 0, incoming: 0, verified: 0, inProgress: 0, successful: 0, review: 0 }, records: [],
+  }).mockResolvedValueOnce([{ code: "BH-012345ABCD", email: "never-return@example.invalid" }]);
+  const response = await GET(new NextRequest("https://app.example.invalid/api/konsultan/referrals?share=1&associate=other"));
+  expect(await response.json()).toMatchObject({ share: { code: "BH-012345ABCD", enabled: true } });
+  expect(mocks.rpc).toHaveBeenCalledWith("consultant_send_profile", { p_owner: actor });
+});
+
+it("provisions only the caller's code and preserves an existing pause", async () => {
+  mocks.row.mockResolvedValue({ data: { ams_associate_id: ownAssociate, email: "own@example.invalid" }, error: null });
+  mocks.rpc.mockResolvedValue({ code: "BH-012345ABCD", enabled: false });
+  const response = await POST(new NextRequest("https://app.example.invalid/api/konsultan/referrals", {
+    method: "POST", body: JSON.stringify({ action: "setup" }), headers: { "content-type": "application/json" },
+  }));
+  expect(await response.json()).toMatchObject({ share: { code: "BH-012345ABCD", enabled: false } });
+  expect(mocks.rpc).toHaveBeenCalledWith("referral_code_settings", {
+    p_associate: ownAssociate, p_email: "own@example.invalid", p_action: "load", p_expected_code: null,
+  });
 });
