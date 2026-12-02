@@ -103,8 +103,16 @@ export function consultantFailure(error: unknown) {
   const code =
     error instanceof ConsultantError ? error.code : "CONSULTANT_UNAVAILABLE";
   const messages: Record<string, string> = {
+    CONSULTANT_REFERRAL_REQUIRED: "Aktifkan kode referral dan pastikan keanggotaan konsultan sudah terverifikasi.",
+    CONSULTANT_CAMPAIGN_STEP_ORDER: "Jadwal harus tetap berurutan dari email pertama hingga follow-up terakhir.",
+    CONSULTANT_NO_PENDING: "Tidak ada pesan yang masih menunggu pada langkah ini.",
+    CONSULTANT_NO_RECIPIENTS: "Tidak ada prospek yang memenuhi syarat. Catat izin email di Prospek Saya.",
+    CONSULTANT_CONSENT_INVALID: "Periksa alamat email, tanggal persetujuan, dan riwayat berhenti berlangganan.",
+    CONSULTANT_CAMPAIGN_PAST: "Pilih jadwal email pertama setelah waktu sekarang.",
+    CONSULTANT_DUPLICATE_EMAIL: "Alamat email ini sudah tersimpan di Prospek Saya.",
+    CONSULTANT_DUPLICATE_ADS: "CSV memuat tanggal, platform, dan kampanye yang sama lebih dari sekali.",
     CONSULTANT_SETUP_REQUIRED:
-      "Portal memerlukan pembaruan database SQL90. Hubungi penanggung jawab sistem.",
+      "Portal memerlukan pembaruan database. Hubungi penanggung jawab sistem.",
     CONSULTANT_SIGN_IN: "Silakan masuk kembali untuk melanjutkan.",
     CONSULTANT_FORBIDDEN: "Akun ini belum memiliki akses konsultan yang aktif.",
     CONSULTANT_NOT_ASSIGNED:

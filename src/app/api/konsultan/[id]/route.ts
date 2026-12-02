@@ -4,6 +4,7 @@ import {
   consultantBody,
   consultantFailure,
   consultantJson,
+  consultantRPC,
   requireConsultant,
 } from "@/lib/consultant/http";
 import { readConsultation, saveConsultation } from "@/lib/consultant/service";
@@ -36,9 +37,10 @@ export async function GET(req: NextRequest, ctx: Context) {
       .max(10000)
       .parse(req.nextUrl.searchParams.get("page") || 0);
     const detail = await readConsultation(actor.id, id, page);
-    const [[record], recommendation] = await Promise.all([
+    const [[record], recommendation, referralHistory] = await Promise.all([
       withConsultantOrigins([detail.record]),
       readConsultantRecommendation(detail).catch(() => undefined),
+      consultantRPC("consultant_referral_history", { p_actor: actor.id, p_lead: id }).catch(() => []),
     ]);
     const bookingUrl = detail.workspace && record.canEdit && record.assigneeId && record.email
       && !record.handoff && !["won", "lost"].includes(record.stage) ? configuredCalBookingUrl() : undefined;
@@ -46,6 +48,7 @@ export async function GET(req: NextRequest, ctx: Context) {
       ...detail,
       record,
       bookingUrl,
+      referralHistory,
       proposals: detail.proposals.map(p => ({
         ...p,
         priceRefresh: p.status === "draft" && requiresProposalPriceRefresh(p.snapshot),

@@ -36,10 +36,15 @@ export async function GET(request: NextRequest) {
       p_owner: null, p_offset: page * 5, p_limit: 5,
     });
     const result = dashboard.parse(raw);
+    const visible = result.records.filter(record => record.canShareContact).map(record => record.id);
+    const links = visible.length ? await consultantRPC<Record<string, string>>("consultant_referral_links", {
+      p_actor: actor.id, p_cases: visible,
+    }).catch(() => ({} as Record<string, string>)) : {};
     return consultantJson({
       success: true, connected: true, totals: result.totals, total: result.total, page,
       records: result.records.map(({ contact, canShareContact, company, sources, ...record }) => ({
         ...record,
+        ...(links[record.id] ? { leadId: links[record.id] } : {}),
         name: canShareContact ? contact?.name ?? company : null,
         channels: [...new Set(sources.map(source => source.channel))],
       })),
