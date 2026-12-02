@@ -3,7 +3,7 @@ import { Circle, Document, Line, Page, Polygon, StyleSheet, Svg, Text, View } fr
 import type { Locale } from '@/i18n/config';
 import type { AssessmentResult } from './pdf-service';
 import { DIMENSIONS, type AssessmentData } from './validations';
-import { PDFBrand, PDFFooter } from './pdf-brand';
+import { PDFBrand, PDFFooter, PDFListItem } from './pdf-brand';
 import { ProposalCoverPage, proposalFont } from './proposal-cover';
 import { ReportBanner } from './report-pdf';
 import { getDevelopmentLevel, MATURITY_LEVELS } from './assessment-development-level';
@@ -499,7 +499,7 @@ export function EnterpriseAssessmentReport({
             </View>
             <View style={styles.summaryCopy}>
               {cleanText(result.aiAnalysis).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý](?!\.))/).map((point, index) => (
-                <Text key={index} style={{ marginBottom: 5 }}>• {percentageCopy(point)}</Text>
+                <PDFListItem key={index} index={index}>{percentageCopy(point)}</PDFListItem>
               ))}
             </View>
           </View>

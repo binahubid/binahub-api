@@ -1,4 +1,5 @@
 import React from "react";
+import { PDFListItem } from "./pdf-brand";
 import { Document, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import type { AssessmentData } from "@/lib/validations";
 import type { ProposalResult } from "@/lib/pdf-service";
@@ -23,9 +24,6 @@ const styles = StyleSheet.create({
   heading: { color: NAVY, fontSize: 16, fontWeight: 700, marginTop: 4, marginBottom: 8 },
   body: { fontSize: 10.5, color: INK, marginBottom: 8 },
   muted: { fontSize: 8.5, color: MUTED },
-  bullet: { flexDirection: "row", marginBottom: 5 },
-  bulletDot: { width: 13, color: GOLD, fontWeight: 700 },
-  bulletText: { flex: 1, fontSize: 10.5 },
   tableHeader: { flexDirection: "row", backgroundColor: NAVY, paddingVertical: 8, paddingHorizontal: 9 },
   tableHeaderText: { color: "#FFFFFF", fontSize: 9, fontWeight: 700 },
   tableRow: { flexDirection: "row", borderBottomWidth: 1, borderBottomColor: LINE, paddingVertical: 9, paddingHorizontal: 9 },
@@ -129,7 +127,7 @@ const translations = {
 } as const;
 
 function BulletList({ items }: { items: string[] }) {
-  return <View>{items.filter(Boolean).map((item, index) => <View key={`${index}-${item}`} style={styles.bullet} wrap={false}><Text style={styles.bulletDot}>•</Text><Text style={styles.bulletText}>{item}</Text></View>)}</View>;
+  return <View>{items.filter(Boolean).map((item, index) => <PDFListItem key={index} index={index}>{item}</PDFListItem>)}</View>;
 }
 
 function Section({ number, title, children, keepTogether = false }: { number: string; title: string; children: React.ReactNode; keepTogether?: boolean }) {

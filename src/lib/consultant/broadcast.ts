@@ -4,6 +4,7 @@ import { z } from "zod";
 import { consultantRPC } from "./http";
 import { assertActiveConsultantMembership, ConsultantMembershipError } from "./membership";
 import { createServerSupabase } from "@/lib/supabase";
+import { emailBrandLogo } from "@/lib/email-template-renderer";
 import { createUnsubscribeToken } from "@/lib/unsubscribe-token";
 
 export const destinations = {
@@ -53,7 +54,7 @@ export async function sendBroadcastMessage(options: {
     subject: prefix + options.message.subject,
     text: options.message.body + "\n\nBuka di BinaHub: " + options.link + "\nBerhenti berlangganan: " + unsubscribe,
     html: '<main style="font-family:Arial,sans-serif;color:#14294b;max-width:620px;margin:auto;line-height:1.65">'
-      + '<p style="font-weight:700;color:#0b2c6b">BinaHub</p>' + body
+      + emailBrandLogo + body
       + '<p><a style="display:inline-block;background:#0b2c6b;color:white;padding:10px 18px;border-radius:6px;text-decoration:none" href="'
       + escape(options.link) + '">Buka di BinaHub</a></p><p><a href="' + escape(unsubscribe)
       + '">Berhenti berlangganan</a></p></main>',

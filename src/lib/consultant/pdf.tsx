@@ -1,4 +1,5 @@
 import React from "react";
+import { PDFListItem } from "../pdf-brand";
 import { createHash } from "node:crypto";
 import {
   Defs, Document, LinearGradient, Page, Path, Rect, Stop, StyleSheet, Svg,
@@ -58,10 +59,7 @@ const s = StyleSheet.create({
   flowLine: { position: "absolute", width: 1, top: 21, bottom: -20, backgroundColor: "#8eb3de" },
   flowPanel: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderRadius: 9 },
   flowTitle: { fontSize: 11, fontWeight: 700, marginBottom: 5, color: navy },
-  bullet: { flexDirection: "row", marginBottom: 4 },
   scopePanel: { marginTop: 4, paddingVertical: 8, paddingHorizontal: 13, borderLeftWidth: 2, borderLeftColor: gold, backgroundColor: "#fff6e3" },
-  dot: { width: 12, flexShrink: 0, fontWeight: 700 },
-  bulletText: { flex: 1 },
   priceBox: { position: "relative", overflow: "hidden", backgroundColor: sky, borderRadius: 10, padding: 13, marginBottom: 13 },
   priceTitle: { marginBottom: 5, fontSize: 20, fontWeight: 700, color: navy },
   tableHead: { paddingVertical: 8, paddingHorizontal: 11, flexDirection: "row", backgroundColor: "#dcecff", borderTopLeftRadius: 8, borderTopRightRadius: 8 },
@@ -148,9 +146,7 @@ function FlowDiagram({ stages }: { stages: DiagramStage[] }) {
           <CornerBackdrop color={palette.marker} />
           <Text style={s.flowTitle} minPresenceAhead={24}>{label}</Text>
           {items.map((item, itemIndex) => (
-            <View key={itemIndex} style={s.bullet} wrap={false}>
-              <Text style={[s.dot, { color: palette.marker }]}>•</Text><Text style={s.bulletText}>{item}</Text>
-            </View>
+            <PDFListItem key={itemIndex} index={itemIndex} color={palette.marker}>{item}</PDFListItem>
           ))}
         </View>
       </View>

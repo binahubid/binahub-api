@@ -6,7 +6,7 @@ import { createProposalToken, createProposalViewToken } from '@/lib/secure-token
 import { resolvePublicAppUrl } from '@/lib/public-app-url';
 import { createServerSupabase } from '@/lib/supabase';
 import { createUnsubscribeToken, normalizeRecipientEmail } from '@/lib/unsubscribe-token';
-import { renderApprovedOutreachHtml, type EmailLayout } from '@/lib/email-template-renderer';
+import { emailBrandLogo, renderApprovedOutreachHtml, type EmailLayout } from '@/lib/email-template-renderer';
 import { clientProposalCopy } from '@/lib/proposal-copy';
 import { assessmentAreaCopy } from './assessment-area-copy';
 import { broadcastEmailSender, diagnosisEmailSender, proposalEmailSender } from './email-identities';
@@ -264,6 +264,7 @@ export async function sendAssessmentEmail(
 <body style="margin:0;padding:0;background-color:#E2E8F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen-Sans,Ubuntu,Cantarell,'Helvetica Neue',sans-serif;">
   <div style="max-width:600px;margin:0 auto;background:#FFFFFF;border-radius:8px;overflow:hidden;margin-top:40px;margin-bottom:40px;box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
     
+    <div style="padding:20px 30px;background:#FFFFFF;">${emailBrandLogo}</div>
     <!-- Header -->
     <div style="padding:40px;background-color:${navy};text-align:center;border-bottom:4px solid ${gold};background-image:radial-gradient(circle at 85% 20%, rgba(217,164,65,0.18), transparent 26%), linear-gradient(135deg, rgba(255,255,255,0.05), transparent 45%);">
       <div style="color:${gold};font-size:10px;text-transform:uppercase;letter-spacing:3px;margin-bottom:15px;font-weight:700;">${copy.preheader}</div>
@@ -613,6 +614,7 @@ export async function sendProposalEmail(
 <html>
 <body style="margin:0;padding:0;background:#EAF0F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="max-width:640px;margin:36px auto;background:#FFFFFF;border-radius:10px;overflow:hidden;border:1px solid #DDE5F0;">
+    <div style="padding:20px 38px;background:#FFFFFF;">${emailBrandLogo}</div>
     <div style="background:${navy};padding:34px 38px;border-bottom:4px solid ${gold};">
       <p style="margin:0 0 10px;color:${gold};font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;">${copy.eyebrow}</p>
       <h1 style="margin:0;color:#FFFFFF;font-size:25px;font-weight:600;line-height:1.25;">${safeProgram}</h1>
