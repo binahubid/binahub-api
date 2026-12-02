@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const source = z.string().max(120).nullable().parse(query.get("source")) || null;
     const now = Date.parse(jakartaDate(new Date()) + "T00:00:00+07:00");
     const dateBefore = (n: number) => jakartaDate(new Date(now - n * 86400000));
-    const load = (from: number, to: number) => consultantRPC("sales_analytics", {
+    const load = (from: number, to: number) => consultantRPC("sales_analytics_with_catalog", {
       p_owner: scope === "admin" ? null : actor.id, p_from: dateBefore(from), p_to: dateBefore(to), p_source: source,
     });
     const [current, previous] = await Promise.all([

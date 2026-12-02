@@ -108,7 +108,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const data = await listAmsAssignablePrograms(parsed.data.requesterEmail);
+    const data = await listAmsAssignablePrograms(parsed.data.requesterEmail, parsed.data.programId);
     return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error("[AMS program catalog] failed", error);

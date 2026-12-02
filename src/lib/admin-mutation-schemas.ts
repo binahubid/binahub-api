@@ -196,12 +196,19 @@ export const salesOpportunityUpdateSchema = z.object({
 const adminOwnerSchema = z.string().trim().email("Email owner tidak valid.").max(320);
 const isoDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal harus memakai format YYYY-MM-DD.");
 
+const handoffAmount = z.number().int().min(0).max(999_999_999_999);
 export const clientHandoffSchema = z.object({
   leadId: z.string().uuid("ID lead tidak valid."),
-  commercialOwner: adminOwnerSchema,
-  deliveryOwner: adminOwnerSchema,
+  commercialOwner: adminOwnerSchema.optional(),
+  deliveryOwner: adminOwnerSchema.optional(),
   projectTitle: z.string().trim().min(3, "Nama project minimal 3 karakter.").max(300),
   kickoffDate: isoDateSchema.nullable().optional(),
+  confirmation: z.object({
+    proposalId: z.uuid(),
+    items: z.array(z.object({ code: z.string().regex(/^SS-\d{2}$/), valueIdr: handoffAmount }).strict())
+      .min(1).max(32).refine(items => new Set(items.map(item => item.code)).size === items.length, "Kode program tidak boleh ganda."),
+    additionalValueIdr: handoffAmount,
+  }).strict().optional(),
 }).strict();
 
 export const clientAccountUpdateSchema = z.object({

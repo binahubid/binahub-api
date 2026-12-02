@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { adminError, logAdminEvent, parseJsonBody, parseValidatedBody } from "@/lib/admin-api";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
@@ -10,6 +11,11 @@ import { createServerSupabase } from "@/lib/supabase";
 
 function phase3RpcError(message: string) {
   const knownErrors: Record<string, [string, number]> = {
+    HANDOFF_PROPOSAL_CHANGED: ["Buka ulang serah terima untuk mengonfirmasi proposal yang tercatat.", 409],
+    HANDOFF_PROPOSAL_MISSING: ["Proposal dari serah terima belum dapat dibaca. Periksa proposal terkirim di Portal Konsultan.", 409],
+    HANDOFF_ALREADY_CONFIRMED: ["Nilai proyek ini sudah dikonfirmasi. Muat ulang untuk melihat nilai yang tersimpan.", 409],
+    HANDOFF_PROGRAMS_INVALID: ["Pilih kode program yang tercantum di proposal serah terima.", 400],
+    HANDOFF_VALUE_INVALID: ["Periksa kembali nilai program dan biaya tambahan dalam rupiah.", 400],
     LEAD_NOT_FOUND: ["Lead tidak ditemukan.", 404],
     LEAD_NOT_WON: ["Hanya opportunity berstatus won yang dapat dikonversi menjadi client.", 409],
     COMPANY_REQUIRED: ["Nama perusahaan wajib tersedia sebelum handoff.", 400],
@@ -27,6 +33,47 @@ function phase3RpcError(message: string) {
   return match ? { message: match[1][0], status: match[1][1], code: match[0] } : null;
 }
 
+const proposalSnapshot = z.object({
+  programs: z.array(z.object({
+    code: z.string().regex(/^SS-\d{2}$/), name: z.string().trim().min(1),
+    total: z.number().nonnegative().nullable(),
+  })).min(1).max(32).refine(items => new Set(items.map(item => item.code)).size === items.length),
+  additionalComponents: z.array(z.object({ amountIdr: z.number().nonnegative().nullable().optional() })).optional(),
+});
+
+export async function GET(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if ("error" in admin) return adminError(admin.error || "Akses admin tidak valid.", admin.status, "ADMIN_REQUIRED");
+  const id = z.uuid().safeParse(req.nextUrl.searchParams.get("leadId"));
+  if (!id.success) return adminError("ID peluang tidak valid.", 400, "INVALID_LEAD");
+
+  const db = createServerSupabase();
+  const [lead, workspace] = await Promise.all([
+    db.from("leads").select("id,opportunity_stage").eq("id", id.data).maybeSingle(),
+    db.from("consultant_workspaces").select("handoff").eq("lead_id", id.data).maybeSingle(),
+  ]);
+  if (lead.error || workspace.error) return adminError("Serah terima belum dapat dimuat.", 500, "HANDOFF_LOAD_FAILED");
+  if (!lead.data) return adminError("Peluang tidak ditemukan.", 404, "LEAD_NOT_FOUND");
+  if (lead.data.opportunity_stage !== "won") return adminError("Peluang belum disepakati.", 409, "LEAD_NOT_WON");
+  if (!workspace.data?.handoff) return NextResponse.json({ success: true, proposal: null });
+
+  const proposalId = z.uuid().safeParse(workspace.data.handoff.proposalId);
+  if (!proposalId.success) return adminError("Proposal serah terima belum tersedia.", 409, "HANDOFF_PROPOSAL_MISSING");
+  const { data, error } = await db.from("consultant_proposals").select("id,revision,snapshot")
+    .eq("id", proposalId.data).eq("lead_id", id.data).eq("status", "sent").maybeSingle();
+  if (error) return adminError("Proposal serah terima belum dapat dimuat.", 500, "HANDOFF_LOAD_FAILED");
+  const snapshot = proposalSnapshot.safeParse(data?.snapshot);
+  if (!data || !snapshot.success) {
+    return adminError("Proposal dari serah terima belum dapat dibaca. Periksa proposal terkirim di Portal Konsultan.", 409, "HANDOFF_PROPOSAL_MISSING");
+  }
+  const components = snapshot.data.additionalComponents ?? [];
+  return NextResponse.json({ success: true, proposal: {
+    id: data.id, revision: data.revision, items: snapshot.data.programs,
+    additionalValueIdr: components.some(item => item.amountIdr == null) ? null
+      : components.reduce((sum, item) => sum + (item.amountIdr ?? 0), 0),
+  } });
+}
+
 export async function POST(req: NextRequest) {
   const admin = await requireAdmin(req);
   if ("error" in admin) return adminError(admin.error || "Akses admin tidak valid.", admin.status, "ADMIN_REQUIRED");
@@ -36,23 +83,26 @@ export async function POST(req: NextRequest) {
 
   const input = parsed.data;
   const db = createServerSupabase();
-  const { data, error } = await db.rpc("convert_won_lead_to_client", {
+  const { data, error } = await db.rpc("finalize_client_handoff", {
     p_lead_id: input.leadId,
     p_actor: admin.email,
-    p_commercial_owner: input.commercialOwner,
-    p_delivery_owner: input.deliveryOwner,
+    p_actor_id: admin.userId,
+    p_commercial_owner: input.commercialOwner || admin.email,
+    p_delivery_owner: input.deliveryOwner || admin.email,
     p_project_title: input.projectTitle,
     p_kickoff_date: input.kickoffDate || null,
+    p_confirmation: input.confirmation || null,
   });
 
   if (error) {
     const known = phase3RpcError(error.message);
     if (known) return adminError(known.message, known.status, known.code);
-    return adminError(error.message, 500, "CLIENT_HANDOFF_FAILED");
+    console.error("[client handoff]", error.code, error.message);
+    return adminError("Serah terima belum dapat disimpan. Coba lagi.", 500, "CLIENT_HANDOFF_FAILED");
   }
 
-  const result = data as { account?: { id?: string }; project?: { id?: string } } | null;
-  await logAdminEvent(db, {
+  const result = data as { account?: { id?: string }; project?: { id?: string }; duplicate?: boolean } | null;
+  if (!result?.duplicate) await logAdminEvent(db, {
     eventType: "client_handoff_created",
     targetType: "client_account",
     targetId: result?.account?.id || null,

@@ -39,6 +39,7 @@ export const amsAccessRequestSchema = z.object({
 
 export const amsProgramCatalogRequestSchema = z.object({
   requesterEmail: z.string().trim().email().max(320),
+  programId: z.uuid().optional(),
 });
 
 export type AmsIntegrationEvent = z.infer<typeof amsIntegrationEventSchema>;
@@ -95,7 +96,7 @@ async function findAuthUserByEmail(email: string) {
   return null;
 }
 
-export async function listAmsAssignablePrograms(requesterEmail: string) {
+export async function listAmsAssignablePrograms(requesterEmail: string, programId?: string) {
   const db = createServerSupabase();
   const normalizedEmail = requesterEmail.trim().toLowerCase();
   const requester = await findAuthUserByEmail(normalizedEmail);
@@ -119,12 +120,12 @@ export async function listAmsAssignablePrograms(requesterEmail: string) {
     actorMode = "system_admin";
   }
 
-  const { data: engagements, error: engagementsError } = await db
-    .from("engagements")
+  const query = db.from("engagements")
     .select("id, title, status, start_date, end_date, organization:organizations(name)")
-    .in("status", ["active", "in_progress"])
-    .order("start_date", { ascending: false, nullsFirst: false })
-    .limit(200);
+    .in("status", ["active", "in_progress"]);
+  const { data: engagements, error: engagementsError } = await (programId
+    ? query.eq("id", programId)
+    : query.order("start_date", { ascending: false, nullsFirst: false }).limit(200));
   if (engagementsError) throw new Error("Gagal membaca program APP yang tersedia.");
 
   const programIds = (engagements || []).map((program) => program.id as string);

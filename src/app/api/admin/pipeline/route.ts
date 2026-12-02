@@ -29,6 +29,9 @@ export async function PATCH(req: NextRequest) {
   });
 
   if (error) {
+    if (error.message.includes("HANDOFF_VALUE_CONFIRMED")) {
+      return adminError("Nilai peluang sudah dikonfirmasi dan tercatat di proyek.", 409, "HANDOFF_VALUE_CONFIRMED");
+    }
     if (error.message.includes("CONSULTANT_ASSIGN_VIA_PORTAL")) return adminError("Tetapkan konsultan dari detail klien di Portal Konsultan agar akun AMS dapat diperiksa.", 409, "CONSULTANT_ASSIGN_VIA_PORTAL");
     if (error.message.includes("LEAD_NOT_FOUND")) return adminError("Lead tidak ditemukan.", 404, "LEAD_NOT_FOUND");
     if (error.message.includes("LOST_REASON_REQUIRED")) return adminError("Alasan lost wajib diisi.", 400, "LOST_REASON_REQUIRED");
