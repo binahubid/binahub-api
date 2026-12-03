@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { chatWithAI } from "@/lib/ai-service";
+import { answerBinaHubChat, redactChatText } from "@/lib/chat-assistant";
 import { createServerSupabase } from "@/lib/supabase";
 import { ChatRequestSchema } from "@/lib/validations";
 import { corsHeadersFromRequest } from "@/lib/cors";
@@ -7,146 +7,70 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { createOpaqueToken, hashOpaqueToken, opaqueTokenMatches } from "@/lib/secure-token";
 import { z } from "zod";
 
-const chatLeadSchema = z.object({
-  name: z.string().trim().min(1).max(200),
-  email: z.string().trim().email().max(320),
-});
+export const maxDuration = 30;
+
+const historySchema = z.array(z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string(),
+}));
 
 export function OPTIONS(req: NextRequest) {
   return new NextResponse(null, { status: 204, headers: corsHeadersFromRequest(req) });
 }
 
 export async function POST(req: NextRequest) {
-  const headers = corsHeadersFromRequest(req);
-  let requestLocale = "id";
+  const headers = { ...corsHeadersFromRequest(req), "Cache-Control": "private, no-store" };
+  const errorResponse = (code: string, status: number) => NextResponse.json({ success: false, code }, { status, headers });
 
   try {
-    const rateLimited = await enforceRateLimit(req, "chat", 20, 60 * 60);
-    if (rateLimited) {
-      for (const [key, value] of Object.entries(headers)) rateLimited.headers.set(key, value);
-      return rateLimited;
+    const limited = await enforceRateLimit(req, "chat", 20, 60 * 60);
+    if (limited) {
+      for (const [key, value] of Object.entries(headers)) limited.headers.set(key, value);
+      return limited;
     }
-    const rawBody = await req.json();
-    requestLocale = rawBody?.context?.locale === "en" ? "en" : "id";
+    const raw = await req.json().catch(() => null);
+    const parsed = ChatRequestSchema.safeParse(raw);
+    if (!parsed.success) return errorResponse("CHAT_INVALID_MESSAGE", 400);
 
-    const validationResult = ChatRequestSchema.safeParse(rawBody);
-    if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: requestLocale === "en" ? "Message validation failed" : "Validasi pesan gagal",
-          details: validationResult.error.format(),
-        },
-        { status: 400, headers },
-      );
-    }
-
-    const { message, sessionId, sessionToken, history, context } = validationResult.data;
-    const locale = context?.locale || "id";
+    const { message, sessionId, sessionToken, history, context } = parsed.data;
     const supabase = createServerSupabase();
+    let sessionHistory: unknown;
 
-    let session = null;
     if (sessionId) {
-      if (!sessionToken) {
-        return NextResponse.json({ success: false, error: "Token sesi chat wajib diisi." }, { status: 403, headers });
-      }
-      const { data, error } = await supabase
-        .from("chat_sessions")
-        .select("id, messages, session_secret_hash, expires_at")
-        .eq("id", sessionId)
-        .gt("expires_at", new Date().toISOString())
-        .maybeSingle();
-
-      if (error || !data || !opaqueTokenMatches(sessionToken, data.session_secret_hash)) {
-        return NextResponse.json({ success: false, error: "Sesi chat tidak valid." }, { status: 403, headers });
-      }
-      session = data;
+      if (!sessionToken) return errorResponse("CHAT_SESSION_INVALID", 403);
+      const { data, error } = await supabase.from("chat_sessions")
+        .select("id, messages, session_secret_hash")
+        .eq("id", sessionId).gt("expires_at", new Date().toISOString()).maybeSingle();
+      if (error) return errorResponse("CHAT_SESSION_UNAVAILABLE", 503);
+      if (!data || !opaqueTokenMatches(sessionToken, data.session_secret_hash)) return errorResponse("CHAT_SESSION_INVALID", 403);
+      sessionHistory = data.messages;
     }
 
-    const chatHistory = session?.messages || history || [];
-    let aiResponseText = await chatWithAI(message, chatHistory, context);
+    const prior = (historySchema.safeParse(sessionId ? sessionHistory : history).data ?? []).slice(-10).map(turn => ({
+      role: turn.role, content: redactChatText(turn.content).slice(0, 1200),
+    }));
+    const question = redactChatText(message);
+    const answer = await answerBinaHubChat(question, prior, context?.locale);
+    const now = new Date().toISOString();
+    const messages = [...prior, { role: "user", content: question, timestamp: now },
+      { role: "assistant", content: answer.response, timestamp: now }];
 
-    if (aiResponseText.includes('{"tool":')) {
-      try {
-        const jsonMatch = aiResponseText.match(/\{"tool":[\s\S]*\}/);
-        if (jsonMatch) {
-          const toolCall = JSON.parse(jsonMatch[0]);
-
-          const parsedLead = toolCall.tool === "save_chat_lead"
-            ? chatLeadSchema.safeParse(toolCall.args)
-            : null;
-          if (parsedLead?.success) {
-            await supabase.from("leads").upsert(
-              {
-                name: parsedLead.data.name,
-                email: parsedLead.data.email,
-                source: "chat_nara",
-              },
-              { onConflict: "email" },
-            );
-
-            aiResponseText =
-              locale === "en"
-                ? `Thank you, ${parsedLead.data.name}. I have saved your email (${parsedLead.data.email}). Is there a specific business operations or people transformation topic you would like to discuss now?`
-                : `Terima kasih, ${parsedLead.data.name}. Data email Anda (${parsedLead.data.email}) sudah saya simpan. Ada hal spesifik tentang operasional bisnis atau SDM yang ingin kita diskusikan sekarang?`;
-          }
-        }
-      } catch (error) {
-        console.error("[Bina Agent] Tool parsing failed:", error);
-        aiResponseText =
-          locale === "en"
-            ? "Sorry, I am experiencing a small system issue. Could you repeat that?"
-            : "Mohon maaf, saya sedang mengalami sedikit gangguan sistem. Bisa diulangi?";
-      }
+    if (sessionId) {
+      const { error } = await supabase.from("chat_sessions").update({ messages, updated_at: now }).eq("id", sessionId);
+      if (error) console.warn("[Chat] Could not update session", error.code);
+      return NextResponse.json({ success: true, ...answer, sessionId }, { headers });
     }
 
-    const newMessages = [
-      ...chatHistory.slice(-28),
-      { role: "user", content: message, timestamp: new Date().toISOString() },
-      { role: "assistant", content: aiResponseText, timestamp: new Date().toISOString() },
-    ];
-
-    let finalSessionId = sessionId;
-    let finalSessionToken: string | undefined;
-
-    try {
-      if (session?.id) {
-        await supabase
-          .from("chat_sessions")
-          .update({ messages: newMessages, updated_at: new Date().toISOString() })
-          .eq("id", session.id);
-      } else {
-        finalSessionToken = createOpaqueToken();
-        const { data: newSession, error: insertError } = await supabase
-          .from("chat_sessions")
-          .insert({ messages: newMessages, session_secret_hash: hashOpaqueToken(finalSessionToken) })
-          .select()
-          .single();
-
-        if (insertError || !newSession?.id) throw insertError || new Error("Gagal membuat sesi chat.");
-        finalSessionId = newSession.id;
-      }
-    } catch (dbError) {
-      console.error("[Chat DB Error]", dbError);
+    const token = createOpaqueToken();
+    const { data, error } = await supabase.from("chat_sessions")
+      .insert({ messages, session_secret_hash: hashOpaqueToken(token) }).select("id").single();
+    if (error || !data?.id) {
+      console.warn("[Chat] Could not create session", error?.code);
+      return NextResponse.json({ success: true, ...answer }, { headers });
     }
-
-    return NextResponse.json(
-      {
-        success: true,
-        response: aiResponseText,
-        sessionId: finalSessionId,
-        ...(finalSessionToken ? { sessionToken: finalSessionToken } : {}),
-      },
-      { headers },
-    );
-  } catch (error: unknown) {
-    console.error("[Chat API Error]", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: requestLocale === "en" ? "An internal server error occurred." : "Terjadi kesalahan internal server.",
-      },
-      { status: 500, headers },
-    );
+    return NextResponse.json({ success: true, ...answer, sessionId: data.id, sessionToken: token }, { headers });
+  } catch {
+    console.error("[Chat] Request failed before a response could be saved");
+    return errorResponse("CHAT_UNAVAILABLE", 500);
   }
 }

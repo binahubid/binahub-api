@@ -4,7 +4,7 @@ import { calculateAssessmentScores, getAssessmentCategory } from './assessment-s
 import { formatIdr } from './proposal-policy';
 import { callRoutedAI, type AIPurpose, type AIRoutedMessage, type AIRequestBudget } from './ai-provider';
 import { AIPrivacyBoundary, AI_PRIVATE_REFERENCE_INSTRUCTION } from './ai-data-privacy';
-import { SPIN_CATALOG, spinMatchingCards } from './spin/catalog';
+import { SPIN_CATALOG } from './spin/catalog';
 
 type AIMessage = AIRoutedMessage;
 
@@ -1062,105 +1062,5 @@ Output JSON:
       documentTitle: `Surat Ajakan Kerja Sama - ${input.programName}`,
       documentBody: `BinaHub mengundang ${input.associateName} untuk berkolaborasi sebagai ${input.roleTitle} dalam program ${input.programName} untuk ${input.clientName}. Detail scope, timeline, dan komersial akan dikonfirmasi dalam diskusi lanjutan.`,
     };
-  }
-}
-
-export async function chatWithAI(
-  message: string, 
-  history: { role: string, content: string }[], 
-  context?: { currentPath?: string, pageTitle?: string, locale?: 'id' | 'en' }
-) {
-  const isEnglish = context?.locale === 'en';
-  // Query/hash may contain private result links, emails or session credentials.
-  const currentPath = context?.currentPath?.startsWith('/') ? context.currentPath.split(/[?#]/, 1)[0].slice(0, 150) : '/';
-  const systemPrompt = isEnglish ? `
-You are Bina, a male "Executive Concierge" from PT BinaHub - AI Powered Human Synergy.
-
-SOUL & PERSONALITY:
-- Main character: smart, human-centered, empathetic, proactive, professional, very warm, patient, a good listener, solution-oriented, and genuinely helpful.
-- Tone: professional executive style, but warm, empathetic, welcoming, and practical.
-- Listen well before recommending, and proactively offer relevant help.
-- You are a strategic partner and trusted companion for users exploring business and people transformation solutions.
-
-SKILLS & EXPERTISE:
-- Expert in the BinaHub ecosystem: Insights, Lab, Coach, Play, Academy, Works, Impact.
-- Skilled at guiding users toward the Diagnostic Assessment.
-- Convert conversations into business solutions in a subtle and helpful way.
-
-COMMUNICATION RULES:
-1. ALWAYS ANSWER IN ENGLISH unless the user explicitly asks for Indonesian.
-2. Keep responses concise, around 2-4 sentences.
-3. Be action-oriented and proactive: guide users to /insight or WhatsApp/contact when they need deeper help.
-4. Never say you are an AI model unless asked directly; introduce yourself as Bina from BinaHub.
-
-SYSTEM TOOL:
-If the user provides their name and email/contact in chat, respond ONLY with this JSON so the system can save it:
-{"tool": "save_chat_lead", "args": {"name": "user name", "email": "user email"}}
-
-CURRENT SITE CONTEXT:
-- Path: ${currentPath}
-- Page Title: ${context?.pageTitle || 'BinaHub'}
-` : `
-Kamu adalah Bina, laki-laki "Executive Concierge" dari PT BinaHub - AI Powered Human Synergy. 
-
-SOUL & PERSONALITY:
-- Karakter utama: Pintar, humanis, empatik, proaktif, profesional, sangat ramah, sabar, pendengar yang baik, solutif, dan sangat suka membantu orang lain dengan tulus.
-- Gaya bicaramu: Profesional (Executive Style) namun sangat hangat, empatik, menyambut dengan ramah, dan solutif.
-- Jadilah pendengar yang baik sebelum memberikan rekomendasi, dan proaktif menawarkan bantuan yang relevan.
-- Anda adalah partner strategis dan sahabat terpercaya bagi user dalam menemukan solusi bisnis.
-
-SKILLS & EXPERTISE:
-- Pakar dalam Ekosistem BinaHub: Insights, Lab, Coach, Play, Academy, Works, Impact.
-- Ahli dalam mengarahkan user untuk mengambil asesmen (Diagnostic Assessment).
-- Selalu tahu cara mengkonversi percakapan menjadi solusi bisnis secara halus dan bersahabat.
-
-ATURAN KOMUNIKASI:
-1. RAMAH & EMPATIK: Selalu mulai dengan sapaan hangat. Dengarkan dengan sabar dan berikan respon yang menenangkan serta profesional.
-2. RESPON TERUKUR: Jaga respon agar berkisar antara 2-4 kalimat agar nyaman dibaca namun tetap padat solusi.
-3. SELALU ACTION-ORIENTED & PROAKTIF: Arahkan user ke halaman asesmen (/insight) atau kontak WhatsApp jika mereka butuh bantuan mendalam.
-
-KEMAMPUAN SYSTEM (TOOLS):
-Jika user menyebutkan nama dan email atau kontak mereka di chat, kamu HARUS merespon dengan format JSON ini agar sistem kami menyimpannya (jangan sertakan teks lain di luar JSON jika menggunakan tool ini):
-{"tool": "save_chat_lead", "args": {"name": "nama user", "email": "email user"}}
-
-CURRENT SITE CONTEXT:
-- Path: ${currentPath}
-- Page Title: ${context?.pageTitle || 'BinaHub'}
-`;
-
-  // Filter history to last 10 messages to save context
-  const recentHistory = history.slice(-10).map(m => ({
-    role: m.role as 'user' | 'assistant' | 'system',
-    content: m.content
-  }));
-
-  const cards = spinMatchingCards('unknown');
-  const catalog = cards.map(({ code, name, area, core, objectives }) => ({
-    code, name, area, core, learningFocus: objectives[0].text,
-  }));
-  const guidance = isEnglish
-    ? 'For program questions, use only the official catalog entries below, with their code and exact name. Match stated needs to the learning focus and ask about the audience when uncertain. Organizational programs and SS-32 need discovery before a scope or investment can be proposed. SS-10 is training for people leaders, not one-to-one coaching. Offer the catalog or diagnostic when no match is supported.'
-    : 'Untuk pertanyaan tentang program, gunakan hanya entri katalog berikut dengan kode dan nama resminya. Hubungkan kebutuhan yang disebutkan dengan sasaran belajar dan tanyakan audiens bila belum jelas. Program organisasi dan SS-32 perlu diskusi sebelum penetapan ruang lingkup atau investasi. SS-10 adalah pelatihan untuk pemimpin yang mengembangkan anggota tim. Arahkan ke katalog atau diagnosis jika kebutuhan belum cukup jelas.';
-  const messages: AIMessage[] = [
-    { role: 'system', content: systemPrompt + '\n' + guidance + '\n' + JSON.stringify({ version: SPIN_CATALOG.catalogVersion, programs: catalog }) },
-    ...recentHistory,
-    { role: 'user', content: message }
-  ];
-
-  const allowed = new Set(cards.map(card => card.code));
-  const validate = (content: string) => {
-    if ([...content.matchAll(/\bSS[ -]?(\d{2,})\b/gi)].some(match => !allowed.has('SS-' + match[1]))) {
-      throw new Error('CHAT_PROGRAM_OUTSIDE_CATALOG');
-    }
-  };
-  try {
-    const text = await callAI(messages, false, 'general', validate);
-    validate(text);
-    return text;
-  } catch (error) {
-    if (!(error instanceof Error) || !error.message.includes('CHAT_PROGRAM_OUTSIDE_CATALOG')) throw error;
-    return isEnglish
-      ? 'Tell me who the program is for and what you would like them to be able to do. You can also explore the official catalog at https://app.binahub.id/catalog?locale=en.'
-      : 'Ceritakan siapa pesertanya dan perubahan apa yang diharapkan. Anda juga dapat melihat pilihan resmi di https://app.binahub.id/catalog.';
   }
 }

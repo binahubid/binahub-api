@@ -14,7 +14,6 @@ import {
   matchAssociatesForProject,
   generateAssociateInvitation,
   extractLinkedInProfileFields,
-  chatWithAI,
 } from "./ai-service";
 import { AssessmentSchema } from "./validations";
 
@@ -329,45 +328,5 @@ describe("AI purpose-specific data projections (no provider calls)", () => {
     });
     expect(prompt()).not.toMatch(/private-identity|ayu\.sentinel@|812-3456/);
     expect(prompt()).toContain("Trainer berpengalaman");
-  });
-  it("keeps chat lead collection working locally without sending the actual email or private URL query", async () => {
-    routed.mockImplementation(async (input) => {
-      const last = input.messages.at(-1).content;
-      const ref = last.match(/__BH_PRIVATE_[a-f0-9]+_\d+__/)[0];
-      return {
-        content: JSON.stringify({
-          tool: "save_chat_lead",
-          args: { name: "Nama dari percakapan", email: ref },
-        }),
-      };
-    });
-    const result = await chatWithAI("Email saya " + email, [], {
-      currentPath: "/discovery?token=URL_QUERY_SENTINEL#invite=private",
-      locale: "id",
-    });
-    expect(JSON.stringify(routed.mock.calls[0][0])).not.toMatch(
-      /ayu\.sentinel@|URL_QUERY_SENTINEL/,
-    );
-    expect(JSON.parse(result).args.email).toBe(email);
-  });
-  it("rejects foreign or corrupted private references during provider validation, not after delivery", async () => {
-    routed.mockImplementation(async (input) => {
-      expect(() =>
-        input.validateContent('{"reply":"__BH_PRIVATE_corrupted__"}'),
-      ).toThrow("AI_PRIVATE_REFERENCE_INVALID");
-      const ref = input.messages
-        .at(-1)
-        .content.match(/__BH_PRIVATE_[a-f0-9]+_\d+__/)[0];
-      const content = JSON.stringify({
-        tool: "save_chat_lead",
-        args: { email: ref },
-      });
-      expect(() => input.validateContent(content)).not.toThrow();
-      return { content };
-    });
-    expect(
-      JSON.parse(await chatWithAI("Email saya " + email, [])).args.email,
-    ).toBe(email);
-    expectPrivate();
   });
 });

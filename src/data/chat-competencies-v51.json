@@ -1,0 +1,176 @@
+{
+  "version": "5.1-pilot",
+  "sourceSha256": "e62ce889dc05f453b9c3f21a20760b4af1016b439072c667e9b69e4d53e8ecc7",
+  "competencies": [
+    {
+      "name": "Integrity",
+      "cluster": "Personal Effectiveness",
+      "definition": "Kemampuan bertindak jujur, adil, dan bertanggung jawab secara konsisten sehingga perkataan, komitmen, dan tindakan selaras, termasuk saat tidak diawasi atau ketika bersikap benar tidak populer."
+    },
+    {
+      "name": "Self-Development",
+      "cluster": "Personal Effectiveness",
+      "definition": "Kemampuan mengenali kekuatan dan kesenjangan diri, mencari peluang belajar secara aktif, dan menerapkan pembelajaran untuk meningkatkan efektivitas kerja."
+    },
+    {
+      "name": "Initiative",
+      "cluster": "Personal Effectiveness",
+      "definition": "Kemampuan bertindak lebih dulu untuk menangani masalah, kebutuhan, atau peluang tanpa menunggu diminta, dalam batas tanggung jawab dan kewenangannya."
+    },
+    {
+      "name": "Adaptability",
+      "cluster": "Personal Effectiveness",
+      "definition": "Kemampuan menyesuaikan cara berpikir, perilaku, dan cara kerja secara efektif terhadap perubahan situasi, tuntutan, atau lingkungan baru."
+    },
+    {
+      "name": "Resilience & Perseverance",
+      "cluster": "Personal Effectiveness",
+      "definition": "Kemampuan bertahan mengejar tujuan di tengah hambatan atau kegagalan serta pulih dan kembali efektif setelah kemunduran."
+    },
+    {
+      "name": "Pressure Management",
+      "cluster": "Personal Effectiveness",
+      "definition": "Kemampuan menjaga fokus, pengendalian diri, dan kualitas kinerja tetap efektif ketika menghadapi tekanan, tenggat ketat, atau situasi yang menegangkan."
+    },
+    {
+      "name": "Communication",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan menyampaikan dan menerima pesan, lisan maupun tulisan, secara jelas dan sesuai konteks sehingga tercapai pemahaman bersama."
+    },
+    {
+      "name": "Presentation & Public Speaking",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan menyampaikan ide atau informasi kepada audiens secara terstruktur, menarik, dan meyakinkan dalam situasi formal maupun semiformal."
+    },
+    {
+      "name": "Professional Presence",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan membawa diri secara profesional, percaya diri, dan menghargai orang lain sehingga menumbuhkan kredibilitas yang positif dalam pekerjaan."
+    },
+    {
+      "name": "Relationship Building",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan membangun dan memelihara hubungan kerja serta jejaring yang positif dan saling menguntungkan dengan berbagai pihak, di dalam maupun di luar organisasi."
+    },
+    {
+      "name": "Trust Building",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan menumbuhkan kepercayaan orang lain melalui keterbukaan, keandalan, dan kepedulian yang ditunjukkan secara konsisten dalam interaksi."
+    },
+    {
+      "name": "Collaboration",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan bekerja sama dengan rekan atau pihak lain, termasuk lintas fungsi, untuk mencapai tujuan bersama dengan saling mendukung."
+    },
+    {
+      "name": "Influencing",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan memengaruhi pandangan, keputusan, atau tindakan pihak lain tanpa bergantung pada otoritas formal, melalui argumen yang kuat, pemahaman atas kepentingan mereka, dan dukungan pihak berpengaruh."
+    },
+    {
+      "name": "Conflict Management",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan mengenali dan menangani perbedaan kepentingan atau pendapat secara konstruktif untuk mencapai solusi yang dapat diterima sekaligus menjaga hubungan kerja."
+    },
+    {
+      "name": "Customer Orientation",
+      "cluster": "Relationship Management",
+      "definition": "Kemampuan memahami kebutuhan pelanggan internal maupun eksternal, merespons secara relevan, dan bertanggung jawab atas pengalaman serta kepuasan mereka."
+    },
+    {
+      "name": "Delegation",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan membagi tugas dan kewenangan kepada orang yang tepat dengan ekspektasi, batasan, dan dukungan yang jelas, sambil tetap memegang akuntabilitas atas hasil."
+    },
+    {
+      "name": "Developing Others",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan meningkatkan kapabilitas dan kesiapan orang lain secara terencana untuk peran saat ini maupun masa depan."
+    },
+    {
+      "name": "Team Leadership",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan membentuk dan memimpin tim agar memiliki arah yang jelas, peran yang tepat, keterlibatan anggota, dan kerja sama yang produktif."
+    },
+    {
+      "name": "Meeting Leadership",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan memimpin rapat agar tujuan jelas, diskusi produktif, partisipasi seimbang, serta keputusan dan tindak lanjut tercatat dan dijalankan."
+    },
+    {
+      "name": "Vision & Values Leadership",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan merumuskan dan mengomunikasikan arah serta nilai bersama, lalu menjadikannya pedoman keputusan dan perilaku untuk menyelaraskan orang lain menuju tujuan bersama."
+    },
+    {
+      "name": "Inspiring Others",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan membangkitkan antusiasme, keyakinan diri, dan kemauan bertindak pada orang lain melalui komunikasi yang bermakna dan keteladanan."
+    },
+    {
+      "name": "Change Leadership",
+      "cluster": "Leadership Effectiveness",
+      "definition": "Kemampuan memimpin orang lain melalui perubahan dengan menjelaskan alasan dan arah perubahan, melibatkan pihak terdampak, mengelola resistensi, dan memastikan perubahan melekat."
+    },
+    {
+      "name": "Achievement Orientation",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan menetapkan target yang menantang namun realistis dan terus mengupayakan hasil yang melampaui standar, dengan mengukur keberhasilan dan memperbaiki kinerja secara berkelanjutan."
+    },
+    {
+      "name": "Quality Orientation",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan menjaga ketelitian dan kesesuaian proses serta hasil kerja dengan standar yang berlaku, serta menangani masalah kualitas hingga tuntas."
+    },
+    {
+      "name": "Planning & Organizing",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan menetapkan prioritas, menyusun rencana dan jadwal yang realistis, serta mengatur waktu dan sumber daya agar pekerjaan terlaksana secara efisien."
+    },
+    {
+      "name": "Follow-Through",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan memastikan komitmen dan tugas diselesaikan tuntas melalui pemantauan, tindak lanjut, dan penutupan pekerjaan yang konsisten."
+    },
+    {
+      "name": "Business Acumen",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan memahami model bisnis, dinamika pasar, kebutuhan pelanggan, serta faktor finansial dan operasional yang memengaruhi kinerja organisasi, dan menggunakan pemahaman tersebut untuk membuat keputusan yang tepat, mengenali peluang, serta berkontribusi terhadap penciptaan nilai bisnis yang berkelanjutan."
+    },
+    {
+      "name": "Problem Solving & Decision Making",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan merumuskan masalah, menganalisis informasi secara objektif, dan memilih serta menetapkan tindakan terbaik dari beberapa alternatif secara tepat waktu dengan mempertimbangkan manfaat, risiko, dan konsekuensinya."
+    },
+    {
+      "name": "Strategic Thinking",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan memahami lingkungan dan keterkaitan dalam sistem, membaca sinyal perubahan jangka panjang, mengembangkan skenario masa depan, serta merumuskan pilihan strategis dan prioritas tindakan yang tangguh."
+    },
+    {
+      "name": "Risk Taking",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan mengambil tindakan atau keputusan dalam kondisi tidak pasti setelah menimbang peluang dan risiko, serta menyiapkan langkah pengamanan."
+    },
+    {
+      "name": "Risk Management",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan mengidentifikasi, menganalisis, memprioritaskan, dan menangani risiko yang dapat memengaruhi tujuan, serta memantau perubahan risiko dan efektivitas mitigasi."
+    },
+    {
+      "name": "Innovation & Creativity",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan menghasilkan, mengembangkan, dan menguji gagasan yang orisinal serta relevan untuk menciptakan nilai atau memperbaiki produk, layanan, proses, dan cara kerja."
+    },
+    {
+      "name": "Digital & AI Fluency",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan memilih dan menggunakan teknologi digital serta kecerdasan buatan secara efektif, kritis, aman, dan bertanggung jawab untuk menyelesaikan pekerjaan, berkolaborasi, dan meningkatkan produktivitas."
+    },
+    {
+      "name": "Information Literacy & Critical Evaluation",
+      "cluster": "Work & Business Results",
+      "definition": "Kemampuan menentukan kebutuhan informasi, menilai kredibilitas sumber, membandingkan klaim dengan bukti independen, serta memverifikasi informasi sebelum digunakan atau dibagikan."
+    }
+  ]
+}
