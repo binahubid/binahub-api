@@ -55,6 +55,10 @@ it("continues a verified session across two turns and redacts contact details be
     history: [{ role: "assistant", content: "HISTORY_SENTINEL" }] });
   expect(second.status).toBe(200);
   expect(fixtures.answer.mock.calls[1][1][0]).toMatchObject({ role: "user", content: expect.stringContaining("diagnosis tim") });
+  expect(update.mock.calls[0][0].messages).toMatchObject([
+    { timestamp: expect.any(String) }, { timestamp: expect.any(String) },
+    { timestamp: expect.any(String) }, { timestamp: expect.any(String) },
+  ]);
   expect(JSON.stringify(update.mock.calls)).not.toContain("HISTORY_SENTINEL");
   expect(fixtures.from.mock.calls.every(([table]) => table === "chat_sessions")).toBe(true);
 });

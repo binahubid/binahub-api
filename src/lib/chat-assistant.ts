@@ -145,7 +145,7 @@ export async function answerBinaHubChat(message: string, history: ChatMessage[] 
 
   if (unrelatedIntent.test(query) && !flows.length && !exactPrograms.length) return reply(responseCopy.outside, "services", "catalog");
   const resultFollowUp = /(?:buka|lihat|akses|unduh|cek|baca|get|access|open|read) (?:the )?(?:hasilnya|laporannya|hasil|results|report)/.test(query)
-    && Boolean(previous && matches(previous, chatKnowledge.diagnosis.terms));
+    && Boolean(previous && matches(previous, [...chatKnowledge.diagnosis.terms, ...chatKnowledge.recommendation.terms]));
   if (resultIntent.test(query) || resultFollowUp) {
     return flows.includes("individual") || matches(previous, chatKnowledge.individual.terms)
       ? reply(responseCopy.private, "results", "contact") : reply(responseCopy.private, "contact");
@@ -190,13 +190,16 @@ export async function answerBinaHubChat(message: string, history: ChatMessage[] 
         (language === "id" ? "Kompetensi pendukung" : "Supporting competencies") + " · " + program.supporting.join(", "));
     } else if (matches(query, ["hasil", "output", "deliverable"])) {
       lines.push("Hasil yang dilatih\n• " + program.outputs.slice(0, 3).join("\n• "));
+    } else if (matches(query, ["peserta", "kapasitas"])) {
+      lines.push("Kapasitas katalog · " + program.capacity);
     } else if (matches(query, ["durasi", "hari", "lama", "jadwal", "format"])) {
       lines.push("Durasi katalog · " + program.duration);
       if (program.format) lines.push(program.format);
     } else {
       lines.push("Sasaran belajar\n• " + program.objectives.slice(0, 2).join("\n• "));
     }
-    if (program.requiresDiscussion) lines.push(language === "id" ? "Ruang lingkup dan pelaksanaan perlu dibahas bersama tim BinaHub."
+    if (program.clarification) lines.push(program.clarification[language]);
+    else if (program.requiresDiscussion) lines.push(language === "id" ? "Ruang lingkup dan pelaksanaan perlu dibahas bersama tim BinaHub."
       : "Discuss scope and delivery with BinaHub.");
     return reply(lines.join("\n\n"), "catalog", program.specialProgram ? "slj" : "recommendation");
   }

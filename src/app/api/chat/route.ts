@@ -12,6 +12,7 @@ export const maxDuration = 30;
 const historySchema = z.array(z.object({
   role: z.enum(["user", "assistant"]),
   content: z.string(),
+  timestamp: z.string().max(64).optional(),
 }));
 
 export function OPTIONS(req: NextRequest) {
@@ -46,8 +47,8 @@ export async function POST(req: NextRequest) {
       sessionHistory = data.messages;
     }
 
-    const prior = (historySchema.safeParse(sessionId ? sessionHistory : history).data ?? []).slice(-10).map(turn => ({
-      role: turn.role, content: redactChatText(turn.content).slice(0, 1200),
+    const prior = (historySchema.safeParse(sessionId ? sessionHistory : history).data ?? []).slice(-28).map(turn => ({
+      ...turn, content: redactChatText(turn.content).slice(0, 8000),
     }));
     const question = redactChatText(message);
     const answer = await answerBinaHubChat(question, prior, context?.locale);

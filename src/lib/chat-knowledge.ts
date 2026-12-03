@@ -97,8 +97,8 @@ const knowledge: Knowledge[] = [
     id: "individual", terms: ["diagnosis individu", "diagnosa individu", "diagnosis diri", "self diagnostic individu", "self diagnostic gratis", "individual diagnosis", "individual diagnostic", "individual self diagnostic", "pengembangan diri", "paket individu", "hasil individu", "personal effectiveness", "untuk diri sendiri"],
     links: ["individual"],
     body: {
-      id: "Self Diagnostic Individu membantu mengenali kekuatan dan prioritas pengembangan diri. Jalur gratis dapat dimulai tanpa akun dan mencakup Self-Development, Adaptability, dan Pressure Management. Hasil pribadi dapat dibuka kembali melalui jalur verifikasi yang tersedia. Gunakan sebagai bahan refleksi pengembangan, bukan diagnosis kesehatan atau dasar tunggal keputusan kepegawaian. Untuk pilihan paket lainnya, cek halaman resmi.",
-      en: "Individual Self Diagnostic helps identify personal strengths and development priorities. The free path needs no account and covers Self-Development, Adaptability and Pressure Management. Previous results are available through the verification flow. Use the result for development reflection, rather than clinical diagnosis or standalone employment decisions. Check the official page for other packages.",
+      id: "Self Diagnostic Individu membantu mengenali kekuatan dan prioritas pengembangan diri. Jalur gratis dapat dimulai tanpa akun dan mencakup Self-Development, Adaptability, dan Pressure Management. Halaman paket menampilkan Personal Effectiveness, Relationship Management, Leadership Effectiveness, Work & Business Results, serta paket lengkap sebagai segera hadir. Hasil pribadi dapat dibuka kembali melalui verifikasi. Gunakan hasil sebagai bahan refleksi pengembangan.",
+      en: "Individual Self Diagnostic helps identify personal strengths and development priorities. The free path needs no account and covers Self-Development, Adaptability and Pressure Management. The package page lists Personal Effectiveness, Relationship Management, Leadership Effectiveness, Work & Business Results and the full package as coming soon. Reopen past results through the verification flow. Use the result for development reflection.",
     },
   },
   {
@@ -137,8 +137,8 @@ const knowledge: Knowledge[] = [
     id: "peta", terms: ["peta", "pemetaan tabiat", "tabiat", "peta tabiat", "behavior mapping", "behaviour mapping"],
     links: ["services", "contact"],
     body: {
-      id: "PETA adalah Pemetaan Tabiat di BinaInsights. PETA membantu membaca kecenderungan perilaku sebagai bahan refleksi dan pengembangan. Fungsinya berbeda dari Self Diagnostic Individu dan Diagnosis Tim/Organisasi.",
-      en: "PETA is BinaInsights' behavior-mapping experience, used to reflect on behavioral tendencies and development. It differs from Individual Self Diagnostic and Team/Organization Diagnosis.",
+      id: "PETA adalah Pemetaan Tabiat di BinaInsights. PETA menggunakan 24 situasi untuk mengenali preferensi perilaku kerja, terpisah dari paket kompetensi Self Diagnostic. Pengisian PETA tersedia melalui undangan.",
+      en: "PETA is BinaInsights' behavior-mapping experience. It uses 24 situations to reflect on workplace behavior preferences, separately from the Self Diagnostic competency package. PETA is available by invitation.",
     },
   },
   {
@@ -153,9 +153,24 @@ const knowledge: Knowledge[] = [
 
 export const chatKnowledge = Object.fromEntries(knowledge.map(doc => [doc.id, doc])) as Record<string, Knowledge>;
 export const chatDictionary = dictionary;
+const programClarifications: Record<string, Bilingual> = {
+  "SS-10": {
+    id: "Lokakarya keterampilan coaching untuk pemimpin. Pendampingan coaching satu lawan satu tersedia melalui BinaCoach.",
+    en: "A coaching-skills workshop for leaders. For one-to-one coaching, explore BinaCoach.",
+  },
+  "SS-27": {
+    id: "Program spiritual khusus dengan pilihan pendampingan 30/60/90 hari. Bahas konteks spiritual dengan peserta sebelum memilihnya.",
+    en: "A specialized spiritual program with 30/60/90-day guidance paths. Discuss the spiritual context with participants before choosing it.",
+  },
+  "SS-32": {
+    id: "Lokakarya dan klinik penyusunan IDP. Lingkup pendampingan lanjutan dibahas bersama BinaHub.",
+    en: "A workshop and IDP clinic. Discuss any follow-on support with BinaHub.",
+  },
+};
 export const chatPrograms = SPIN_CATALOG.modules.map(module => ({
   id: module.code, name: module.name, area: module.area, specialProgram: module.specialProgram,
   summary: module.descriptor, service: module.serviceBrand, for: module.audience, format: module.format, duration: module.duration,
   core: module.core, supporting: module.secondary, objectives: module.objectives.map(item => item.text),
-  topics: module.content, outputs: module.outputs, requiresDiscussion: requiresProgramDiscovery(module),
+  topics: module.content, outputs: module.outputs, capacity: module.capacity, clarification: programClarifications[module.code],
+  requiresDiscussion: requiresProgramDiscovery(module),
 }));
