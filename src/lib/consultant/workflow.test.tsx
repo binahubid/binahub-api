@@ -40,7 +40,9 @@ vi.mock("@/lib/email-service", () => ({
 import { buildConsultantProposal } from "./proposal";
 import { consultantProposalCode, consultantProposalFilename, consultantProposalPDF } from "./pdf";
 import { readConsultantRecommendation, recommendationCard, suggestConsultantPrograms } from "./recommendation";
-import { requiresProposalPriceRefresh } from "./pricing";
+import { requiresDiscountApproval, requiresProposalPriceRefresh } from "./pricing";
+import { defaultDocumentWording, documentDraftInput, documentWording } from "./document-template";
+import { renderConsultantDocument } from "./document-pdf";
 import { getConsultantEmailIdentity, processConsultantMessage, queueConsultantMessage } from "./messages";
 import { OutreachSuppressedError } from "@/lib/email-service";
 import { readConsultation } from "./service";
@@ -245,6 +247,20 @@ describe("Consultant proposal and email workflow", () => {
     })).toBe(true);
   });
 
+  it("keeps the catalog as the discount base and tests the exact 20% boundary", () => {
+    const { detail, input } = sample();
+    const draft = (amountIdr: number) => buildConsultantProposal(detail, {
+      ...input, participants: 30, days: 1, programCodes: ["SS-11"],
+      offerPrices: [{ code: "SS-11", amountIdr }],
+      additionalComponents: [{ name: "Ruang", amountIdr: 1_000_000 }],
+    }, member.display_name).snapshot;
+    expect(draft(20_000_000)).toMatchObject({ total: 21_000_000, programs: [{ baseTotalIdr: 25_000_000, total: 20_000_000 }] });
+    expect(requiresDiscountApproval(draft(20_000_000))).toBe(false);
+    expect(requiresDiscountApproval(draft(19_999_999))).toBe(true);
+    expect(requiresProposalPriceRefresh(draft(19_999_999))).toBe(false);
+    expect(() => draft(25_000_001)).toThrow("CONSULTANT_OFFER_PRICE_INVALID");
+  });
+
   it("reuses a sent recommendation from the same lead without redelivering it", async () => {
     const { detail } = sample();
     const id = "00000000-0000-4000-8000-000000000009";
@@ -372,6 +388,50 @@ describe("Consultant proposal and email workflow", () => {
     if (process.env.CONSULTANT_PDF_FIXTURE === "true") {
       mkdirSync("tmp/pdfs", { recursive: true });
       writeFileSync("tmp/pdfs/consultant-proposal-synthetic.pdf", bytes);
+    }
+  });
+
+  it.each(["skp", "bap", "invoice"] as const)("renders an A4 %s draft with the edited wording and correct amount", async kind => {
+    const finalTerm = { name: "Pelunasan", amountIdr: 12_500_000, dueOn: "2027-01-15", basis: "after_delivery" as const };
+    const total = 25_000_000;
+    const draft = documentDraftInput.parse({
+      kind, proposalId: "c2a49fb8-5f55-45a8-b8c7-826f99f9aed2", workspaceVersion: 3,
+      revision: 0, termIndex: kind === "skp" ? 0 : 2, skpRevision: kind === "skp" ? null : 1,
+      fields: {
+        title: { skp: "Surat Konfirmasi Pekerjaan – Team Building", bap: "Berita Acara Serah Terima Pekerjaan", invoice: "Invoice" }[kind],
+        number: `BH/${kind.toUpperCase()}/CONTOH`, issuedPlace: "Jakarta", issuedOn: "2027-01-12",
+        clientName: "Nadia Putri", clientCompany: "PT Contoh Karya", clientRole: "Manajer SDM", clientAddress: "Jakarta Selatan",
+        senderName: "Raka Pratama", senderRole: "Konsultan BinaHub", senderCaption: kind === "bap" ? "PIHAK PERTAMA" : "Hormat kami",
+        clientCaption: kind === "bap" ? "PIHAK KEDUA" : "Disetujui oleh", purchaseOrder: "PO-CONTOH-007", paymentInstructions: "",
+        wording: defaultDocumentWording(kind, {
+          client: "Nadia Putri", programs: "Team Building", schedule: "11 Januari 2027", location: "Jakarta",
+          scope: "- Perencanaan kegiatan team building\n- Penyediaan fasilitator dan alat\n- Pelaksanaan dan refleksi", participants: 30,
+        }) + "\n\nCatatan tambahan yang disesuaikan oleh konsultan.",
+        terms: kind === "skp" ? [
+          { name: "DP", amountIdr: 12_500_000, dueOn: "2027-01-06", basis: "advance" }, finalTerm,
+        ] : [],
+        items: kind === "invoice" ? [
+          { description: "Pelunasan kegiatan Team Building", quantity: 1, unitPriceIdr: 11_000_000 },
+          { description: "Materi peserta dan ringkasan kegiatan", quantity: 30, unitPriceIdr: 50_000 },
+        ] : [],
+      },
+    });
+    const term = kind === "skp" ? undefined : finalTerm;
+    const content = documentWording(draft.fields, total, term);
+    expect(content).toContain("Catatan tambahan yang disesuaikan oleh konsultan.");
+    expect(content).not.toMatch(/\[\[(NILAI|TERMIN)\]\]/);
+    if (kind === "skp") expect(content).toContain("Rp25.000.000 (dua puluh lima juta rupiah)");
+    if (kind === "bap") expect(content).toContain("Rp12.500.000 (dua belas juta lima ratus ribu rupiah)");
+    const bytes = await renderConsultantDocument({
+      id: "c2a49fb8-5f55-45a8-b8c7-826f99f9aed2", kind, term_index: draft.termIndex,
+      number: draft.fields.number, revision: 1, skp_revision: draft.skpRevision, updated_at: "2027-01-12T00:00:00Z",
+      payload: { fields: draft.fields, content, amountIdr: term?.amountIdr ?? total, term, skpNumber: term ? "BH/SKP/CONTOH" : undefined },
+    });
+    expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(bytes.toString("latin1")).toContain("/MediaBox [0 0 595.280029 841.890015]");
+    if (process.env.CONSULTANT_PDF_FIXTURE === "true") {
+      mkdirSync("tmp/pdfs", { recursive: true });
+      writeFileSync(`tmp/pdfs/consultant-${kind}-synthetic.pdf`, bytes);
     }
   });
 

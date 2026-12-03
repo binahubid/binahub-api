@@ -72,6 +72,8 @@ beforeAll(async () => {
     create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz default now());
     create table ams_identity_links(ams_associate_id uuid primary key,profile_id uuid unique,email text);
     create table profiles(id uuid primary key,role text,full_name text);
+    create table approval_delegations(approval_key text primary key,primary_approver_user_id uuid,
+      active boolean,valid_from timestamptz,valid_until timestamptz);
     create table projects(id uuid primary key);
     create table leads(id uuid primary key,name text,email text,company text,phone text,opportunity_stage text,
       opportunity_owner text,next_action text,next_action_due_at timestamptz,created_at timestamptz default now(),
@@ -97,10 +99,12 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/migrations/0094_consultant_notification_outbox.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0095_consultant_notification_immediate.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0109_consultant_delivery_agreement.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0111_consultant_discount_approval.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0112_consultant_document_drafts.sql", "utf8"));
 }, 30000);
 beforeEach(async () => {
   await db.exec(
-    "truncate net.requests,consultant_notification_outbox,consultant_messages,consultant_proposals,consultant_tasks,consultant_workspaces,consultant_members,opportunity_activities,calendar_bookings,spin_submissions,leads,profiles,auth.users,ams_identity_links cascade",
+    "truncate net.requests,consultant_notification_outbox,consultant_messages,consultant_proposals,consultant_tasks,consultant_workspaces,consultant_members,opportunity_activities,calendar_bookings,spin_submissions,leads,profiles,auth.users,ams_identity_links,approval_delegations cascade",
   );
   for (const [id, role, name] of [
     [admin, "admin", "Admin"],
@@ -129,6 +133,83 @@ beforeEach(async () => {
 afterAll(() => db.close());
 
 describe("SQL90/92–95 consultant portal authorization and workflow", () => {
+  it("only releases each exceptional discount after approval by the named CEO", async () => {
+    await save(alice, 1, "meeting", { answers: {}, notes: "", status: "completed" });
+    const quote = (base: number, total: number, hash: string, source = "catalog") =>
+      rpc<{ id: string }>("consultant_store_proposal", [alice, lead, 2, hash.repeat(64), {
+        days: 1, participants: 30, total,
+        programs: [{ code: "SS-11", baseTotalIdr: base, total, pricingSource: source }],
+      }]);
+    const standard = await quote(25_000_000, 20_000_000, "a");
+    const exception = await quote(25_000_000, 19_999_999, "b");
+    const revision = await quote(25_000_000, 18_000_000, "c");
+    const request = (actor: string, id: string) =>
+      rpc("consultant_request_discount", [actor, lead, id, 2, "Ada batas anggaran klien"]);
+    const decide = (actor: string, id: string, status: string, note = "") =>
+      rpc("consultant_decide_discount", [actor, id, status, note]);
+    await expect(queue(randomUUID(), standard.id)).resolves.toMatchObject({ status: "queued" });
+    await expect(request(alice, standard.id)).rejects.toThrow("CONSULTANT_DISCOUNT_REVIEW_UNNECESSARY");
+    await expect(queue(randomUUID(), exception.id)).rejects.toThrow("CONSULTANT_DISCOUNT_APPROVAL_REQUIRED");
+    await expect(request(bob, exception.id)).rejects.toThrow("CONSULTANT_NOT_ASSIGNED");
+    const pending = await request(alice, exception.id);
+    expect(pending).toMatchObject({ status: "pending" });
+    expect(await request(alice, exception.id)).toEqual(pending);
+    await expect(decide(admin, exception.id, "approved")).rejects.toThrow("CONSULTANT_DISCOUNT_APPROVER_FORBIDDEN");
+    const ceo = randomUUID();
+    await db.query("insert into profiles values($1,'admin','CEO')", [ceo]);
+    await db.query("insert into approval_delegations values('discount_exception',$1,true,null,null)", [ceo]);
+    await expect(decide(admin, exception.id, "approved")).rejects.toThrow("CONSULTANT_DISCOUNT_APPROVER_FORBIDDEN");
+    await expect(decide(ceo, exception.id, "approved")).resolves.toMatchObject({ status: "approved", decided_by: ceo });
+    await expect(queue(randomUUID(), exception.id)).resolves.toMatchObject({ status: "queued" });
+    await expect(queue(randomUUID(), revision.id)).rejects.toThrow("CONSULTANT_DISCOUNT_APPROVAL_REQUIRED");
+    await request(alice, revision.id);
+    await expect(decide(ceo, revision.id, "rejected")).rejects.toThrow("CONSULTANT_INVALID");
+    await decide(ceo, revision.id, "rejected", "Pertahankan harga acuan.");
+    await expect(queue(randomUUID(), revision.id)).rejects.toThrow("CONSULTANT_DISCOUNT_APPROVAL_REQUIRED");
+
+    await quote(30_000_000, 25_000_000, "e", "manual");
+    await expect(quote(25_000_000, 20_000_000, "f", "manual")).rejects.toThrow("CONSULTANT_MANUAL_BASE_CHANGED");
+    await db.exec(readFileSync("supabase/migrations/0111_consultant_discount_approval.sql", "utf8"));
+    await expect(queue(randomUUID(), exception.id)).resolves.toMatchObject({ status: "queued" });
+  });
+
+  it("keeps one editable draft per confirmed proposal and protects totals and term revisions", async () => {
+    await save(alice, 1, "meeting", { answers: {}, notes: "", status: "completed" });
+    const quote = await rpc<{ id: string }>("consultant_store_proposal", [alice, lead, 2, "f".repeat(64), {
+      total: 25_000_000, programs: [{ code: "SS-11", total: 25_000_000 }],
+    }]);
+    const write = (kind: string, term: number, rev: number, parent: number | null, payload: unknown, actor = alice) =>
+      rpc("consultant_save_document_draft", [actor, lead, 3, quote.id, kind, term, `BH/${kind}/${term}`, rev, parent, payload]);
+    const terms = [
+      { name: "DP", amountIdr: 12_500_000, basis: "advance", dueOn: "2026-12-04" },
+      { name: "Pelunasan", amountIdr: 12_500_000, basis: "after_delivery", dueOn: "2027-01-12" },
+    ];
+    const first = { fields: { terms }, content: "Draf 1" };
+    await db.query("update consultant_proposals set status='sent' where id=$1", [quote.id]);
+    await rpc("consultant_prepare_delivery", [alice, lead, 2, {
+      confirmed: true, proposalId: quote.id, startDate: "2027-01-10", endDate: "2027-01-11",
+      format: "offline", location: "Jakarta", pic: "Client", scope: "Program",
+    }]);
+    await expect(write("skp", 0, 0, null, first, bob)).rejects.toThrow("CONSULTANT_NOT_ASSIGNED");
+    await expect(write("skp", 0, 0, null, { fields: { terms: terms.slice(1) } })).rejects.toThrow("CONSULTANT_DOCUMENT_TERM_TOTAL");
+    await expect(write("invoice", 1, 0, 1, { content: "Tagihan DP" })).rejects.toThrow("CONSULTANT_DOCUMENT_SKP_REQUIRED");
+    const created = await write("skp", 0, 0, null, first);
+    expect(created).toMatchObject({ revision: 1 });
+    expect(await write("skp", 0, 0, null, first)).toEqual(created);
+    await expect(write("bap", 1, 0, 1, { content: "BAP DP" })).rejects.toThrow("CONSULTANT_DOCUMENT_TERM_UNAVAILABLE");
+    expect(await write("invoice", 1, 0, 1, { content: "Tagihan DP" })).toMatchObject({ revision: 1 });
+    expect(await write("bap", 2, 0, 1, { content: "Pekerjaan selesai" })).toMatchObject({ revision: 1 });
+    expect(await write("invoice", 2, 0, 1, { content: "Pelunasan" })).toMatchObject({ revision: 1 });
+    const edited = await write("skp", 0, 1, null, { ...first, content: "Klausa tambahan" });
+    expect(edited).toMatchObject({ id: created.id, revision: 2 });
+    await expect(write("skp", 0, 1, null, { ...first, content: "Tab lain" })).rejects.toThrow("CONSULTANT_CONFLICT");
+    await expect(write("invoice", 2, 1, 1, { content: "SKP lama" })).rejects.toThrow("CONSULTANT_DOCUMENT_SOURCE_CHANGED");
+    await db.exec(readFileSync("supabase/migrations/0112_consultant_document_drafts.sql", "utf8"));
+    expect(await write("invoice", 2, 1, 2, { content: "SKP baru" })).toMatchObject({ revision: 2 });
+    expect((await db.query("select count(*)::int as drafts from consultant_document_drafts")).rows).toEqual([{ drafts: 4 }]);
+    expect((await db.query(`select has_table_privilege('authenticated','consultant_document_drafts','select') as allowed`)).rows)
+      .toEqual([{ allowed: false }]);
+  });
   it("wakes the bridge once for a completed payload and claims only that event", async () => {
     const rows = (await db.query<{id:string}>("select id from consultant_notification_outbox")).rows;
     expect(rows).toHaveLength(1);

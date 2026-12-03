@@ -30,6 +30,7 @@ export type ProposalSnapshot = {
     objectives: string[];
     dailyRate: number | null;
     total: number | null;
+    baseTotalIdr?: number;
     capacity: string;
     priceBasis?: string;
     pricingSource?: "catalog" | "manual";
@@ -57,6 +58,9 @@ export function buildConsultantProposal(
   const manualPrices = new Map(input.manualPrices?.map(({ code, amountIdr }) => [code, amountIdr]));
   if (input.manualPrices?.some(item => !input.programCodes.includes(item.code)))
     throw new ConsultantError("CONSULTANT_MANUAL_PRICE_UNEXPECTED", 400);
+  const offerPrices = new Map(input.offerPrices?.map(({ code, amountIdr }) => [code, amountIdr]));
+  if (input.offerPrices?.some(item => !input.programCodes.includes(item.code)))
+    throw new ConsultantError("CONSULTANT_OFFER_PRICE_INVALID", 400);
 
   const programs = input.programCodes.map((code) => {
     const p = SPIN_CATALOG.modules.find((p) => p.code === code);
@@ -68,6 +72,15 @@ export function buildConsultantProposal(
       throw new ConsultantError("CONSULTANT_MANUAL_PRICE_UNEXPECTED", 400);
     if (automatic === null && manual === undefined)
       throw new ConsultantError("CONSULTANT_PROPOSAL_PRICE_REQUIRED", 422);
+    const price = automatic ?? {
+      dailyRate: null,
+      total: manual!,
+      priceBasis: "Tarif program sesuai ruang lingkup pelaksanaan.",
+      pricingSource: "manual" as const,
+    };
+    const offerTotal = offerPrices.get(code) ?? price.total;
+    if (offerTotal > price.total)
+      throw new ConsultantError("CONSULTANT_OFFER_PRICE_INVALID", 422);
     return {
       code: p.code,
       name: p.name,
@@ -75,12 +88,12 @@ export function buildConsultantProposal(
       capacity: consultantProgramCapacity(p),
       components: p.content,
       outputs: p.outputs,
-      ...(automatic ?? {
-        dailyRate: null,
-        total: manual!,
-        priceBasis: "Tarif program sesuai ruang lingkup pelaksanaan.",
-        pricingSource: "manual" as const,
-      }),
+      ...price,
+      ...(offerTotal < price.total ? {
+        baseTotalIdr: price.total,
+        total: offerTotal,
+        priceBasis: "Investasi program setelah penyesuaian penawaran.",
+      } : {}),
     };
   });
   const components = (input.additionalComponents ?? []).map(item => {

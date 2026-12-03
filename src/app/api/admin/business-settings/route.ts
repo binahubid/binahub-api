@@ -126,6 +126,12 @@ export async function POST(req: NextRequest) {
   }
 
   if (input.action === "save_approval_delegation") {
+    if (input.approvalKey === "discount_exception") {
+      const { data: configured, error: configError } = await db.from("approval_delegations")
+        .select("primary_approver_user_id").eq("approval_key", input.approvalKey).maybeSingle();
+      if (configError || configured?.primary_approver_user_id !== admin.userId)
+        return adminError("Penetapan approver pengecualian diskon dikelola melalui konfigurasi BinaHub.", 403, "DISCOUNT_APPROVER_FORBIDDEN");
+    }
     const version = await nextVersion(db, "approval_delegations", "approval_key", input.approvalKey);
     const { data, error } = await db.from("approval_delegations").update({
       primary_approver_user_id: input.primaryApproverUserId || null,

@@ -12,7 +12,8 @@ import { withConsultantOrigins } from "@/lib/consultant/origin";
 import { readConsultantRecommendation, readRecommendationSource, recommendationCard } from "@/lib/consultant/recommendation";
 import { draftDeliveryOutcomes } from "@/lib/consultant/delivery";
 import { SPIN_DEFINITION, SpinAnswerSchema } from "@/lib/spin/intake";
-import { requiresProposalPriceRefresh } from "@/lib/consultant/pricing";
+import { requiresDiscountApproval, requiresProposalPriceRefresh } from "@/lib/consultant/pricing";
+import { readDiscountRequests } from "@/lib/consultant/discount";
 type Context = { params: Promise<{ id: string }> };
 
 function configuredCalBookingUrl() {
@@ -50,6 +51,9 @@ export async function GET(req: NextRequest, ctx: Context) {
       ? await readRecommendationSource(detail).catch(() => null) : null);
     const submittedAnswers = spinSource?.question_version === SPIN_DEFINITION.version
       ? SpinAnswerSchema.safeParse(spinSource.answers).data : undefined;
+    const discountedProposals = record.canEdit ? detail.proposals.filter(p => requiresDiscountApproval(p.snapshot)) : [];
+    const approvals = await readDiscountRequests(discountedProposals.map(p => p.id));
+    const approvalByProposal = new Map(approvals.map(item => [item.proposal_id, item]));
     return consultantJson({
       ...detail,
       deliveryDraft: detail.workspace && record.canEdit ? draftDeliveryOutcomes(
@@ -61,6 +65,8 @@ export async function GET(req: NextRequest, ctx: Context) {
       proposals: detail.proposals.map(p => ({
         ...p,
         priceRefresh: p.status === "draft" && requiresProposalPriceRefresh(p.snapshot),
+        discountApprovalRequired: requiresDiscountApproval(p.snapshot),
+        discountApproval: approvalByProposal.get(p.id),
       })),
       initialRecommendation: recommendation ? recommendationCard(detail, recommendation) : null,
       recommendationUnavailable: recommendation === undefined,

@@ -17,8 +17,15 @@ export function requiresProposalPriceRefresh(snapshot: unknown) {
     if (line.pricingSource === "manual") return false;
     const program = SPIN_CATALOG.modules.find(item => item.code === line.code);
     if (!program) return false;
-    return estimateConsultantProgram(program, participants, days)?.total !== line.total;
+    return estimateConsultantProgram(program, participants, days)?.total !== (line.baseTotalIdr ?? line.total);
   });
+}
+
+export function requiresDiscountApproval(snapshot: unknown) {
+  const value = snapshot as Partial<ProposalSnapshot> | null;
+  return Array.isArray(value?.programs) && value.programs.some(line =>
+    line.baseTotalIdr != null && line.total != null && line.total * 5 < line.baseTotalIdr * 4,
+  );
 }
 
 export const proposalMoney = (amount: number) => "Rp" + amount.toLocaleString("id-ID");

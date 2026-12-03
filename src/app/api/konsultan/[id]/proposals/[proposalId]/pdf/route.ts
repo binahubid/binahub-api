@@ -8,6 +8,7 @@ import {
 } from "@/lib/consultant/http";
 import { readConsultation } from "@/lib/consultant/service";
 import { consultantProposalFilename, consultantProposalPDF } from "@/lib/consultant/pdf";
+import { assertDiscountApproved } from "@/lib/consultant/discount";
 import type { ProposalSnapshot } from "@/lib/consultant/proposal";
 export const runtime = "nodejs";
 export async function GET(
@@ -20,6 +21,7 @@ export async function GET(
     const d = await readConsultation(a.id, z.uuid().parse(p.id)),
       proposal = d.proposals.find((r) => r.id === z.uuid().parse(p.proposalId));
     if (!proposal) throw new ConsultantError("CONSULTANT_NOT_FOUND", 404);
+    await assertDiscountApproved(proposal.id, proposal.snapshot);
     const snapshot = proposal.snapshot as ProposalSnapshot;
     return new NextResponse(
       new Uint8Array(

@@ -11,6 +11,7 @@ import { consultantRPC, ConsultantError } from "./http";
 import { consultantProposalFilename, consultantProposalPDF } from "./pdf";
 import type { ProposalSnapshot } from "./proposal";
 import { requiresProposalPriceRefresh } from "./pricing";
+import { assertDiscountApproved } from "./discount";
 import { messageInput, type ConsultantDetail } from "./schemas";
 import { assertActiveConsultantMembership, ConsultantMembershipError } from "./membership";
 
@@ -92,6 +93,7 @@ export async function queueConsultantMessage(
   if (!detail.record.canEdit)
     throw new ConsultantError("CONSULTANT_NOT_ASSIGNED", 403);
   const proposal = detail.proposals.find(p => p.id === v.proposalId);
+  if (proposal) await assertDiscountApproved(proposal.id, proposal.snapshot);
   if (proposal?.status === "draft" && requiresProposalPriceRefresh(proposal.snapshot))
     throw new ConsultantError("CONSULTANT_PROPOSAL_PRICE_REFRESH", 409);
   const member = await readConsultantSender(detail);
@@ -176,6 +178,7 @@ export async function processConsultantMessage(
       throw new Error("CONTEXT_CHANGED");
     }
     const snapshot = proposal.data?.snapshot as ProposalSnapshot | undefined;
+    if (snapshot && m.proposal_id) await assertDiscountApproved(m.proposal_id, snapshot);
     if (snapshot && proposal.data?.status !== "sent" && requiresProposalPriceRefresh(snapshot)) {
       status = "cancelled";
       throw new Error("CONSULTANT_PROPOSAL_PRICE_REFRESH");
