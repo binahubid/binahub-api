@@ -10,7 +10,7 @@ describe("approved outreach email rendering", () => {
     expect(html).toContain("<strong>Bapak/Ibu</strong>");
     expect(html).toContain('href="https://binahub.id/diagnosa"');
     expect(html).toContain("Coba diagnosa");
-    expect(html).toContain("Bina<span");
+    expect(html).toContain('src="https://api.binahub.id/brand/binahub-wordmark-tagline.png" alt="BinaHub"');
     expect(html).toContain("PT Binahub Solusi Transformasi");
     expect(html).toContain("www.binahub.id");
   });
