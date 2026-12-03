@@ -72,6 +72,7 @@ beforeAll(async () => {
     create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz default now());
     create table ams_identity_links(ams_associate_id uuid primary key,profile_id uuid unique,email text);
     create table profiles(id uuid primary key,role text,full_name text);
+    create table projects(id uuid primary key);
     create table leads(id uuid primary key,name text,email text,company text,phone text,opportunity_stage text,
       opportunity_owner text,next_action text,next_action_due_at timestamptz,created_at timestamptz default now(),
       outreach_paused boolean,outreach_pause_reason text,outreach_paused_by text,outreach_paused_at timestamptz,
@@ -95,6 +96,7 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/migrations/0093_consultant_ams_membership.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0094_consultant_notification_outbox.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0095_consultant_notification_immediate.sql", "utf8"));
+  await db.exec(readFileSync("supabase/migrations/0109_consultant_delivery_agreement.sql", "utf8"));
 }, 30000);
 beforeEach(async () => {
   await db.exec(
@@ -279,6 +281,46 @@ describe("SQL90/92–95 consultant portal authorization and workflow", () => {
     await expect(
       save(alice, 3, "handoff", { note: "Approved" }),
     ).rejects.toThrow("CONSULTANT_PROPOSAL_REQUIRED");
+  });
+  it("only hands off confirmed delivery dates from the latest sent proposal", async () => {
+    const prep = {
+      startDate: "2026-12-14", endDate: "2026-12-15", format: "hybrid", location: "Jakarta",
+      pic: "Rina", scope: "Lokakarya kolaborasi untuk 32 peserta", confirmed: true, proposalId: "",
+      steps: [
+        { id: randomUUID(), title: "Bahas ruang lingkup", mode: "online", date: "2026-12-04T10:00:00+07:00", place: "https://meeting.example.invalid/review", done: true },
+        { id: randomUUID(), title: "Tinjau lokasi", mode: "offline", date: "2026-12-08T10:00:00+07:00", place: "Jakarta", done: true },
+      ],
+    };
+    const outcomes = { goal: "Tingkatkan kolaborasi", goalAgreed: true, indicators: [{ text: "Observasi atasan", agreed: false }] };
+    const prepare = (version: number, input: typeof prep, actor = alice) =>
+      rpc("consultant_prepare_delivery", [actor, lead, version, input]);
+    const handoff = (version: number) => rpc("consultant_submit_delivery_handoff", [
+      alice, lead, version, { note: "Sudah sepakat", outcomes },
+    ]);
+
+    await save(alice, 1, "meeting", { answers: {}, notes: "", status: "completed" });
+    const first = await proposal();
+    await db.query("update consultant_proposals set status='sent' where id=$1", [first.id]);
+    await expect(handoff(2)).rejects.toThrow("CONSULTANT_DELIVERY_AGREEMENT_REQUIRED");
+    await expect(prepare(2, { ...prep, proposalId: first.id }, bob)).rejects.toThrow("CONSULTANT_NOT_ASSIGNED");
+    await prepare(2, { ...prep, proposalId: first.id });
+    await expect(handoff(2)).rejects.toThrow("CONSULTANT_CONFLICT");
+
+    const latest = await proposal(alice, "b".repeat(64), 3);
+    await db.query("update consultant_proposals set status='sent' where id=$1", [latest.id]);
+    await expect(handoff(3)).rejects.toThrow("CONSULTANT_DELIVERY_AGREEMENT_REQUIRED");
+    await expect(prepare(3, { ...prep, proposalId: first.id })).rejects.toThrow("CONSULTANT_PROPOSAL_REQUIRED");
+    const finalPrep = { ...prep, proposalId: latest.id };
+    await prepare(3, finalPrep);
+    expect((await db.query("select opportunity_stage from leads where id=$1", [lead])).rows).toEqual([{ opportunity_stage: "consultation" }]);
+    await handoff(4);
+    expect((await db.query("select handoff from consultant_workspaces where lead_id=$1", [lead])).rows[0]).toMatchObject({
+      handoff: { proposalId: latest.id, delivery: finalPrep, outcomes },
+    });
+    expect((await db.query("select opportunity_stage from leads where id=$1", [lead])).rows).toEqual([{ opportunity_stage: "won" }]);
+    await expect(prepare(5, finalPrep)).rejects.toThrow("CONSULTANT_CLOSED");
+    expect((await db.query("select has_function_privilege('authenticated','consultant_submit_delivery_handoff(uuid,uuid,integer,jsonb)','execute') as permitted")).rows)
+      .toEqual([{ permitted: false }]);
   });
   it("lets every consultant read team work and scopes writes to the assigned account", async () => {
     expect((await read()).records[0]).toMatchObject({

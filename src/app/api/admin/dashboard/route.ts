@@ -368,6 +368,8 @@ type ProjectRow = {
   handoff_approved_by?: string | null;
   handoff_approved_at?: string | null;
   confirmed_deal?: unknown;
+  delivery_brief?: unknown;
+  kickoff_review?: unknown;
   updated_at?: string | null;
   created_at?: string;
 };
@@ -983,6 +985,8 @@ export async function GET(req: NextRequest) {
       handoffApprovedBy: project.handoff_approved_by || null,
       handoffApprovedAt: project.handoff_approved_at || null,
       confirmedDeal: project.confirmed_deal || null,
+      deliveryBrief: project.delivery_brief || null,
+      kickoffReview: project.kickoff_review || null,
       updatedAt: project.updated_at || project.created_at || null,
       createdAt: project.created_at || null,
     }));

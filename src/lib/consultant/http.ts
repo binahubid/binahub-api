@@ -135,6 +135,7 @@ export function consultantFailure(error: unknown) {
     CONSULTANT_PROPOSAL_PRICE_REFRESH: "Buat draf baru dengan nominal lengkap dan tarif terbaru.",
     CONSULTANT_PROPOSAL_PRICE_REQUIRED: "Isi harga semua program dan komponen yang dipilih sebelum membuat draf.",
     CONSULTANT_MANUAL_PRICE_UNEXPECTED: "Perbarui pilihan program. Harga manual hanya berlaku untuk program yang perlu dihitung manual.",
+    CONSULTANT_DELIVERY_AGREEMENT_REQUIRED: "Simpan kesepakatan pelaksanaan dan tanggal untuk proposal terbaru sebelum serah terima.",
     CONSULTANT_PROPOSAL_REQUIRED:
       "Siapkan proposal yang sesuai sebelum melanjutkan.",
     CONSULTANT_PROGRAM_UNAVAILABLE:

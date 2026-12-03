@@ -36,7 +36,8 @@ beforeAll(async () => {
       lost_at timestamptz,outreach_paused bool,outreach_pause_reason text,outreach_paused_at timestamptz,
       outreach_paused_by text,last_meaningful_activity_at timestamptz,pipeline_updated_at timestamptz);
     create table engagements(id uuid primary key default gen_random_uuid(),organization_id uuid not null references organizations,
-      code text unique,title text not null,type text not null,status text not null,created_by uuid references auth.users);
+      code text unique,title text not null,type text not null,status text not null,created_by uuid references auth.users,
+      start_date date,end_date date);
     create table projects(id uuid primary key default gen_random_uuid(),client_name text,contact_name text,contact_email text,
       program_name text,project_type text,status text,automation_mode text,start_date date,end_date date);
     create table opportunity_activities(lead_id uuid,event_type text,from_stage text,to_stage text,actor text,note text,metadata jsonb);
@@ -60,6 +61,8 @@ beforeAll(async () => {
   await migration("0105_sales_analytics.sql");
   await migration("0108_confirmed_catalog_deals.sql");
   await migration("0108_confirmed_catalog_deals.sql");
+  await migration("0109_consultant_delivery_agreement.sql");
+  await migration("0109_consultant_delivery_agreement.sql");
 }, 30_000);
 afterAll(() => db.close());
 
@@ -163,4 +166,41 @@ it("keeps the confirmation and catalog functions private", async () => {
     has_function_privilege('authenticated','finalize_client_handoff(uuid,text,uuid,text,text,text,date,jsonb)','execute') confirm,
     has_function_privilege('anon','sales_analytics_with_catalog(uuid,date,date,text)','execute') analytics`);
   expect(grants.rows).toEqual([{ confirm: false, analytics: false }]);
+});
+
+it("copies delivery dates, outcomes and pending confirmation into one linked project", async () => {
+  const { leadId, proposalId } = await seed();
+  const start = "2026-12-14", end = "2026-12-15";
+  const brief = { startDate: start, endDate: end, format: "offline", location: "Jakarta", pic: "Rina", scope: "Sesi pengembangan tim" };
+  const goal = "Meningkatkan koordinasi lintas tim";
+  const metrics = ["Evaluasi sebelum dan sesudah", "Observasi pimpinan tim"];
+  const handoff = {
+    proposalId, delivery: { ...brief, steps: [{ title: "Tinjau lokasi" }], confirmed: true, proposalId },
+    outcomes: { goal, goalAgreed: false, indicators: [
+      { text: metrics[0], agreed: true }, { text: metrics[1], agreed: false },
+    ] },
+  };
+  await db.query("update consultant_workspaces set handoff=$2 where lead_id=$1", [leadId, handoff]);
+  const deal = { proposalId, items, additionalValueIdr: 0 };
+  const finalize = () => db.query<{ result: { project: { id: string; engagement_id: string }; duplicate?: boolean } }>(
+    "select finalize_client_handoff_with_delivery($1,$2,$3,$2,$2,$4,null,$5) as result",
+    [leadId, email, admin, projectTitle, deal],
+  );
+  const { project } = (await finalize()).rows[0].result;
+  const pending = { goal: true, indicators: [metrics[1]] };
+  expect(project).toMatchObject({
+    start_date: start, end_date: end, delivery_goal: goal, success_metrics: metrics,
+    delivery_brief: brief, kickoff_review: pending,
+  });
+  expect((await db.query("select start_date::text,end_date::text from engagements where id=$1", [project.engagement_id])).rows)
+    .toEqual([{ start_date: start, end_date: end }]);
+  const kickoff = (confirmed: boolean, value: string | null = goal) => db.query(
+    "select (update_delivery_project_with_review($1,$2,'kickoff',$2,$3,$4,$5,$6,'low',null,null,$7)).kickoff_review",
+    [project.id, email, start, end, value, JSON.stringify(metrics), confirmed],
+  );
+  expect((await kickoff(false)).rows[0]).toEqual({ kickoff_review: pending });
+  await expect(kickoff(true, null)).rejects.toThrow("DELIVERY_REVIEW_INCOMPLETE");
+  expect((await kickoff(true)).rows[0]).toEqual({ kickoff_review: null });
+  expect((await finalize()).rows[0].result).toMatchObject({ duplicate: true, project: { id: project.id, kickoff_review: null } });
+  expect((await db.query("select * from client_activities where project_id=$1 and event_type='delivery_outcomes_confirmed'", [project.id])).rows).toHaveLength(1);
 });

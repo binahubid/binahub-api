@@ -100,6 +100,17 @@ export async function saveConsultation(
     });
     return readConsultation(actor, lead);
   }
+  if (value.action === "delivery_preparation" || value.action === "handoff") {
+    const args = { p_actor: actor, p_lead: lead, p_version: value.version };
+    if (value.action === "delivery_preparation") {
+      await consultantRPC("consultant_prepare_delivery", { ...args, p_preparation: value.preparation });
+    } else {
+      await consultantRPC("consultant_submit_delivery_handoff", {
+        ...args, p_data: { note: value.note, outcomes: value.outcomes },
+      });
+    }
+    return readConsultation(actor, lead);
+  }
   let data: Record<string, unknown> = value;
   if (value.action === "meeting") {
     const checked = validateMeetingWrite(

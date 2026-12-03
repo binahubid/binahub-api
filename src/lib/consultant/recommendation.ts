@@ -8,7 +8,7 @@ import { SpinReportSchema } from "@/lib/spin/report";
 import { ConsultantError } from "./http";
 import type { ConsultantDetail } from "./schemas";
 
-async function readRecommendationSource(detail: ConsultantDetail) {
+export async function readRecommendationSource(detail: ConsultantDetail) {
   const db = createServerSupabase();
   const sourceId = detail.workspace?.source_id;
   let query = db.from("spin_submissions").select("id, status, submitted_at, report, question_version, answers")

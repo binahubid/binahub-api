@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
 const mocks = vi.hoisted(() => ({ db: vi.fn(), settings: vi.fn(), send: vi.fn(), template: vi.fn() }));
 vi.mock("./supabase", () => ({ createServerSupabase: mocks.db }));
 vi.mock("./outbound-settings", async (original) => ({ ...await original<typeof import("./outbound-settings")>(), loadOutboundSettings: mocks.settings }));
@@ -31,6 +32,16 @@ const prospect: OutboundProspect = { id: "one", source_id: "source", campaign_id
 const batch = { status: "approved", approved_by: "admin@example.com", approved_at: "2026-10-06T00:00:00Z", created_at: new Date().toISOString() };
 beforeEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 describe("initial outreach safety and rendering", () => {
+  it("renders the revised diagnosis email with a real salutation, benefits, CTA and sign-off", () => {
+    const migration = readFileSync("supabase/migrations/0110_outbound_diagnosis_email_copy.sql", "utf8");
+    const html = migration.split("$email$")[1].trim();
+    const email = renderInitialOutreach({ ...template, html }, { name: "Rina", company: null }, "https://api.binahub.id/api/acquisition/c/token");
+    expect(email.previewHtml).toContain("Yth. Bapak/Ibu Rina,");
+    expect(email.previewHtml).toContain("Pelatihan mungkin sudah menjadi agenda rutin.");
+    expect(email.previewHtml.match(/<li>/g)).toHaveLength(3);
+    expect(email.previewHtml).toMatch(/href="https:\/\/api\.binahub\.id\/api\/acquisition\/c\/token"[^>]*>Coba Diagnosis Gratis<\/a>/);
+    expect(email.previewHtml).toContain('<a href="https://www.binahub.id/">www.binahub.id</a>');
+  });
   it("personalizes approved copy safely and replaces only the diagnostic CTA", () => {
     const result = renderInitialOutreach(template, { name: '<img src=x onerror="alert(1)">', company: "A\r\nB" }, "https://api.binahub.id/api/acquisition/c/token");
     expect(result.subject).toBe("Halo A  B");

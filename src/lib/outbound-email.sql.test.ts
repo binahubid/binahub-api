@@ -8,6 +8,8 @@ const db = new PGlite();
 const migration = readFileSync("supabase/migrations/0060_outbound_email_queue.sql", "utf8");
 const settingsMigration = readFileSync("supabase/migrations/0061_outbound_campaign_settings.sql", "utf8");
 const comparisonMigration = readFileSync("supabase/migrations/0099_outbound_source_comparisons.sql", "utf8");
+const outreachMigration = readFileSync("supabase/migrations/0027_sales_pipeline_and_deliverability.sql", "utf8");
+const copyMigration = readFileSync("supabase/migrations/0110_outbound_diagnosis_email_copy.sql", "utf8");
 beforeAll(async () => {
   await db.exec(`
     create role anon; create role authenticated; create role service_role bypassrls;
@@ -41,6 +43,29 @@ async function queue(campaignId: string, prospectId: string | null, requestKey =
 }
 
 describe("outbound queue SQL contracts", () => {
+  it("publishes the supplied Indonesian broadcast copy once and preserves campaign templates", async () => {
+    const table = outreachMigration.match(/create table if not exists public\.outreach_templates \([\s\S]+?where status = 'approved';/)?.[0];
+    const save = outreachMigration.match(/create or replace function public\.save_outreach_template\([\s\S]+?\$\$;/)?.[0];
+    if (!table || !save) throw new Error("Outreach template schema is missing.");
+    await db.exec(table + save);
+    await db.exec(`
+      select save_outreach_template(null,'marketing_blast_initial','id','previous','approved','Sebelumnya','<p>Sebelumnya</p>','Owner',false,'admin','Approved test copy');
+      select save_outreach_template(null,'marketing_blast_initial','en','previous','approved','English','<p>English copy</p>','Owner',false,'admin','Approved test copy');
+    `);
+    await db.exec(copyMigration);
+    await db.exec(copyMigration);
+    const { rows } = await db.query<{ locale: string; status: string; version: string; html_template: string }>(
+      "select locale,status,version,html_template,owner from outreach_templates order by locale,status",
+    );
+    expect(rows).toMatchObject([
+      { locale: "en", status: "approved", version: "previous" },
+      { locale: "id", status: "approved", version: "v3.2-20261203-development-level", owner: "Owner" },
+      { locale: "id", status: "archived", version: "previous" },
+    ]);
+    expect(rows[1].html_template.match(/<li>/g)).toHaveLength(3);
+    expect(rows[1].html_template).toContain('href="https://binahub.id/insight"');
+    expect((await db.query("select id from outbound_email_jobs")).rows).toHaveLength(0);
+  });
   it("starts sales follow-up paused, audits activation, and denies browser writes", async () => {
     expect((await db.query("select enabled,activated_at from sales_follow_up_settings")).rows).toEqual([{ enabled: false, activated_at: null }]);
     expect((await db.query("select has_function_privilege('anon','save_sales_follow_up_settings(boolean,integer,text)','execute') as allowed")).rows).toEqual([{ allowed: false }]);

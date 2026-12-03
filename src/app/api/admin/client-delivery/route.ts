@@ -23,6 +23,7 @@ function phase3RpcError(message: string) {
     DELIVERY_OWNER_REQUIRED: ["Delivery owner wajib ditetapkan.", 400],
     PROJECT_TITLE_REQUIRED: ["Nama project awal wajib diisi.", 400],
     CLIENT_ACCOUNT_NOT_FOUND: ["Client account tidak ditemukan.", 404],
+    DELIVERY_REVIEW_INCOMPLETE: ["Isi tujuan dan indikator sebelum menyimpan konfirmasi pertemuan awal.", 400],
     DELIVERY_PROJECT_NOT_FOUND: ["Delivery project tidak ditemukan.", 404],
     CHANGE_REASON_REQUIRED: ["Alasan perubahan status wajib diisi.", 400],
     ACCOUNT_OWNERS_REQUIRED: ["Commercial owner dan delivery owner wajib ditetapkan.", 400],
@@ -69,6 +70,8 @@ export async function GET(req: NextRequest) {
   const components = snapshot.data.additionalComponents ?? [];
   return NextResponse.json({ success: true, proposal: {
     id: data.id, revision: data.revision, items: snapshot.data.programs,
+    delivery: workspace.data.handoff.delivery ?? null,
+    outcomes: workspace.data.handoff.outcomes ?? null,
     additionalValueIdr: components.some(item => item.amountIdr == null) ? null
       : components.reduce((sum, item) => sum + (item.amountIdr ?? 0), 0),
   } });
@@ -83,7 +86,7 @@ export async function POST(req: NextRequest) {
 
   const input = parsed.data;
   const db = createServerSupabase();
-  const { data, error } = await db.rpc("finalize_client_handoff", {
+  const { data, error } = await db.rpc("finalize_client_handoff_with_delivery", {
     p_lead_id: input.leadId,
     p_actor: admin.email,
     p_actor_id: admin.userId,
@@ -154,7 +157,7 @@ export async function PATCH(req: NextRequest) {
   const parsed = deliveryProjectUpdateSchema.safeParse(payload);
   if (!parsed.success) return adminError(parsed.error.issues[0]?.message || "Payload delivery tidak valid.", 400, "INVALID_DELIVERY_UPDATE");
   const input = parsed.data;
-  const { data, error } = await db.rpc("update_delivery_project", {
+  const { data, error } = await db.rpc("update_delivery_project_with_review", {
     p_project_id: input.projectId,
     p_actor: admin.email,
     p_delivery_stage: input.deliveryStage,
@@ -163,6 +166,7 @@ export async function PATCH(req: NextRequest) {
     p_end_date: input.endDate || null,
     p_delivery_goal: input.deliveryGoal || null,
     p_success_metrics: input.successMetrics,
+    p_confirm_kickoff: input.confirmKickoff ?? false,
     p_risk_level: input.riskLevel,
     p_risk_summary: input.riskSummary || null,
     p_note: input.note || null,

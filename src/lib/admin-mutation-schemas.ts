@@ -257,6 +257,7 @@ export const deliveryProjectUpdateSchema = z.object({
   endDate: isoDateSchema.nullable().optional(),
   deliveryGoal: z.string().trim().max(4000).nullable().optional(),
   successMetrics: z.array(z.string().trim().min(2).max(500)).max(20).default([]),
+  confirmKickoff: z.boolean().optional(),
   riskLevel: z.enum(["low", "medium", "high", "critical"]),
   riskSummary: z.string().trim().max(4000).nullable().optional(),
   note: z.string().trim().max(4000).nullable().optional(),

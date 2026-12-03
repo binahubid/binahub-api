@@ -9,7 +9,9 @@ import {
 } from "@/lib/consultant/http";
 import { readConsultation, saveConsultation } from "@/lib/consultant/service";
 import { withConsultantOrigins } from "@/lib/consultant/origin";
-import { readConsultantRecommendation, recommendationCard } from "@/lib/consultant/recommendation";
+import { readConsultantRecommendation, readRecommendationSource, recommendationCard } from "@/lib/consultant/recommendation";
+import { draftDeliveryOutcomes } from "@/lib/consultant/delivery";
+import { SPIN_DEFINITION, SpinAnswerSchema } from "@/lib/spin/intake";
 import { requiresProposalPriceRefresh } from "@/lib/consultant/pricing";
 type Context = { params: Promise<{ id: string }> };
 
@@ -44,8 +46,15 @@ export async function GET(req: NextRequest, ctx: Context) {
     ]);
     const bookingUrl = detail.workspace && record.canEdit && record.assigneeId && record.email
       && !record.handoff && !["won", "lost"].includes(record.stage) ? configuredCalBookingUrl() : undefined;
+    const spinSource = recommendation?.source ?? (recommendation === undefined && detail.workspace && record.canEdit
+      ? await readRecommendationSource(detail).catch(() => null) : null);
+    const submittedAnswers = spinSource?.question_version === SPIN_DEFINITION.version
+      ? SpinAnswerSchema.safeParse(spinSource.answers).data : undefined;
     return consultantJson({
       ...detail,
+      deliveryDraft: detail.workspace && record.canEdit ? draftDeliveryOutcomes(
+        { ...submittedAnswers, ...detail.workspace.original_answers }, detail.workspace.answers,
+      ) : undefined,
       record,
       bookingUrl,
       referralHistory,

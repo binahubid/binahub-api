@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deliveryOutcomesSchema, deliveryPreparationSchema, type DeliveryPreparation } from "./delivery";
 import { MeetingWriteSchema } from "@/lib/spin/meeting";
 
 const version = z.number().int().nonnegative();
@@ -55,7 +56,6 @@ export const consultantAction = z.discriminatedUnion("action", [
         "consultation",
         "proposal",
         "negotiation",
-        "won",
         "lost",
       ]),
       note,
@@ -69,7 +69,10 @@ export const consultantAction = z.discriminatedUnion("action", [
     })
     .strict(),
   z
-    .object({ action: z.literal("handoff"), version, note: note.min(1) })
+    .object({ action: z.literal("delivery_preparation"), version, preparation: deliveryPreparationSchema })
+    .strict(),
+  z
+    .object({ action: z.literal("handoff"), version, note: note.min(1), outcomes: deliveryOutcomesSchema })
     .strict(),
   z
     .object({ action: z.literal("replacement"), version, note: note.min(1) })
@@ -174,6 +177,7 @@ export type ConsultantWorkspace = {
   assignment_revision: number;
   version: number;
   checklist_revision: number;
+  delivery_preparation?: DeliveryPreparation | null;
   source_id: string | null;
   original_answers: Record<string, string | number | string[]>;
   answers: Record<string, string | number | string[]>;
