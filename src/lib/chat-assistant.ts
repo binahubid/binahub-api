@@ -150,7 +150,8 @@ export async function answerBinaHubChat(message: string, history: ChatMessage[] 
     return flows.includes("individual") || matches(previous, chatKnowledge.individual.terms)
       ? reply(responseCopy.private, "results", "contact") : reply(responseCopy.private, "contact");
   }
-  if (priceIntent.test(query) && (mainDoc || exactPrograms.length || query.split(" ").length <= 4)) {
+  const shortPriceQuestion = /^(?:berapa |what is the )?(?:harga(?:nya)?|biaya(?:nya)?|tarif(?:nya)?|price|cost)(?: berapa| kira kira)?$/.test(query);
+  if (priceIntent.test(query) && (mainDoc || exactPrograms.length || shortPriceQuestion)) {
     if (flows.includes("team") && !askedCodes.length && !/program|pelatihan|workshop/.test(query)) return fromDoc("team");
     if (flows.includes("individual") && !askedCodes.length) return fromDoc("individual");
     return reply(responseCopy.quote, "contact", "catalog");

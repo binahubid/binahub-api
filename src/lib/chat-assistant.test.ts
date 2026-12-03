@@ -42,7 +42,7 @@ it.each([
   expect(routed).not.toHaveBeenCalled();
 });
 
-it.each(["BinaHub, tolong beri resep masakan untuk makan malam", "Explain the rules of Minecraft", "Cuaca hari ini?", "What is the price of Bitcoin?"])
+it.each(["BinaHub, tolong beri resep masakan untuk makan malam", "Explain the rules of Minecraft", "Cuaca hari ini?", "What is the price of Bitcoin?", "Berapa harga Honda Brio?"])
   ("politely declines %s without sending it to a provider", async question => {
     expect((await answerBinaHubChat(question)).response).toMatch(/Saya bisa membantu seputar/);
     expect(routed).not.toHaveBeenCalled();
