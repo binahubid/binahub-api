@@ -14,7 +14,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: pdfColors.navy,
   },
   references: { width: "53%", alignItems: "flex-end" },
-  draft: { fontSize: 9, fontWeight: 600, color: pdfColors.gold, marginBottom: 4 },
+  draft: { fontSize: 9, fontWeight: 600, color: "#85540f", marginBottom: 4 },
   reference: { color: pdfColors.muted, fontSize: 9.5, marginBottom: 4, textAlign: "right" },
   number: { color: pdfColors.navy, fontSize: 10.5, fontWeight: 600, marginBottom: 4, textAlign: "right" },
   title: { ...pdfStyles.title, fontSize: 24, marginBottom: 16 },
