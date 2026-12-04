@@ -2,7 +2,7 @@ import React from "react";
 import { PDFListItem } from "../pdf-brand";
 import { createHash } from "node:crypto";
 import {
-  Defs, Document, LinearGradient, Page, Path, Rect, Stop, StyleSheet, Svg,
+  Document, Line, Page, Path, StyleSheet, Svg,
   Text, View, renderToBuffer,
 } from "@react-pdf/renderer";
 import { PDFBrand, PDFFooter, pdfStyles as base } from "@/lib/pdf-brand";
@@ -10,7 +10,6 @@ import { EditorialCover, presentationPage, proposalFont } from "@/lib/proposal-c
 import { spinSummaryPoints } from "@/lib/spin/summary-points";
 import type { ProposalSnapshot } from "./proposal";
 
-const midnight = "#071a33";
 const navy = "#0b2c6b";
 const blue = "#164d9c";
 const gold = "#d9a441";
@@ -34,82 +33,69 @@ export const consultantProposalFilename = (issuedAt: string, proposalId: string)
 const venueLabels: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", hybrid: "Kombinasi", online: "Online" };
 
 const s = StyleSheet.create({
-  page: { ...base.page, paddingTop: 24, paddingBottom: 45, fontFamily: proposalFont, color: "#18304f" },
+  page: { ...base.page, paddingTop: 24, paddingBottom: 58, fontFamily: proposalFont, color: "#18304f", backgroundColor: "#FAFBFD" },
   subhead: { marginTop: 14, marginBottom: 7, fontSize: 12, fontWeight: 700, color: navy },
   sectionTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   headRef: { fontSize: 8, color: muted, marginTop: 7, fontWeight: 700 },
   banner: {
-    position: "relative", overflow: "hidden", paddingVertical: 15, paddingHorizontal: 18,
-    marginBottom: 13, backgroundColor: navy, borderRadius: 8,
+    position: "relative", paddingTop: 7, paddingBottom: 11,
+    marginBottom: 13, borderBottomWidth: 1, borderBottomColor: "#C4D6E8",
   },
-  panelArt: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
-  cornerArt: { position: "absolute", right: 0, top: 0 },
-  bannerLabel: { color: lightGold, fontSize: 8.5, fontWeight: 700, letterSpacing: 1.1, marginBottom: 6 },
-  bannerTitle: { color: "#fff", fontSize: 23, fontWeight: 700, maxWidth: 447, letterSpacing: -.66 },
-  bannerMeta: { color: "#d9ecff", fontSize: 9, marginTop: 5 },
-  metrics: { flexDirection: "row", gap: 8, marginBottom: 12 },
-  metric: { flex: 1, minHeight: 51, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, overflow: "hidden" },
-  metricLabel: { fontSize: 8.5, color: muted, marginBottom: 5 },
-  metricValue: { fontSize: 14, fontWeight: 700, color: navy },
+  sectionArt: { position: "absolute", right: 0, top: 0 },
+  bannerLabel: { color: "#795016", fontSize: 8.5, fontWeight: 700, letterSpacing: 1, marginBottom: 6 },
+  bannerTitle: { color: "#10294F", fontSize: 31, fontWeight: 700, maxWidth: 660, letterSpacing: -.82 },
+  bannerMeta: { color: muted, fontSize: 9, marginTop: 5 },
+  metrics: { flexDirection: "row", marginBottom: 12, backgroundColor: "#10294F" },
+  metric: { flex: 1, minHeight: 50, paddingVertical: 9, paddingHorizontal: 14 },
+  metricLabel: { fontSize: 9, color: "#D8E5F6", marginBottom: 5 },
+  metricValue: { fontSize: 16, fontWeight: 700, color: "#FFFFFF" },
   deliveryDetails: { marginBottom: 10 },
   schedule: { marginTop: 4 },
-  flowPanel: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderRadius: 8 },
+  flowPanel: { flex: 1, padding: 10, borderTopWidth: 2 },
   flowTitle: { fontSize: 11, fontWeight: 700, marginBottom: 5, color: navy },
-  scopePanel: { marginTop: 4, paddingVertical: 8, paddingHorizontal: 13, backgroundColor: "#fff6e3" },
-  priceBox: { position: "relative", overflow: "hidden", backgroundColor: sky, borderRadius: 8, padding: 13, marginBottom: 13 },
+  scopePanel: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: "#D9C395" },
+  priceBox: { backgroundColor: "#F2E7CB", padding: 14, marginBottom: 14 },
   priceTitle: { marginBottom: 5, fontSize: 20, fontWeight: 700, color: navy },
-  tableHead: { paddingVertical: 8, paddingHorizontal: 11, flexDirection: "row", backgroundColor: "#dcecff", borderTopLeftRadius: 8, borderTopRightRadius: 8 },
+  tableHead: { paddingVertical: 9, paddingHorizontal: 11, flexDirection: "row", backgroundColor: "#10294F" },
   tableRow: { paddingVertical: 8, paddingHorizontal: 11, flexDirection: "row", borderBottomWidth: .65, borderBottomColor: "#d8e7fa" },
   tableEven: { backgroundColor: "#f4f8ff" },
   tableText: { width: "68%", paddingRight: 12 },
   tableAmount: { width: "32%", textAlign: "right", color: navy, fontWeight: 700, fontSize: 10 },
-  tableLabel: { color: navy, fontSize: 9, fontWeight: 700 },
-  total: { padding: 13, marginTop: 13, marginBottom: 8, backgroundColor: navy, borderRadius: 8, overflow: "hidden" },
+  tableLabel: { color: "#FFFFFF", fontSize: 9, fontWeight: 700 },
+  total: { padding: 13, marginTop: 13, marginBottom: 8, backgroundColor: "#10294F", borderBottomWidth: 4, borderBottomColor: gold },
   totalLabel: { fontSize: 9.5, fontWeight: 700, color: lightGold, marginBottom: 4 },
   totalValue: { fontSize: 22, fontWeight: 700, color: "#fff" },
   totalHint: { fontSize: 9, color: "#d9ecff", marginTop: 5 },
-  mix: { marginTop: 10, padding: 9, backgroundColor: sky, borderRadius: 8, overflow: "hidden" },
+  mix: { marginTop: 10, padding: 10, backgroundColor: sky },
   mixTitle: { fontSize: 10, fontWeight: 700, color: navy, marginBottom: 6 },
   mixBar: { height: 8, flexDirection: "row", borderRadius: 4, overflow: "hidden", marginBottom: 7 },
   mixLegend: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
   mixKey: { flexDirection: "row", alignItems: "center", gap: 5 },
   mixSwatch: { width: 7, height: 7, borderRadius: 2 },
-  nextSteps: { flexDirection: "row", alignItems: "stretch", marginBottom: 10 },
-  nextStep: { flex: 1, padding: 10, borderRadius: 8 },
-  nextStepArrow: { width: 26, color: blue, textAlign: "center", alignSelf: "center", fontSize: 15 },
+  nextSteps: { gap: 7, marginBottom: 10 },
+  nextStep: { padding: 10, borderTopWidth: 1, borderTopColor: "#A8BDD4" },
 });
 
 const diagramTones = {
-  first: { fill: "#e5f0ff", marker: blue },
-  middle: { fill: "#e5f6fc", marker: "#157494" },
-  last: { fill: "#fff2d6", marker: "#976016" },
+  first: { fill: "#E9F0FA", marker: blue },
+  middle: { fill: "#F0F4F8", marker: "#365B7E" },
+  last: { fill: "#FBF4E3", marker: "#976016" },
 };
-type DiagramStage = { label: string; items: string[]; tone: keyof typeof diagramTones };
+type DiagramStage = {
+  label: string;
+  items: string[];
+  tone: keyof typeof diagramTones;
+  weight?: number;
+  scopeNote?: string;
+};
 
-function BluePanelBackdrop() {
+function SectionArt() {
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 512 104" preserveAspectRatio="none" style={s.panelArt}>
-      <Defs>
-        <LinearGradient id="panel-blue" x1="0%" y1="38%" x2="100%" y2="68%">
-          <Stop offset="0%" stopColor={midnight} />
-          <Stop offset="55%" stopColor={navy} />
-          <Stop offset="100%" stopColor="#1a5cac" />
-        </LinearGradient>
-      </Defs>
-      <Rect width={512} height={104} fill="url(#panel-blue)" />
-      <Path d="M371 104C409 46 467 15 512 8V104Z" fill="#6eb1f5" fillOpacity={.13} />
-      <Path d="M378 104C410 52 463 22 512 12M411 104C439 62 478 43 512 39M442 104C461 78 485 65 512 62"
-        fill="none" stroke="#b6dbff" strokeWidth={.9} strokeOpacity={.29} />
-    </Svg>
-  );
-}
-
-function CornerBackdrop({ color }: { color: string }) {
-  return (
-    <Svg width={89} height={39} viewBox="0 0 89 39" style={s.cornerArt}>
-      <Path d="M0 0H78Q89 0 89 11V37C60 13 36 6 0 0Z" fill={color} fillOpacity={.095} />
-      <Path d="M23 0C54 8 71 20 89 36M45 0C62 6 75 16 89 27"
-        fill="none" stroke={color} strokeWidth={.85} strokeOpacity={.17} />
+    <Svg width={157} height={61} viewBox="0 0 157 61" style={s.sectionArt}>
+      <Path d="M71 0H157L129 61H44Z" fill="#E7EEF8" />
+      <Path d="M118 0H127L101 61H92Z" fill={gold} />
+      <Path d="M146 0H157L130 61H119Z" fill="#112A4E" />
+      <Line x1={65} x2={39} y1={0} y2={61} stroke="#C5D5EB" strokeWidth={1} />
     </Svg>
   );
 }
@@ -119,7 +105,7 @@ function SectionHeader({ code, label, title, meta }: { code: string; label: stri
     <View fixed>
       <View style={s.sectionTop}><PDFBrand /><Text style={s.headRef}>{code}</Text></View>
       <View style={s.banner}>
-        <BluePanelBackdrop />
+        <SectionArt />
         <Text style={s.bannerLabel}>{label}</Text>
         <Text style={s.bannerTitle}>{title}</Text>
         {meta && <Text style={s.bannerMeta}>{meta}</Text>}
@@ -130,14 +116,17 @@ function SectionHeader({ code, label, title, meta }: { code: string; label: stri
 
 function FlowDiagram({ stages }: { stages: DiagramStage[] }) {
   return <View style={{ flexDirection: 'row', gap: 12, marginBottom: 8 }}>
-    {stages.filter(stage => stage.items.length).map(({ label, items, tone }) => {
+    {stages.filter(stage => stage.items.length || stage.scopeNote).map(({ label, items, tone, weight, scopeNote }) => {
       const palette = diagramTones[tone];
-      return <View key={label} style={[s.flowPanel, { backgroundColor: palette.fill }]}>
-        <CornerBackdrop color={palette.marker} />
-        <Text style={s.flowTitle} minPresenceAhead={20}>{label}</Text>
+      return <View key={label} style={[s.flowPanel, { flex: weight ?? 1, backgroundColor: palette.fill, borderTopColor: palette.marker }]}>
+        {items.length > 0 && <Text style={s.flowTitle} minPresenceAhead={20}>{label}</Text>}
         {items.map((item, itemIndex) => (
           <PDFListItem key={itemIndex} color={palette.marker}>{item}</PDFListItem>
         ))}
+        {scopeNote && <View style={s.scopePanel}>
+          <Text style={s.flowTitle} minPresenceAhead={16}>Ruang lingkup yang diusulkan</Text>
+          <Text orphans={2} widows={2}>{scopeNote}</Text>
+        </View>}
       </View>;
     })}
   </View>;
@@ -151,7 +140,6 @@ function InvestmentBreakdown({ program, additional, isEstimate }: { program: num
   const total = program + additional;
   return (
     <View style={s.mix} wrap={false}>
-      <CornerBackdrop color={blue} />
       <Text style={s.mixTitle}>{isEstimate ? "Komposisi estimasi investasi" : "Komposisi subtotal yang sudah terhitung"}</Text>
       <View style={s.mixBar}>
         {series.map(item => <View key={item.label} style={{ width: `${item.value / total * 100}%`, backgroundColor: item.color }} />)}
@@ -177,14 +165,14 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
     ...components.map(item => ({ name: item.name, amount: item.amountIdr, note: undefined })),
   ];
   const facts = [
-    { label: "Durasi per program", value: `${p.days.toLocaleString("id-ID")} hari`, tone: "first" },
-    { label: "Jumlah peserta", value: p.participants.toLocaleString("id-ID"), tone: "middle" },
-    { label: "Format", value: venueLabels[p.venue] || p.venue, tone: "last" },
+    { label: "Durasi per program", value: `${p.days.toLocaleString("id-ID")} hari` },
+    { label: "Jumlah peserta", value: p.participants.toLocaleString("id-ID") },
+    { label: "Format", value: venueLabels[p.venue] || p.venue },
   ] as const;
   const summary: DiagramStage[] = [
     { label: "Konteks konsultasi", tone: "first", items: spinSummaryPoints(p.summary.situation) },
-    { label: "Tantangan dan dampak", tone: "middle", items: [...spinSummaryPoints(p.summary.problem), ...spinSummaryPoints(p.summary.impact)] },
-    { label: "Hasil yang diharapkan", tone: "last", items: spinSummaryPoints(p.summary.outcome) },
+    { label: "Tantangan dan dampak", tone: "middle", weight: 1.5, items: [...spinSummaryPoints(p.summary.problem), ...spinSummaryPoints(p.summary.impact)] },
+    { label: "Hasil yang diharapkan", tone: "last", items: spinSummaryPoints(p.summary.outcome), scopeNote: p.scopeNote || undefined },
   ];
 
   return renderToBuffer(
@@ -197,43 +185,37 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
       <Page size={presentationPage} style={s.page}>
         <SectionHeader code={code} label="RINGKASAN USULAN" title="Kebutuhan dan rencana pelaksanaan" />
         <View style={s.metrics} wrap={false}>
-          {facts.map(({ label, value, tone }) => {
-            const palette = diagramTones[tone];
-            return (
-              <View key={label} style={[s.metric, { backgroundColor: palette.fill }]}>
-                <CornerBackdrop color={palette.marker} />
+          {facts.map(({ label, value }, index) => (
+              <View key={label} style={index ? [s.metric, { borderLeftWidth: 1, borderLeftColor: "#42628A" }] : s.metric}>
                 <Text style={s.metricLabel}>{label}</Text>
                 <Text style={s.metricValue}>{value}</Text>
               </View>
-            );
-          })}
+          ))}
         </View>
         <View style={s.deliveryDetails} wrap={false}>
           <Text>Lokasi: {p.location || "Dikonfirmasi bersama"}</Text>
           {p.intendedSchedule && <Text style={s.schedule}>Preferensi jadwal: {p.intendedSchedule}</Text>}
         </View>
         <FlowDiagram stages={summary} />
-        {!!p.scopeNote && (
-          <View style={s.scopePanel}>
-            <Text orphans={2} widows={2}><Text style={s.flowTitle}>Ruang lingkup yang diusulkan</Text>{"\n"}{p.scopeNote}</Text>
-          </View>
-        )}
         <PDFFooter label="BinaHub | Proposal program pengembangan" />
       </Page>
       {p.programs.map(program => (
         <Page key={program.code} size={presentationPage} style={s.page}>
           <SectionHeader code={code} label="RANCANGAN PROGRAM" title={program.name} meta={program.code} />
-          <View style={s.priceBox} wrap={false}>
-            <CornerBackdrop color={blue} />
-            <Text style={s.metricLabel}>Investasi program</Text>
-            <Text style={s.priceTitle}>{program.total === null ? "Perlu konfirmasi" : rupiah(program.total)}</Text>
-            <Text style={base.note}>{program.priceBasis || program.capacity}</Text>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 18 }}>
+            <View style={{ flex: 3 }}>
+              <FlowDiagram stages={[
+                { label: "Sasaran pembelajaran", items: program.objectives, tone: "first" },
+                { label: "Komponen pelaksanaan", items: program.components ?? [], tone: "middle" },
+                { label: "Hasil yang dibawa peserta", items: program.outputs ?? [], tone: "last" },
+              ]} />
+            </View>
+            <View style={[s.priceBox, { flex: 1 }]} wrap={false}>
+              <Text style={[s.metricLabel, { color: "#74521E" }]}>Investasi program</Text>
+              <Text style={s.priceTitle}>{program.total === null ? "Perlu konfirmasi" : rupiah(program.total)}</Text>
+              <Text style={base.note}>{program.priceBasis || program.capacity}</Text>
+            </View>
           </View>
-          <FlowDiagram stages={[
-            { label: "Sasaran pembelajaran", items: program.objectives, tone: "first" },
-            { label: "Komponen pelaksanaan", items: program.components ?? [], tone: "middle" },
-            { label: "Hasil yang dibawa peserta", items: program.outputs ?? [], tone: "last" },
-          ]} />
           <PDFFooter label="BinaHub | Proposal program pengembangan" />
         </Page>
       ))}
@@ -242,7 +224,7 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
         <View style={{ flexDirection: "row", gap: 18 }}><View style={{ flex: 3 }}>
         <View style={s.tableHead} minPresenceAhead={44}>
           <Text style={[s.tableLabel, s.tableText]}>Program dan komponen tambahan</Text>
-          <Text style={s.tableAmount}>Jumlah (IDR)</Text>
+          <Text style={[s.tableAmount, s.tableLabel]}>Jumlah (IDR)</Text>
         </View>
         {chargeRows.map(({ name, amount, note }, index) => (
           <View key={index} style={index % 2 === 0 ? [s.tableRow, s.tableEven] : s.tableRow} wrap={false}>
@@ -251,19 +233,15 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
           </View>
         ))}
         <View style={s.total} wrap={false}>
-          <BluePanelBackdrop />
           <Text style={s.totalLabel}>Total investasi</Text>
           <Text style={s.totalValue}>{p.total === null ? "Perlu konfirmasi" : rupiah(p.total)}</Text>
           {p.total === null && p.pricedSubtotal != null && p.pricedSubtotal > 0 &&
             <Text style={s.totalHint}>Subtotal yang sudah terhitung: {rupiah(p.pricedSubtotal)}</Text>}
         </View>
         <Text style={base.note}>{p.priceNote}</Text>
-        {programTotal > 0 && additionalTotal > 0 && (
-          <InvestmentBreakdown program={programTotal} additional={additionalTotal} isEstimate={p.total !== null} />
-        )}
         </View><View style={{ flex: 2 }}>
           <Text style={s.subhead}>Langkah berikutnya</Text>
-          <View style={[s.nextSteps, { flexDirection: "column", gap: 6 }]}>
+          <View style={s.nextSteps}>
             <View style={[s.nextStep, { backgroundColor: diagramTones.first.fill }]}>
               <Text style={s.flowTitle}>Konfirmasi usulan</Text>
               <Text>{p.nextStep || "Konfirmasi ruang lingkup dan pilihan jadwal bersama konsultan BinaHub."}</Text>
@@ -274,6 +252,9 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
             </View>
           </View>
           <Text style={base.note}>Penanggung jawab konsultasi: {p.consultant}</Text>
+          {programTotal > 0 && additionalTotal > 0 && (
+            <InvestmentBreakdown program={programTotal} additional={additionalTotal} isEstimate={p.total !== null} />
+          )}
         </View></View>
         <PDFFooter label="BinaHub | Proposal program pengembangan" />
       </Page>

@@ -162,19 +162,19 @@ function ReportCoverArt({ variant }: { variant: keyof typeof reportThemes }) {
 }
 
 function SolutionCoverArt() {
-  return <Svg width="100%" height="100%" viewBox="0 0 430 540" preserveAspectRatio="none">
+  return <Svg width="100%" height="100%" viewBox="0 0 960 540" preserveAspectRatio="none">
     <Defs>
-      <LinearGradient id="solution-paper" x1="0%" y1="100%" x2="100%" y2="0%">
-        <Stop offset="0%" stopColor="#DEF0E9" />
-        <Stop offset="100%" stopColor="#A1C9CF" />
+      <LinearGradient id="solution-paper" x1="0%" y1="85%" x2="100%" y2="8%">
+        <Stop offset="0%" stopColor="#F1F8F1" />
+        <Stop offset="63%" stopColor="#EAF5ED" />
+        <Stop offset="100%" stopColor="#DAEEE8" />
       </LinearGradient>
     </Defs>
-    <Rect x={0} y={0} width={430} height={540} fill="url(#solution-paper)" />
-    <Path d="M-44 391 C37 472 128 243 188 180 C311 53 394 175 327 283 C270 376 176 322 226 222 C264 147 384 130 465 42" fill="none" stroke="#498C81" strokeWidth={85} strokeLinecap="round" />
-    {Array.from({ length: 13 }, (_, i) => <Path key={i}
-      d={`M-10 ${364 + i * 10} C55 ${427 + i * 10} 135 ${195 + i * 7} 208 ${137 + i * 8} C310 ${66 + i * 10} 372 ${157 + i * 7} 326 ${257 + i * 8} C276 ${369 + i * 8} 174 ${291 + i * 10} 230 ${209 + i * 7} C275 ${147 + i * 7} 383 ${120 + i * 7} 452 ${22 + i * 10}`}
-      fill="none" stroke={i % 4 === 0 ? "#315E68" : "#F0FBF7"} strokeOpacity={i % 4 === 0 ? .31 : .6} strokeWidth={0.95} />)}
-    <Line x1={30} x2={400} y1={498} y2={498} stroke="#23585E" strokeOpacity={.36} />
+    <Rect x={0} y={0} width={960} height={540} fill="url(#solution-paper)" />
+    <Path d="M422 553 C521 499 535 414 587 346 C634 284 747 276 788 330 C821 373 788 427 730 419 C655 410 644 321 692 247 C739 173 849 182 908 94 C933 56 948 15 991 -12" fill="none" stroke="#72A596" strokeWidth={69} strokeLinecap="round" />
+    <Path d="M431 563 C530 508 539 421 592 355 C645 291 749 286 782 335 C809 375 778 417 732 410 C668 398 658 320 705 255 C756 184 864 183 919 99 C945 60 957 20 1000 -5" fill="none" stroke="#E8F4E8" strokeWidth={1.6} strokeOpacity={.8} />
+    <Path d="M580 540 C635 478 680 495 721 507 C806 533 867 488 855 429 C847 376 873 338 960 301" fill="none" stroke="#A4C6AB" strokeWidth={51} strokeLinecap="round" />
+    <Path d="M602 540 C653 493 689 502 727 515 C814 543 875 490 862 424 C853 382 888 335 960 311" fill="none" stroke="#D7EADB" strokeWidth={1.1} />
   </Svg>;
 }
 
@@ -184,16 +184,14 @@ const deliveryArtwork = {
 };
 
 function DeliveryCoverArt() {
-  return <View style={{ width: 520, height: 462, position: "relative", overflow: "hidden", backgroundColor: "#102C54" }}>
-    <PDFImage src={deliveryArtwork} style={{ width: 520, height: 462, objectFit: "cover" }} />
-    <View style={{ position: "absolute", top: 0, left: 0, width: 520, height: 462 }}>
-      <Svg width={520} height={462} viewBox="0 0 520 462">
-        <Path d="M0 0 H520 L404 83 L250 48 L118 122 L0 96 Z" fill="#081D37" fillOpacity={.44} />
-        <Path d="M0 382 L177 296 L255 338 L395 265 L520 301 V462 H0 Z" fill="#0C2243" fillOpacity={.84} />
-        <Path d="M208 462 L520 308 V333 L259 462 Z" fill="#D8A34A" />
-        <Path d="M347 462 L520 376 V462 Z" fill="#ECF2F9" />
-        <Path d="M8 362 L350 190 L520 48" fill="none" stroke="#A6C5F2" strokeWidth={0.8} strokeOpacity={.49} />
-        <Path d="M34 380 L368 212 L520 88" fill="none" stroke="#A6C5F2" strokeWidth={0.8} strokeOpacity={.37} />
+  return <View style={{ width: 500, height: 346, position: "relative", overflow: "hidden", backgroundColor: "#102C54" }}>
+    <PDFImage src={deliveryArtwork} style={{ width: 500, height: 346, objectFit: "cover" }} />
+    <View style={{ position: "absolute", top: 0, left: 0, width: 500, height: 346 }}>
+      <Svg width={500} height={346} viewBox="0 0 500 346">
+        <Path d="M500 0 H458 L332 346 H500Z" fill="#FAFBFD" />
+        <Path d="M157 0 H166 L35 346 H26Z M242 0 H249 L118 346 H111Z" fill="#FAFBFD" />
+        <Path d="M0 296H259L241 346H0Z" fill="#10274A" fillOpacity={.91} />
+        <Path d="M317 346L365 220H379L331 346Z" fill="#E1AB45" />
       </Svg>
     </View>
   </View>;
@@ -207,55 +205,56 @@ export function EditorialCover({
   const preparedFor = locale === "en" ? "Prepared for" : "Disiapkan untuk";
   const preparedBy = locale === "en" ? "Prepared by" : "Disusun oleh";
 
-  if (variant === "solution") return <Page size={presentationPage} wrap={false} style={{ fontFamily: proposalFont, color: "#103747", backgroundColor: "#F4F8F3" }}>
+  if (variant === "solution") return <Page size={presentationPage} wrap={false} style={{ fontFamily: proposalFont, color: "#153C39", backgroundColor: "#EAF5ED" }}>
     <View style={{ width: 960, height: 540, position: "relative" }}>
-      <View style={{ position: "absolute", right: 0, top: 0, width: 430, height: 540 }}><SolutionCoverArt /></View>
-      <View style={{ padding: "39 49 30", width: 520 }}>
+      <View style={{ position: "absolute", right: 0, top: 0, width: 960, height: 540 }}><SolutionCoverArt /></View>
+      <View style={{ padding: "32 48 0", width: 570 }}>
         <PDFBrand />
-        {description && <Text style={{ marginTop: 37, fontSize: 12, fontWeight: 600, color: "#2A6459" }}>{description}</Text>}
-        <Text style={{ fontSize: 55, fontWeight: 700, marginTop: 13, letterSpacing: -1.7 }}>{title.join(" ")}</Text>
-        <View style={{ marginTop: 42, borderTopWidth: 1, borderTopColor: "#8CAEA6", paddingTop: 14 }}>
-          <Text style={{ fontSize: 9, color: "#3D6A65", fontWeight: 700, marginBottom: 6 }}>{preparedFor}</Text>
-          <Text style={{ fontSize: 21, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{client}</Text>
-          {contact && <Text style={{ fontSize: 11, marginTop: 4, maxLines: 1, textOverflow: "ellipsis" }}>{contact}</Text>}
+        <View style={{ marginTop: 41 }}>
+          {title.map(line => <Text key={line} style={{ fontSize: 81, fontWeight: 700, letterSpacing: -4.2, marginBottom: -10 }}>{line}</Text>)}
+        </View>
+        <View style={{ marginTop: 30, maxWidth: 375 }}>
+          {description && <Text style={{ fontSize: 14, fontWeight: 600 }}>{description}</Text>}
           {status && <Text style={{ marginTop: 7, fontSize: 10, color: "#715A22" }}>{status}</Text>}
         </View>
       </View>
-      <View style={{ position: "absolute", left: 49, right: 477, bottom: 27, flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 8.5 }}>People. Learning. Elevated.</Text>
-        <Text style={{ fontSize: 8.5 }}>{date}</Text>
+      <View style={{ position: "absolute", left: 48, bottom: 55, width: 365, borderTopWidth: 1, borderTopColor: "#8CAEA6", paddingTop: 11 }}>
+        <Text style={{ fontSize: 9, color: "#3D6A65", fontWeight: 700, marginBottom: 6 }}>{preparedFor}</Text>
+        <Text style={{ fontSize: 17, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{client}</Text>
+        {contact && <Text style={{ fontSize: 10, marginTop: 4, maxLines: 1, textOverflow: "ellipsis" }}>{contact}</Text>}
       </View>
+      <Text style={{ position: "absolute", right: 47, top: 36, fontSize: 10, fontWeight: 700 }}>{date}</Text>
+      <Text style={{ position: "absolute", left: 48, bottom: 24, fontSize: 8.5 }}>People. Learning. Elevated.</Text>
     </View>
   </Page>;
 
-  if (variant === "delivery") return <Page size={presentationPage} wrap={false} style={{ fontFamily: proposalFont, color: "#11284B", backgroundColor: "#F7F9FC" }}>
+  if (variant === "delivery") return <Page size={presentationPage} wrap={false} style={{ fontFamily: proposalFont, color: "#11284B", backgroundColor: "#FAFBFD" }}>
     <View style={{ width: 960, height: 540, position: "relative" }}>
-      <View style={{ position: "absolute", top: 0, right: 0 }}><DeliveryCoverArt /></View>
-      <View style={{ padding: "44 46 24", width: 428 }}>
-        <PDFBrand />
-        <View style={{ marginTop: 65 }}>
-          {title.map(line => <Text key={line} style={{ fontSize: 49, fontWeight: 700, letterSpacing: -1.6 }}>{line}</Text>)}
+      <View style={{ position: "absolute", top: 28, left: 46 }}><PDFBrand /></View>
+      <Text style={{ position: "absolute", top: 36, right: 46, fontSize: 10, color: "#3D5576" }}>{date}</Text>
+      <View style={{ position: "absolute", top: 94, left: 0 }}><DeliveryCoverArt /></View>
+      <View style={{ position: "absolute", top: 110, left: 483, width: 431 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 }}>
+          <View style={{ backgroundColor: "#E1AB45", width: 33, height: 4 }} />
+          <Text style={{ fontSize: 10, fontWeight: 700, color: "#506785" }}>{reference}</Text>
         </View>
-        <View style={{ marginTop: 20, width: 52, borderBottomWidth: 2, borderBottomColor: "#BB8832" }} />
-        <Text style={{ marginTop: 17, fontSize: 10, color: "#506785" }}>{reference}</Text>
-        {description && <Text style={{ marginTop: 8, fontSize: 11 }}>{description}</Text>}
+        {title.map(line => <Text key={line} style={{ fontSize: 58, fontWeight: 700, letterSpacing: -2.6, marginBottom: -5 }}>{line}</Text>)}
+        {description && <Text style={{ marginTop: 13, fontSize: 11 }}>{description}</Text>}
       </View>
-      <View style={{ position: "absolute", top: 380, left: 46, right: 102, minHeight: 115, backgroundColor: "#F7F9FC", borderTopWidth: 1, borderTopColor: "#9EB6D3", flexDirection: "row" }}>
-        <View style={{ flex: 3, padding: "13 18 12 0" }}>
+      <View style={{ position: "absolute", top: 331, left: 483, right: 46, borderTopWidth: 1, borderTopColor: "#BCCDE2" }}>
+        <View style={{ paddingTop: 12 }}>
           <Text style={{ fontWeight: 700, fontSize: 9, color: "#405779", marginBottom: 5 }}>{preparedFor}</Text>
           <Text style={{ fontSize: 18, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{client}</Text>
           {contact && <Text style={{ fontSize: 10, marginTop: 4, maxLines: 1, textOverflow: "ellipsis" }}>{contact}</Text>}
         </View>
-        <View style={{ flex: 2, padding: "13 18 12", borderLeftWidth: 1, borderLeftColor: "#DCE6F1" }}>
+        <View style={{ paddingTop: 14 }}>
           <Text style={{ fontWeight: 700, fontSize: 9, color: "#405779", marginBottom: 5 }}>{preparedBy}</Text>
           <Text style={{ fontSize: 14, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{sender || "BinaHub"}</Text>
           {senderRole && <Text style={{ fontSize: 10, marginTop: 4 }}>{senderRole}</Text>}
         </View>
       </View>
-      <View style={{ position: "absolute", left: 46, right: 46, bottom: 23, flexDirection: "row", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: 8.5 }}>People. Learning. Elevated.</Text>
-        <Text style={{ fontSize: 8.5 }}>{date}</Text>
-      </View>
+      <Text style={{ position: "absolute", bottom: 32, left: 46, fontSize: 9 }}>People. Learning. Elevated.</Text>
+      <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 13, backgroundColor: "#E1AB45" }} />
     </View>
   </Page>;
 
