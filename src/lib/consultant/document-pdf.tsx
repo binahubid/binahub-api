@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { PDFBrand, pdfColors, pdfStyles } from "@/lib/pdf-brand";
-import { documentDate, invoiceTerbilang, legacyBapIntroduction } from "./document-template";
+import { defaultInvoiceWording, documentBankWording, documentDate, documentWording, invoiceNote, invoiceTerbilang, legacyBapIntroduction } from "./document-template";
 import type { ConsultantDocument } from "./documents";
 import { proposalMoney } from "./pricing";
 
@@ -65,8 +65,7 @@ const styles = StyleSheet.create({
   signatureRow: { flexDirection: "row", gap: 24, marginTop: 20 },
   signature: { flex: 1 },
   signatureName: { paddingTop: 4, fontWeight: 700, color: pdfColors.navy, borderTopWidth: 0.65, borderTopColor: pdfColors.rule, marginTop: 36 },
-  payment: { paddingTop: 8, marginTop: 8, borderTopWidth: 0.65, borderTopColor: pdfColors.rule },
-  bankNumber: { flex: 1, fontWeight: 700, color: pdfColors.navy },
+  invoiceAccount: { marginBottom: 8, fontWeight: 700 },
   footerLabel: { ...pdfStyles.footerLabel, fontSize: 11 },
   footerPage: { ...pdfStyles.footerPage, fontSize: 11, height: 16 },
 });
@@ -101,8 +100,10 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
   const { fields, term, skpNumber, amountIdr, content } = payload;
   const invoice = kind === "invoice";
   const bap = kind === "bap";
-  const body = bap && content.startsWith(legacyBapIntroduction)
-    ? content.slice(legacyBapIntroduction.length).trimStart() : content;
+  const invoiceAccount = invoice ? documentBankWording("invoice", fields) : "";
+  let body = kind === "skp" ? documentWording(kind, fields, amountIdr) : content;
+  if (bap && body.startsWith(legacyBapIntroduction)) body = body.slice(legacyBapIntroduction.length).trimStart();
+  if (invoice) body = invoiceAccount ? invoiceNote(body) : body || defaultInvoiceWording;
   return renderToBuffer(<Document title={fields.title} author="BinaHub" subject={number}>
     <Page size="A4" style={styles.page}>
       <View style={styles.masthead} wrap={false}>
@@ -159,14 +160,11 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
         </View>
       </View>}
       <DocumentText value={body} />
-      {kind !== "bap" && (fields.bankAccountNumber || fields.paymentInstructions) && <View style={styles.payment}>
-        <Text style={styles.clause} minPresenceAhead={36}>Instruksi Pembayaran</Text>
-        {fields.bankAccountNumber && <View wrap={false}>
-          <View style={styles.detailRow}><Text style={styles.detailLabel}>Bank</Text><Text style={styles.detailValue}>{fields.bankName}</Text></View>
-          <View style={styles.detailRow}><Text style={styles.detailLabel}>Nomor rekening</Text><Text style={styles.bankNumber}>{fields.bankAccountNumber}</Text></View>
-          <View style={styles.detailRow}><Text style={styles.detailLabel}>Atas nama</Text><Text style={styles.detailValue}>{fields.bankAccountHolder}</Text></View>
-        </View>}
-        {fields.paymentInstructions && <DocumentText value={fields.paymentInstructions} />}
+      {kind !== "bap" && fields.paymentInstructions && <DocumentText value={fields.paymentInstructions} />}
+      {invoiceAccount && <View wrap={false}>
+        <Text style={styles.text}>Pembayaran mohon dapat ditransfer ke:</Text>
+        <Text style={styles.invoiceAccount}>{invoiceAccount}</Text>
+        <Text style={styles.text}>Terima kasih.</Text>
       </View>}
       <View style={styles.signatureRow} wrap={false}>
         <View style={styles.signature}>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { documentEditor, documentForPdf, loadDocumentContext, saveDocumentDraft } from "@/lib/consultant/documents";
+import { documentEditor, documentForPdf, documentOverview, loadDocumentContext, saveDocumentDraft } from "@/lib/consultant/documents";
 import { documentKind } from "@/lib/consultant/document-template";
 import { consultantBody, consultantFailure, consultantHeaders, consultantJson, requireConsultant } from "@/lib/consultant/http";
 
@@ -11,6 +11,9 @@ export async function GET(req: NextRequest, ctx: Context) {
   try {
     const actor = await requireConsultant(req);
     const id = z.uuid().parse((await ctx.params).id);
+    if (req.nextUrl.searchParams.get("view") === "overview") {
+      return consultantJson(documentOverview(await loadDocumentContext(actor.id, id)));
+    }
     const kind = documentKind.parse(req.nextUrl.searchParams.get("kind"));
     const rawTerm = req.nextUrl.searchParams.get("term");
     const term = rawTerm === null ? undefined : z.coerce.number().int().min(1).max(12).parse(rawTerm);

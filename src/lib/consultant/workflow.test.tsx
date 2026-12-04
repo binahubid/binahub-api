@@ -42,6 +42,7 @@ import { consultantProposalCode, consultantProposalFilename, consultantProposalP
 import { readConsultantRecommendation, recommendationCard, suggestConsultantPrograms } from "./recommendation";
 import { requiresDiscountApproval, requiresProposalPriceRefresh } from "./pricing";
 import { defaultDocumentWording, documentDraftInput, documentWording } from "./document-template";
+import { documentOverview, type ConsultantDocument } from "./documents";
 import { renderConsultantDocument } from "./document-pdf";
 import { getConsultantEmailIdentity, processConsultantMessage, queueConsultantMessage } from "./messages";
 import { OutreachSuppressedError } from "@/lib/email-service";
@@ -419,17 +420,33 @@ describe("Consultant proposal and email workflow", () => {
       },
     });
     const term = kind === "skp" ? undefined : finalTerm;
-    expect(draft.fields.bankAccountNumber).toBe("00123456789");
-    const content = documentWording(draft.fields, total, term);
+    expect(draft.fields.bankAccountNumber).toBe("001-2345 6789");
+    const content = documentWording(kind, draft.fields, total, term);
     expect(content).toContain("Catatan tambahan yang disesuaikan oleh konsultan.");
     expect(content).not.toMatch(/\[\[(NILAI|TERMIN)\]\]/);
-    if (kind === "skp") expect(content).toContain("Rp25.000.000 (dua puluh lima juta rupiah)");
+    if (kind === "skp") {
+      expect(content).toContain("Rp25.000.000 (dua puluh lima juta rupiah)");
+      expect(content).toContain("Pembayaran dapat ditransfer ke rekening Bank Contoh no. 001-2345 6789 a.n. PT BinaHub Solusi Transformasi.");
+    }
     if (kind === "bap") expect(content).toContain("Rp12.500.000 (dua belas juta lima ratus ribu rupiah)");
-    const bytes = await renderConsultantDocument({
+    const document: ConsultantDocument = {
       id: "c2a49fb8-5f55-45a8-b8c7-826f99f9aed2", kind, term_index: draft.termIndex,
       number: draft.fields.number, revision: 1, skp_revision: draft.skpRevision, updated_at: "2027-01-12T00:00:00Z",
       payload: { fields: draft.fields, content, amountIdr: term?.amountIdr ?? total, term, skpNumber: term ? "BH/SKP/CONTOH" : undefined },
-    });
+    };
+    if (kind === "skp") {
+      const skp = { ...document, revision: 2 };
+      const invoice = { ...document, kind: "invoice" as const, term_index: 1, skp_revision: 2 };
+      const bap = { ...document, kind: "bap" as const, term_index: 2, skp_revision: 1 };
+      expect(documentOverview({ total, skp, drafts: [skp, invoice, bap] })).toMatchObject({
+        total, skp: { revision: 2, stale: false },
+        terms: [
+          { index: 1, basis: "advance", invoice: { stale: false }, bap: null },
+          { index: 2, basis: "after_delivery", invoice: null, bap: { stale: true } },
+        ],
+      });
+    }
+    const bytes = await renderConsultantDocument(document);
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
     const records = bytes.toString("latin1");
     expect(records).toContain("/MediaBox [0 0 595.280029 841.890015]");

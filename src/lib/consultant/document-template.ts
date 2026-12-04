@@ -12,6 +12,7 @@ export const documentTitles: Record<DocumentKind, string> = {
 const shortText = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(400);
 export const legacyBapIntroduction = "Pada tanggal yang tercantum di atas, kami yang bertanda tangan di bawah ini menyatakan serah terima pekerjaan sebagai berikut.";
+export const defaultInvoiceWording = "Mohon melakukan pembayaran sesuai rincian tagihan dan tanggal jatuh tempo yang tercantum. Terima kasih.";
 const amount = z.number().int().positive().max(100_000_000_000_000);
 const termSchema = z.object({
   name: shortText,
@@ -51,15 +52,17 @@ export const documentDraftInput = z.object({
     paymentInstructions: z.string().trim().max(1000),
     bankName: optionalText.default(""),
     bankAccountHolder: optionalText.default(""),
-    bankAccountNumber: z.string().trim().max(40).transform(value => value.replace(/[\s-]/g, ""))
-      .refine(value => /^\d{0,32}$/.test(value)).default(""),
-    wording: z.string().trim().min(1).max(14000),
+    bankAccountNumber: z.string().trim().max(40).transform(value => value.replace(/[ \t]+/g, " "))
+      .refine(value => value === "" || (/^\d+(?:[ -]\d+)*$/.test(value) && value.replace(/[ -]/g, "").length <= 32)).default(""),
+    wording: z.string().trim().max(14000),
     terms: z.array(termSchema).max(12),
     items: z.array(itemSchema).max(12),
   }).strict(),
-}).strict().refine(value => value.kind === "skp"
-  ? value.termIndex === 0 && value.skpRevision === null
-  : value.termIndex > 0 && value.skpRevision !== null);
+}).strict()
+  .refine(value => value.kind === "skp"
+    ? value.termIndex === 0 && value.skpRevision === null
+    : value.termIndex > 0 && value.skpRevision !== null)
+  .refine(value => value.kind === "invoice" || value.fields.wording.length > 0);
 export type DocumentFields = z.infer<typeof documentDraftInput>["fields"];
 
 export const documentDate = (value: string) => new Intl.DateTimeFormat("id-ID", {
@@ -83,9 +86,7 @@ function numberWords(value: number): string {
 export function defaultDocumentWording(kind: DocumentKind, data: {
   client: string; programs: string; schedule: string; location: string; scope: string; participants: number;
 }) {
-  if (kind === "invoice") {
-    return "Mohon melakukan pembayaran sesuai rincian tagihan dan tanggal jatuh tempo yang tercantum. Terima kasih.";
-  }
+  if (kind === "invoice") return "";
   if (kind === "bap") {
     return [
       `PIHAK PERTAMA telah melaksanakan pekerjaan ${data.programs} pada ${data.schedule}, berlokasi di ${data.location}, untuk ${data.participants} peserta, dan telah menyerahkan hasil pekerjaan kepada PIHAK KEDUA.`,
@@ -104,12 +105,26 @@ export function defaultDocumentWording(kind: DocumentKind, data: {
   ].join("\n\n");
 }
 
-export function documentWording(fields: DocumentFields, total: number, term?: PaymentTerm) {
+export function documentBankWording(kind: "skp" | "invoice", fields: DocumentFields) {
+  const { bankName, bankAccountNumber, bankAccountHolder } = fields;
+  if (!bankName || !bankAccountNumber || !bankAccountHolder) return "";
+  if (kind === "invoice") return `${bankAccountHolder}, ${bankName} no. ${bankAccountNumber}`;
+  return `Pembayaran dapat ditransfer ke rekening ${bankName} no. ${bankAccountNumber} a.n. ${bankAccountHolder}.`;
+}
+
+export function invoiceNote(value: string) {
+  if (value === defaultInvoiceWording) return "";
+  return value.startsWith(defaultInvoiceWording + "\n") ? value.slice(defaultInvoiceWording.length).trimStart() : value;
+}
+
+export function documentWording(kind: DocumentKind, fields: DocumentFields, total: number, term?: PaymentTerm) {
   const value = term?.amountIdr ?? total;
   const formatted = `${proposalMoney(value)} (${numberWords(value)} rupiah)`;
   const paymentTerms = fields.terms.map(item =>
     `- ${item.name} · ${proposalMoney(item.amountIdr)} · ${item.basis === "advance" ? "sebelum pelaksanaan" : "setelah pekerjaan diterima"} · jatuh tempo ${documentDate(item.dueOn)}`).join("\n");
-  return fields.wording.replaceAll("[[NILAI]]", () => formatted).replaceAll("[[TERMIN]]", () => paymentTerms);
+  const bank = kind === "skp" ? documentBankWording(kind, fields) : "";
+  return fields.wording.replaceAll("[[NILAI]]", () => formatted)
+    .replaceAll("[[TERMIN]]", () => [paymentTerms, bank].filter(Boolean).join("\n\n"));
 }
 
 export function invoiceTerbilang(value: number) {

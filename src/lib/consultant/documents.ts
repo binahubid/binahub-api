@@ -7,7 +7,7 @@ import type { DeliveryPreparation } from "./delivery";
 import type { ProposalSnapshot } from "./proposal";
 import {
   defaultDocumentWording, documentDate, documentDraftInput, documentTitles, documentWording, formatToday,
-  legacyBapIntroduction,
+  invoiceNote, legacyBapIntroduction,
   type DocumentFields, type DocumentKind, type PaymentTerm,
 } from "./document-template";
 
@@ -48,6 +48,33 @@ export async function loadDocumentContext(actor: string, leadId: string) {
 }
 
 type Context = Awaited<ReturnType<typeof loadDocumentContext>>;
+
+function draftStatus(draft?: ConsultantDocument, skpRevision?: number) {
+  return draft ? {
+    revision: draft.revision,
+    updatedAt: draft.updated_at,
+    stale: draft.kind !== "skp" && draft.skp_revision !== skpRevision,
+  } : null;
+}
+
+export function documentOverview({ drafts, skp, total }: Pick<Context, "drafts" | "skp" | "total">) {
+  return {
+    total,
+    skp: draftStatus(skp),
+    terms: (skp?.payload.fields.terms ?? []).map((term, index) => {
+      const termIndex = index + 1;
+      const find = (kind: DocumentKind) => draftStatus(
+        drafts.find(draft => draft.kind === kind && draft.term_index === termIndex), skp?.revision,
+      );
+      return {
+        ...term, index: termIndex,
+        invoice: find("invoice"),
+        bap: term.basis === "after_delivery" ? find("bap") : null,
+      };
+    }),
+  };
+}
+
 function bankDetails(fields?: DocumentFields) {
   return {
     bankName: fields?.bankName || "",
@@ -76,7 +103,6 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
   const selectedTerm = kind === "skp" ? 0 : termIndex ?? availableTerms[0]?.index;
   const term = selectedTerm === undefined ? undefined : termForDocument(context, kind, selectedTerm);
   const saved = drafts.find(d => d.kind === kind && d.term_index === selectedTerm);
-  const stale = !!saved && kind !== "skp" && saved.skp_revision !== skp?.revision;
   const skpFields = skp?.payload.fields;
   const bank = bankDetails(kind === "bap" ? undefined : skpFields);
   const programs = snapshot.programs.map(p => p.name).join(", ");
@@ -117,8 +143,9 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
       ...(kind === "bap" && saved?.payload.fields.wording.startsWith(legacyBapIntroduction) ? {
         wording: saved.payload.fields.wording.slice(legacyBapIntroduction.length).trimStart(),
       } : {}),
+      ...(kind === "invoice" ? { wording: invoiceNote(saved?.payload.fields.wording ?? "") } : {}),
     },
-    saved: saved ? { revision: saved.revision, updatedAt: saved.updated_at, stale } : null,
+    saved: draftStatus(saved, skp?.revision),
   };
 }
 
@@ -145,7 +172,7 @@ export async function saveDocumentDraft(actor: string, leadId: string, raw: unkn
   if (tokens.some(token => fields.wording.split(token).length !== 2))
     throw new ConsultantError("CONSULTANT_DOCUMENT_PLACEHOLDER", 422);
   const amountIdr = term?.amountIdr ?? context.total;
-  const content = documentWording(fields, context.total, term);
+  const content = documentWording(kind, fields, context.total, term);
   const doc = await consultantRPC<ConsultantDocument>("consultant_save_document_draft", {
     p_actor: actor, p_lead: leadId, p_workspace_version: input.workspaceVersion, p_proposal: input.proposalId,
     p_kind: kind, p_term: termIndex, p_number: fields.number, p_revision: input.revision, p_skp_revision: input.skpRevision,
