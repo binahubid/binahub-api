@@ -30,10 +30,15 @@ describe('assessment worker', () => {
     expect(mocks.email).toHaveBeenCalledOnce();
     expect(mocks.writes.some(w => w.patch.result_email_id === 'mail')).toBe(true);
   });
-  it('retries an AI failure without contacting the email provider', async () => {
+  it('calculates and delivers the narrative while the AI provider is unavailable', async () => {
     mocks.ai.mockRejectedValue(new Error('AI timeout'));
-    expect(await processAssessmentJob('a')).toMatchObject({ status: 'pending' });
-    expect(mocks.email).not.toHaveBeenCalled();
+    expect(await processAssessmentJob('a')).toMatchObject({ status: 'completed' });
+    expect(mocks.ai).not.toHaveBeenCalled();
+    expect(mocks.pdf).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+      scores: expect.objectContaining({ overall: 60 }),
+      archetype: 'Developing Operator',
+    }), expect.anything());
+    expect(mocks.email).toHaveBeenCalledOnce();
   });
   it('retries PDF creation rather than announcing an absent attachment', async () => {
     mocks.pdf.mockRejectedValue(new Error('Render failed'));
@@ -45,9 +50,11 @@ describe('assessment worker', () => {
     expect(await processAssessmentJob('a')).toMatchObject({ status: 'uncertain' });
     expect(mocks.writes.some(w => w.patch.status === 'pending')).toBe(false);
   });
-  it('reuses saved AI output after an interrupted analysis phase', async () => {
+  it('rebuilds the report from scores when a legacy job contains AI output', async () => {
     mocks.rpc.mockResolvedValue({ data: [{ assessment_id: 'a', lease_token: 'lease', attempts: 2, ai_result: analysis }], error: null });
-    await processAssessmentJob('a'); expect(mocks.ai).not.toHaveBeenCalled();
+    await processAssessmentJob('a');
+    expect(mocks.ai).not.toHaveBeenCalled();
+    expect(mocks.pdf.mock.calls[0][1].recommendations).toHaveLength(6);
   });
   it('does nothing when another worker already owns the job', async () => {
     mocks.rpc.mockResolvedValue({ data: [], error: null });

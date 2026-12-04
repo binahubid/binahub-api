@@ -87,7 +87,7 @@ describe('guest HTTP private boundaries',()=>{
   });
   it('exchanges a link for an HttpOnly scoped cookie; denies expired links and guessed result access',async()=>{
     const res=await resultPOST(req('POST',{token:key}),params);expect(res.status).toBe(200);
-    expect(res.headers.get('set-cookie')).toMatch(/HttpOnly/);expect(res.headers.get('set-cookie')).toMatch(/SameSite=lax/i);expect(res.headers.get('set-cookie')).toContain('Max-Age=1800');
+    expect(res.headers.get('set-cookie')).toMatch(/HttpOnly/);expect(res.headers.get('set-cookie')).toMatch(/SameSite=lax/i);expect(res.headers.get('set-cookie')).toContain('Max-Age=' + 31 * 24 * 60 * 60);
     expect((await resultGET(req(),params)).status).toBe(404);
     deps.rpc.mockResolvedValueOnce({data:null,error:{message:'PE_LINK_EXPIRED private SQL'}});
     const expired=await resultPOST(req('POST',{token:key}),params);expect(expired.status).toBe(410);expect(JSON.stringify(await expired.json())).not.toContain('private SQL');

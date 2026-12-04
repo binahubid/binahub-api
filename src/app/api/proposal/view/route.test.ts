@@ -71,12 +71,9 @@ describe("proposal view delivery", () => {
     const payload = await response.json();
     expect(response.status).toBe(200);
     expect(payload.company).toBe("Acme");
-    expect(payload.proposal.commercialSnapshot.items[0]).toEqual({
-      name: "Leadership Essentials",
-      quantity: 2,
-      pricingUnit: "batch",
-    });
-    expect(payload.proposal.commercialSnapshot.totalBeforeTax).toBeUndefined();
+    expect(payload.proposal.selectedSolutions[0]).toMatchObject({ name: "Leadership Essentials" });
+    expect(payload.proposal).not.toHaveProperty("commercialSnapshot");
+    expect(JSON.stringify(payload)).not.toMatch(/10000000|20000000|totalBeforeTax/);
     expect(JSON.stringify(payload)).not.toContain("rani@example.com");
     expect(JSON.stringify(payload)).not.toContain("basePrice");
   });
@@ -88,10 +85,14 @@ describe("proposal view delivery", () => {
     expect(response.headers.get("content-disposition")).toContain("attachment");
     expect(mocks.pdf).toHaveBeenCalledWith(
       storedProposal.form_data,
-      storedProposal.proposal_data,
+      expect.objectContaining({
+        documentKind: "preliminary",
+        selectedSolutions: [expect.objectContaining({ name: "Leadership Essentials" })],
+      }),
       "id",
       storedProposal.proposal_sent_at,
     );
+    expect(mocks.pdf.mock.calls[0][1]).not.toHaveProperty("commercialSnapshot");
   });
 
   it("does not expose drafts that have not been sent", async () => {
