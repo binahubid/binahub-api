@@ -8,6 +8,7 @@ export const documentTitles: Record<DocumentKind, string> = {
   invoice: "Invoice",
   bap: "Berita Acara Serah Terima Pekerjaan",
 };
+export const skpSigner = { name: "Bilal Dwi Nugraha", role: "CEO" } as const;
 
 const shortText = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(400);

@@ -452,6 +452,11 @@ describe("Consultant proposal and email workflow", () => {
     expect(records).toContain("/MediaBox [0 0 595.280029 841.890015]");
     expect(records).toMatch(/\+ArialMT/);
     expect(records).toMatch(/\+Arial-BoldMT/);
+    if (kind === "skp" && process.env.CONSULTANT_PDF_FIXTURE === "true") {
+      mkdirSync("tmp/pdfs", { recursive: true });
+      writeFileSync("tmp/pdfs/consultant-skp-approved-synthetic.pdf",
+        await renderConsultantDocument(document, { issued: true, approvedAt: "2027-01-12T06:00:00Z" }));
+    }
     if (process.env.CONSULTANT_PDF_FIXTURE === "true") {
       mkdirSync("tmp/pdfs", { recursive: true });
       writeFileSync(`tmp/pdfs/consultant-${kind}-synthetic.pdf`, bytes);

@@ -55,10 +55,10 @@ export function consultantEmailReady() {
 }
 const consultantSenderName = (name: string) => `${name} | BinaHub`;
 
-async function readConsultantSender(detail: ConsultantDetail) {
+export async function readConsultantSender(detail: Pick<ConsultantDetail, "record">, purpose: "outreach" | "document" = "outreach") {
   if (!detail.record.assigneeId)
     throw new ConsultantError("CONSULTANT_INVALID_MEMBER", 409);
-  if (!consultantEmailReady())
+  if (purpose === "outreach" ? !consultantEmailReady() : !process.env.RESEND_API_KEY)
     throw new ConsultantError("CONSULTANT_EMAIL_SETUP", 409);
   const { data: member, error } = await createServerSupabase()
     .from("consultant_members")

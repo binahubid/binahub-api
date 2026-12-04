@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { PDFBrand, pdfColors, pdfStyles } from "@/lib/pdf-brand";
-import { defaultInvoiceWording, documentBankWording, documentDate, documentWording, invoiceNote, invoiceTerbilang, legacyBapIntroduction } from "./document-template";
+import { defaultInvoiceWording, documentBankWording, documentDate, documentWording, invoiceNote, invoiceTerbilang, legacyBapIntroduction, skpSigner } from "./document-template";
 import type { ConsultantDocument } from "./documents";
 import { proposalMoney } from "./pricing";
 
@@ -65,6 +65,8 @@ const styles = StyleSheet.create({
   signatureRow: { flexDirection: "row", gap: 24, marginTop: 20 },
   signature: { flex: 1 },
   signatureName: { paddingTop: 4, fontWeight: 700, color: pdfColors.navy, borderTopWidth: 0.65, borderTopColor: pdfColors.rule, marginTop: 36 },
+  approvedName: { marginTop: 16, marginBottom: 4, fontSize: 12, fontWeight: 700, color: pdfColors.navy },
+  approvedAt: { marginTop: 4, color: pdfColors.muted },
   invoiceAccount: { marginBottom: 8, fontWeight: 700 },
   footerLabel: { ...pdfStyles.footerLabel, fontSize: 11 },
   footerPage: { ...pdfStyles.footerPage, fontSize: 11, height: 16 },
@@ -95,21 +97,23 @@ function Party({ caption, name, role, company, domicile }: {
 
 const bapWeekday = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" });
 
-export function renderConsultantDocument(doc: ConsultantDocument) {
+export function renderConsultantDocument(doc: ConsultantDocument, options: { issued?: boolean; approvedAt?: string } = {}) {
   const { kind, number, payload } = doc;
   const { fields, term, skpNumber, amountIdr, content } = payload;
+  const { issued = false, approvedAt } = options;
   const invoice = kind === "invoice";
   const bap = kind === "bap";
   const invoiceAccount = invoice ? documentBankWording("invoice", fields) : "";
   let body = kind === "skp" ? documentWording(kind, fields, amountIdr) : content;
   if (bap && body.startsWith(legacyBapIntroduction)) body = body.slice(legacyBapIntroduction.length).trimStart();
   if (invoice) body = invoiceAccount ? invoiceNote(body) : body || defaultInvoiceWording;
-  return renderToBuffer(<Document title={fields.title} author="BinaHub" subject={number}>
+  return renderToBuffer(<Document title={fields.title} author="BinaHub" subject={number}
+    creationDate={new Date(doc.updated_at)} modificationDate={new Date(approvedAt ?? doc.updated_at)}>
     <Page size="A4" style={styles.page}>
       <View style={styles.masthead} wrap={false}>
         <PDFBrand />
         <View style={styles.references}>
-          <Text style={styles.draft}>Draf</Text>
+          {!issued && <Text style={styles.draft}>Draf</Text>}
           <Text style={styles.number}>{number}</Text>
           <Text style={styles.reference}>{fields.issuedPlace ? `${fields.issuedPlace}, ` : ""}{documentDate(fields.issuedOn)}</Text>
           {fields.purchaseOrder && <Text style={styles.reference}>PO {fields.purchaseOrder}</Text>}
@@ -169,8 +173,16 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
       <View style={styles.signatureRow} wrap={false}>
         <View style={styles.signature}>
           <Text>{fields.senderCaption}</Text><Text>{organization}</Text>
-          <Text style={styles.signatureName}>{fields.senderName}</Text>
-          {fields.senderRole && <Text>{fields.senderRole}</Text>}
+          {kind === "skp" && issued ? <>
+            <Text style={approvedAt ? styles.approvedName : styles.signatureName}>{skpSigner.name}</Text>
+            <Text>{skpSigner.role}</Text>
+            {approvedAt && <Text style={styles.approvedAt}>Disetujui melalui Portal BinaHub pada {new Intl.DateTimeFormat("id-ID", {
+              dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta",
+            }).format(new Date(approvedAt))} WIB.</Text>}
+          </> : <>
+            <Text style={styles.signatureName}>{fields.senderName}</Text>
+            {fields.senderRole && <Text>{fields.senderRole}</Text>}
+          </>}
         </View>
         {!invoice && <View style={styles.signature}>
           <Text>{fields.clientCaption}</Text><Text>{fields.clientCompany}</Text>
@@ -179,7 +191,7 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
         </View>}
       </View>
       <View fixed style={pdfStyles.footer}>
-        <Text style={styles.footerLabel}>BinaHub | Draf dokumen proyek</Text>
+        <Text style={styles.footerLabel}>{issued ? "BinaHub | Dokumen proyek" : "BinaHub | Draf dokumen proyek"}</Text>
         <Text style={styles.footerPage} render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
       </View>
     </Page>

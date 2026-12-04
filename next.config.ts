@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
       '/api/konsultan/*', '/api/admin/proposals/preview', '/api/proposal/view',
     ].map(route => [route, pdfAssets])),
     '/api/konsultan/*/documents': [...pdfAssets, './private/pdf-fonts/*.ttf'],
+    '/api/admin/consultants/skp': [...pdfAssets, './private/pdf-fonts/*.ttf'],
     '/api/konsultan/materials/*': [
       './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs',
       './node_modules/@napi-rs/canvas-linux-x64-gnu/*.node',

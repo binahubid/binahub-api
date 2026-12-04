@@ -7,7 +7,7 @@ import type { DeliveryPreparation } from "./delivery";
 import type { ProposalSnapshot } from "./proposal";
 import {
   defaultDocumentWording, documentDate, documentDraftInput, documentTitles, documentWording, formatToday,
-  invoiceNote, legacyBapIntroduction,
+  invoiceNote, legacyBapIntroduction, skpSigner,
   type DocumentFields, type DocumentKind, type PaymentTerm,
 } from "./document-template";
 
@@ -47,10 +47,12 @@ export async function loadDocumentContext(actor: string, leadId: string) {
   return { record, workspace, agreement, proposal, snapshot, total: snapshot.total, drafts, skp: drafts.find(d => d.kind === "skp") };
 }
 
-type Context = Awaited<ReturnType<typeof loadDocumentContext>>;
+export type DocumentContext = Awaited<ReturnType<typeof loadDocumentContext>>;
+type Context = DocumentContext;
 
 function draftStatus(draft?: ConsultantDocument, skpRevision?: number) {
   return draft ? {
+    id: draft.id,
     revision: draft.revision,
     updatedAt: draft.updated_at,
     stale: draft.kind !== "skp" && draft.skp_revision !== skpRevision,
@@ -117,8 +119,8 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
     clientRole: skpFields?.clientRole || "",
     clientCompany: skpFields?.clientCompany || record.company || record.name || "",
     clientAddress: skpFields?.clientAddress || "",
-    senderName: kind === "bap" ? record.assigneeName : skpFields?.senderName || "",
-    senderRole: kind === "bap" ? "Konsultan BinaHub" : skpFields?.senderRole || "",
+    senderName: kind === "skp" ? skpSigner.name : record.assigneeName,
+    senderRole: kind === "skp" ? skpSigner.role : "Konsultan BinaHub",
     senderDomicile: "",
     senderCaption: kind === "bap" ? "PIHAK PERTAMA" : "Hormat kami",
     clientCaption: kind === "bap" ? "PIHAK KEDUA" : "Disetujui oleh",
@@ -144,6 +146,7 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
         wording: saved.payload.fields.wording.slice(legacyBapIntroduction.length).trimStart(),
       } : {}),
       ...(kind === "invoice" ? { wording: invoiceNote(saved?.payload.fields.wording ?? "") } : {}),
+      ...(kind === "skp" ? { senderName: skpSigner.name, senderRole: skpSigner.role } : {}),
     },
     saved: draftStatus(saved, skp?.revision),
   };
@@ -155,7 +158,7 @@ export async function saveDocumentDraft(actor: string, leadId: string, raw: unkn
   const context = await loadDocumentContext(actor, leadId);
   if (input.proposalId !== context.proposal.id) throw new ConsultantError("CONSULTANT_CONFLICT", 409);
   const term = termForDocument(context, kind, termIndex);
-  const fields = kind === "skp" ? input.fields : {
+  const fields = kind === "skp" ? { ...input.fields, senderName: skpSigner.name, senderRole: skpSigner.role } : {
     ...input.fields,
     ...bankDetails(kind === "invoice" ? context.skp?.payload.fields : undefined),
   };
@@ -178,7 +181,7 @@ export async function saveDocumentDraft(actor: string, leadId: string, raw: unkn
     p_kind: kind, p_term: termIndex, p_number: fields.number, p_revision: input.revision, p_skp_revision: input.skpRevision,
     p_payload: { fields, content, amountIdr, ...(term ? { term, skpNumber: context.skp?.number } : {}) },
   });
-  return { revision: doc.revision, updatedAt: doc.updated_at, stale: false };
+  return { id: doc.id, revision: doc.revision, updatedAt: doc.updated_at, stale: false };
 }
 
 export function documentForPdf(context: Context, kind: DocumentKind, termIndex?: number) {

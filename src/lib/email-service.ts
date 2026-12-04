@@ -495,6 +495,20 @@ export async function sendOutreachEmail(
   return response;
 }
 
+export async function sendConsultantDocumentEmail(input: {
+  to: string; replyTo: string; senderName: string; subject: string; text: string;
+  filename: string; pdf: Buffer; dispatchId: string;
+}) {
+  const html = input.text.split("\n\n").map(paragraph => `<p>${escapeHtml(paragraph).replaceAll("\n", "<br>")}</p>`).join("");
+  return resend.emails.send({
+    from: proposalEmailSender(`${input.senderName} | BinaHub`),
+    to: input.to, replyTo: input.replyTo, subject: safeHeader(input.subject),
+    html: renderApprovedOutreachHtml(html, "recommendation"), text: input.text,
+    attachments: [{ filename: input.filename, content: input.pdf }],
+    tags: [{ name: "category", value: "consultant_document" }],
+  }, { idempotencyKey: `consultant-document/${input.dispatchId}` });
+}
+
 export async function sendAssociateInvitationEmail(
   to: string,
   name: string,

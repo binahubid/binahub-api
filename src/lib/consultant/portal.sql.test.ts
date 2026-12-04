@@ -101,6 +101,9 @@ beforeAll(async () => {
   await db.exec(readFileSync("supabase/migrations/0109_consultant_delivery_agreement.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0111_consultant_discount_approval.sql", "utf8"));
   await db.exec(readFileSync("supabase/migrations/0112_consultant_document_drafts.sql", "utf8"));
+  await db.exec(`create schema storage; create table storage.buckets(
+    id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);`);
+  await db.exec(readFileSync("supabase/migrations/0113_consultant_document_delivery.sql", "utf8"));
 }, 30000);
 beforeEach(async () => {
   await db.exec(
@@ -184,7 +187,10 @@ describe("SQL90/92–95 consultant portal authorization and workflow", () => {
       { name: "DP", amountIdr: 12_500_000, basis: "advance", dueOn: "2026-12-04" },
       { name: "Pelunasan", amountIdr: 12_500_000, basis: "after_delivery", dueOn: "2027-01-12" },
     ];
-    const first = { fields: { terms }, content: "Draf 1" };
+    const first = {
+      fields: { terms, bankName: "Bank Contoh", bankAccountNumber: "001234", bankAccountHolder: "PT Contoh" },
+      content: "Draf 1",
+    };
     await db.query("update consultant_proposals set status='sent' where id=$1", [quote.id]);
     await rpc("consultant_prepare_delivery", [alice, lead, 2, {
       confirmed: true, proposalId: quote.id, startDate: "2027-01-10", endDate: "2027-01-11",
@@ -193,7 +199,7 @@ describe("SQL90/92–95 consultant portal authorization and workflow", () => {
     await expect(write("skp", 0, 0, null, first, bob)).rejects.toThrow("CONSULTANT_NOT_ASSIGNED");
     await expect(write("skp", 0, 0, null, { fields: { terms: terms.slice(1) } })).rejects.toThrow("CONSULTANT_DOCUMENT_TERM_TOTAL");
     await expect(write("invoice", 1, 0, 1, { content: "Tagihan DP" })).rejects.toThrow("CONSULTANT_DOCUMENT_SKP_REQUIRED");
-    const created = await write("skp", 0, 0, null, first);
+    const created = await write("skp", 0, 0, null, first) as { id: string; revision: number };
     expect(created).toMatchObject({ revision: 1 });
     expect(await write("skp", 0, 0, null, first)).toEqual(created);
     await expect(write("bap", 1, 0, 1, { content: "BAP DP" })).rejects.toThrow("CONSULTANT_DOCUMENT_TERM_UNAVAILABLE");
@@ -208,6 +214,54 @@ describe("SQL90/92–95 consultant portal authorization and workflow", () => {
     expect(await write("invoice", 2, 1, 2, { content: "SKP baru" })).toMatchObject({ revision: 2 });
     expect((await db.query("select count(*)::int as drafts from consultant_document_drafts")).rows).toEqual([{ drafts: 4 }]);
     expect((await db.query(`select has_table_privilege('authenticated','consultant_document_drafts','select') as allowed`)).rows)
+      .toEqual([{ allowed: false }]);
+
+    const [dp, bap, final] = (await db.query<{ id: string; revision: number }>(
+      "select id,revision from consultant_document_drafts where kind<>'skp' order by term_index,kind",
+    )).rows;
+    // The DP and BAP drafts also need the new SKP revision before delivery.
+    for (const [kind, term] of [["invoice", 1], ["bap", 2]] as const)
+      await write(kind, term, 1, 2, { content: "Draf ditinjau ulang" });
+    const skp = { id: created.id, revision: 2 };
+    const advance = { ...dp, revision: 2 };
+    const acceptance = { ...bap, revision: 2 };
+    const path = (d: { id: string; revision: number }, digest: string) => `${d.id}/${d.revision}/${digest.repeat(64)}.pdf`;
+    const action = (d: { id: string; revision: number }, name: string, data: object, actor = alice) =>
+      rpc<{ send_id?: string; send_status?: string; returned_file?: string; signed_by?: string }>(
+        "consultant_document_action", [actor, lead, 3, d.id, d.revision, name, data],
+      );
+    const mail = { recipient: "client@example.invalid", senderId: alice };
+    const send = (d: { id: string; revision: number }, sendId = randomUUID()) =>
+      action(d, "send", { ...mail, sendId, file: path(d, "d") });
+    const finish = (d: { id: string }, id: string) => rpc("consultant_finish_document_send", [alice, d.id, id, "accepted", randomUUID()]);
+
+    await expect(action(skp, "record_return", { file: path(skp, "c") })).rejects.toThrow("CONSULTANT_DOCUMENT_SEND_REQUIRED");
+    await expect(send(skp)).rejects.toThrow("CONSULTANT_DOCUMENT_SIGNATURE_REQUIRED");
+    await action(skp, "request_signature", { file: path(skp, "a") });
+    await expect(write("skp", 0, 2, null, { ...first, content: "Harus terkunci" })).rejects.toThrow("CONSULTANT_DOCUMENT_LOCKED");
+    const signature = { file: path(skp, "b"), source: path(skp, "a"), signedAt: "2026-12-04T08:00:00Z" };
+    await expect(action(skp, "record_signature", signature, admin)).rejects.toThrow("CONSULTANT_DOCUMENT_SIGNER_FORBIDDEN");
+    for (const email of ["admin@binahub.id", "bilal.nugraha@binahub.id", "binahub.id@gmail.com"]) {
+      await db.query("update auth.users set email=$1 where id=$2", [email, admin]);
+      expect(await rpc("consultant_can_sign_skp", [admin])).toBe(true);
+    }
+    await expect(action(skp, "record_signature", signature, alice)).rejects.toThrow("CONSULTANT_DOCUMENT_SIGNER_FORBIDDEN");
+    expect((await action(skp, "record_signature", signature, admin)).signed_by).toBe(admin);
+    await expect(send(advance)).rejects.toThrow("CONSULTANT_DOCUMENT_RETURNED_SKP_REQUIRED");
+    const skpSend = await send(skp);
+    expect(await send(skp)).toMatchObject({ send_id: skpSend.send_id, send_status: "sending" });
+    await finish(skp, skpSend.send_id!);
+    expect(await send(skp)).toMatchObject({ send_id: skpSend.send_id, send_status: "accepted" });
+    await expect(action(skp, "record_return", { file: path(skp, "b") })).rejects.toThrow("CONSULTANT_DOCUMENT_SEND_REQUIRED");
+    expect(await action(skp, "record_return", { file: path(skp, "c") })).toMatchObject({ returned_file: path(skp, "c") });
+    const dpSend = await send(advance);
+    await finish(advance, dpSend.send_id!);
+    await expect(send(final)).rejects.toThrow("CONSULTANT_DOCUMENT_RETURNED_BAP_REQUIRED");
+    const bapSend = await send(acceptance);
+    await finish(acceptance, bapSend.send_id!);
+    await action(acceptance, "record_return", { file: path(acceptance, "c") });
+    expect(await send(final)).toMatchObject({ send_status: "sending" });
+    expect((await db.query("select has_table_privilege('authenticated','consultant_document_issues','select') as allowed")).rows)
       .toEqual([{ allowed: false }]);
   });
   it("wakes the bridge once for a completed payload and claims only that event", async () => {
