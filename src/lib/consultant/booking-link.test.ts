@@ -23,6 +23,9 @@ vi.mock("@/lib/consultant/service", () => ({
 vi.mock("@/lib/consultant/origin", () => ({
   withConsultantOrigins: (records: unknown[]) => records,
 }));
+vi.mock("@/lib/consultant/discount", () => ({
+  readDiscountRequests: async () => [],
+}));
 vi.mock("@/lib/consultant/recommendation", () => ({
   readConsultantRecommendation: async () => {
     if (!fixture.mailAvailable) throw new Error("Mail data unavailable");
