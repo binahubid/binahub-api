@@ -148,6 +148,7 @@ export function consultantFailure(error: unknown) {
     CONSULTANT_DOCUMENT_TERM_TOTAL: "Jumlah semua termin harus sama dengan nilai proposal yang disepakati.",
     CONSULTANT_DOCUMENT_INVOICE_TOTAL: "Jumlah seluruh baris tagihan harus sama dengan nilai termin di SKP.",
     CONSULTANT_DOCUMENT_INVOICE_DATE: "Tanggal invoice tidak boleh setelah jatuh tempo termin.",
+    CONSULTANT_DOCUMENT_BANK_REQUIRED: "Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.",
     CONSULTANT_DOCUMENT_SOURCE_CHANGED: "SKP berubah. Muat ulang dan tinjau draf berdasarkan SKP terbaru.",
     CONSULTANT_DOCUMENT_PLACEHOLDER: "Pertahankan penanda nilai dan termin masing-masing sekali agar angka tercetak dari data yang benar.",
     CONSULTANT_DOCUMENT_NUMBER_TAKEN: "Nomor ini sudah dipakai untuk dokumen lain.",

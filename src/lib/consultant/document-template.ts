@@ -11,6 +11,7 @@ export const documentTitles: Record<DocumentKind, string> = {
 
 const shortText = z.string().trim().min(1).max(200);
 const optionalText = z.string().trim().max(400);
+export const legacyBapIntroduction = "Pada tanggal yang tercantum di atas, kami yang bertanda tangan di bawah ini menyatakan serah terima pekerjaan sebagai berikut.";
 const amount = z.number().int().positive().max(100_000_000_000_000);
 const termSchema = z.object({
   name: shortText,
@@ -43,10 +44,15 @@ export const documentDraftInput = z.object({
     clientAddress: optionalText,
     senderName: shortText,
     senderRole: optionalText,
+    senderDomicile: optionalText.default(""),
     senderCaption: shortText,
     clientCaption: optionalText,
     purchaseOrder: optionalText,
     paymentInstructions: z.string().trim().max(1000),
+    bankName: optionalText.default(""),
+    bankAccountHolder: optionalText.default(""),
+    bankAccountNumber: z.string().trim().max(40).transform(value => value.replace(/[\s-]/g, ""))
+      .refine(value => /^\d{0,32}$/.test(value)).default(""),
     wording: z.string().trim().min(1).max(14000),
     terms: z.array(termSchema).max(12),
     items: z.array(itemSchema).max(12),
@@ -82,7 +88,6 @@ export function defaultDocumentWording(kind: DocumentKind, data: {
   }
   if (kind === "bap") {
     return [
-      "Pada tanggal yang tercantum di atas, kami yang bertanda tangan di bawah ini menyatakan serah terima pekerjaan sebagai berikut.",
       `PIHAK PERTAMA telah melaksanakan pekerjaan ${data.programs} pada ${data.schedule}, berlokasi di ${data.location}, untuk ${data.participants} peserta, dan telah menyerahkan hasil pekerjaan kepada PIHAK KEDUA.`,
       data.scope,
       "PIHAK KEDUA menyetujui bahwa PIHAK PERTAMA telah menyelesaikan pekerjaan dan dapat mengajukan tagihan senilai [[NILAI]].",

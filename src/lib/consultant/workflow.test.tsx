@@ -401,8 +401,10 @@ describe("Consultant proposal and email workflow", () => {
         title: { skp: "Surat Konfirmasi Pekerjaan – Team Building", bap: "Berita Acara Serah Terima Pekerjaan", invoice: "Invoice" }[kind],
         number: `BH/${kind.toUpperCase()}/CONTOH`, issuedPlace: "Jakarta", issuedOn: "2027-01-12",
         clientName: "Nadia Putri", clientCompany: "PT Contoh Karya", clientRole: "Manajer SDM", clientAddress: "Jakarta Selatan",
-        senderName: "Raka Pratama", senderRole: "Konsultan BinaHub", senderCaption: kind === "bap" ? "PIHAK PERTAMA" : "Hormat kami",
+        senderName: "Raka Pratama", senderRole: "Konsultan BinaHub", senderDomicile: "Jakarta Pusat",
+        senderCaption: kind === "bap" ? "PIHAK PERTAMA" : "Hormat kami",
         clientCaption: kind === "bap" ? "PIHAK KEDUA" : "Disetujui oleh", purchaseOrder: "PO-CONTOH-007", paymentInstructions: "",
+        bankName: "Bank Contoh", bankAccountNumber: "001-2345 6789", bankAccountHolder: "PT BinaHub Solusi Transformasi",
         wording: defaultDocumentWording(kind, {
           client: "Nadia Putri", programs: "Team Building", schedule: "11 Januari 2027", location: "Jakarta",
           scope: "- Perencanaan kegiatan team building\n- Penyediaan fasilitator dan alat\n- Pelaksanaan dan refleksi", participants: 30,
@@ -417,6 +419,7 @@ describe("Consultant proposal and email workflow", () => {
       },
     });
     const term = kind === "skp" ? undefined : finalTerm;
+    expect(draft.fields.bankAccountNumber).toBe("00123456789");
     const content = documentWording(draft.fields, total, term);
     expect(content).toContain("Catatan tambahan yang disesuaikan oleh konsultan.");
     expect(content).not.toMatch(/\[\[(NILAI|TERMIN)\]\]/);
@@ -428,7 +431,10 @@ describe("Consultant proposal and email workflow", () => {
       payload: { fields: draft.fields, content, amountIdr: term?.amountIdr ?? total, term, skpNumber: term ? "BH/SKP/CONTOH" : undefined },
     });
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
-    expect(bytes.toString("latin1")).toContain("/MediaBox [0 0 595.280029 841.890015]");
+    const records = bytes.toString("latin1");
+    expect(records).toContain("/MediaBox [0 0 595.280029 841.890015]");
+    expect(records).toMatch(/\+ArialMT/);
+    expect(records).toMatch(/\+Arial-BoldMT/);
     if (process.env.CONSULTANT_PDF_FIXTURE === "true") {
       mkdirSync("tmp/pdfs", { recursive: true });
       writeFileSync(`tmp/pdfs/consultant-${kind}-synthetic.pdf`, bytes);

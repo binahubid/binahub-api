@@ -1,41 +1,58 @@
 import React from "react";
-import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
-import { PDFBrand, PDFFooter, pdfColors, pdfStyles } from "@/lib/pdf-brand";
-import { proposalFont } from "@/lib/proposal-cover";
-import { documentDate, invoiceTerbilang } from "./document-template";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { Document, Font, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { PDFBrand, pdfColors, pdfStyles } from "@/lib/pdf-brand";
+import { documentDate, invoiceTerbilang, legacyBapIntroduction } from "./document-template";
 import type { ConsultantDocument } from "./documents";
 import { proposalMoney } from "./pricing";
 
 const organization = "PT BinaHub Solusi Transformasi";
+const fontFamily = "BinaHubDocumentArial";
+const installedArial = join(process.cwd(), "private", "pdf-fonts");
+const fontDirectory = process.platform === "win32" && !existsSync(join(installedArial, "arial.ttf"))
+  ? join(process.env.WINDIR ?? "C:/Windows", "Fonts")
+  : installedArial;
+
+Font.register({ family: fontFamily, fonts: [
+  { src: join(fontDirectory, "arial.ttf"), fontWeight: 400 },
+  { src: join(fontDirectory, "arialbd.ttf"), fontWeight: 700 },
+] });
+
 const styles = StyleSheet.create({
-  page: { ...pdfStyles.page, paddingTop: 36, fontFamily: proposalFont },
+  page: { ...pdfStyles.page, paddingTop: 36, fontFamily, fontSize: 11 },
   masthead: {
     flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start",
     paddingBottom: 4, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: pdfColors.navy,
   },
   references: { width: "53%", alignItems: "flex-end" },
-  draft: { fontSize: 9, fontWeight: 600, color: "#85540f", marginBottom: 4 },
-  reference: { color: pdfColors.muted, fontSize: 9.5, marginBottom: 4, textAlign: "right" },
-  number: { color: pdfColors.navy, fontSize: 10.5, fontWeight: 600, marginBottom: 4, textAlign: "right" },
-  title: { ...pdfStyles.title, fontSize: 24, marginBottom: 16 },
-  subject: { ...pdfStyles.title, fontSize: 20, marginTop: 4, marginBottom: 12 },
+  draft: { fontWeight: 700, color: "#85540f", marginBottom: 4 },
+  reference: { color: pdfColors.muted, marginBottom: 4, textAlign: "right" },
+  number: { color: pdfColors.navy, fontWeight: 700, marginBottom: 4, textAlign: "right" },
+  title: { fontSize: 12, fontWeight: 700, color: pdfColors.navy, marginBottom: 16 },
+  subject: { fontSize: 12, fontWeight: 700, color: pdfColors.navy, marginTop: 4, marginBottom: 12 },
   recipient: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 20, marginBottom: 16 },
   recipientDetails: { flex: 1 },
   dueDate: { width: "31%", alignItems: "flex-end" },
-  dueDateValue: { color: pdfColors.navy, fontSize: 13, fontWeight: 600, textAlign: "right" },
-  parties: { flexDirection: "row", gap: 24, marginBottom: 16 },
-  party: { flex: 1, borderTopWidth: 0.75, borderTopColor: pdfColors.rule, paddingTop: 8 },
-  partyHeading: { fontSize: 9.5, fontWeight: 600, color: pdfColors.muted, marginBottom: 4 },
-  person: { color: pdfColors.navy, fontWeight: 600, marginBottom: 4 },
+  dueDateValue: { color: pdfColors.navy, fontSize: 12, fontWeight: 700, textAlign: "right" },
+  parties: { marginVertical: 8 },
+  party: { marginBottom: 12 },
+  detailRow: { flexDirection: "row", marginBottom: 4 },
+  detailLabel: { width: 112, flexShrink: 0, color: pdfColors.muted },
+  detailValue: { flex: 1 },
+  partyDesignation: { marginTop: 4 },
+  designation: { fontWeight: 700, color: pdfColors.navy },
+  partyHeading: { fontWeight: 700, color: pdfColors.muted, marginBottom: 4 },
+  person: { color: pdfColors.navy, fontWeight: 700, marginBottom: 4 },
   secondary: { color: pdfColors.muted, marginTop: 4 },
   text: { marginBottom: 8 },
-  clause: { ...pdfStyles.sub, marginTop: 4, marginBottom: 8 },
+  clause: { fontSize: 12, fontWeight: 700, color: pdfColors.navy, marginTop: 4, marginBottom: 8 },
   bullet: { flexDirection: "row", marginBottom: 4 },
   bulletMarker: { width: 12, color: pdfColors.navy, flexShrink: 0 },
   bulletBody: { flex: 1 },
   table: { marginBottom: 16 },
   row: { flexDirection: "row", borderBottomWidth: 0.65, borderBottomColor: pdfColors.rule, paddingVertical: 8, paddingHorizontal: 8 },
-  tableHead: { backgroundColor: pdfColors.ice, color: pdfColors.navy, fontWeight: 600, fontSize: 9.5 },
+  tableHead: { backgroundColor: pdfColors.ice, color: pdfColors.navy, fontWeight: 700 },
   index: { width: "7%" },
   description: { width: "43%", paddingRight: 8 },
   qty: { width: "10%", textAlign: "right" },
@@ -44,10 +61,14 @@ const styles = StyleSheet.create({
   totalRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 20, paddingTop: 12 },
   words: { flex: 1, maxWidth: "53%" },
   total: { alignItems: "flex-end", width: "42%" },
-  totalValue: { textAlign: "right", fontWeight: 600, fontSize: 20, color: pdfColors.navy },
+  totalValue: { textAlign: "right", fontWeight: 700, fontSize: 12, color: pdfColors.navy },
   signatureRow: { flexDirection: "row", gap: 24, marginTop: 20 },
   signature: { flex: 1 },
-  signatureName: { paddingTop: 4, fontWeight: 600, color: pdfColors.navy, borderTopWidth: 0.65, borderTopColor: pdfColors.rule, marginTop: 36 },
+  signatureName: { paddingTop: 4, fontWeight: 700, color: pdfColors.navy, borderTopWidth: 0.65, borderTopColor: pdfColors.rule, marginTop: 36 },
+  payment: { paddingTop: 8, marginTop: 8, borderTopWidth: 0.65, borderTopColor: pdfColors.rule },
+  bankNumber: { flex: 1, fontWeight: 700, color: pdfColors.navy },
+  footerLabel: { ...pdfStyles.footerLabel, fontSize: 11 },
+  footerPage: { ...pdfStyles.footerPage, fontSize: 11, height: 16 },
 });
 
 function DocumentText({ value }: { value: string }) {
@@ -61,21 +82,27 @@ function DocumentText({ value }: { value: string }) {
   })}</View>;
 }
 
-function Party({ caption, name, role, company, address }: { caption: string; name: string; role: string; company: string; address?: string }) {
-  return <View style={styles.party}>
-    <Text style={styles.partyHeading}>{caption}</Text>
-    <Text style={styles.person}>{name}</Text>
-    <Text>{company}</Text>
-    {role && <Text style={styles.secondary}>{role}</Text>}
-    {address && <Text style={styles.secondary}>{address}</Text>}
+function Party({ caption, name, role, company, domicile }: {
+  caption: string; name: string; role: string; company: string; domicile?: string;
+}) {
+  return <View style={styles.party} wrap={false}>
+    <View style={styles.detailRow}><Text style={styles.detailLabel}>Nama</Text><Text style={styles.detailValue}>{name}</Text></View>
+    <View style={styles.detailRow}><Text style={styles.detailLabel}>Jabatan</Text><Text style={styles.detailValue}>{role || "—"}</Text></View>
+    <View style={styles.detailRow}><Text style={styles.detailLabel}>Perusahaan</Text><Text style={styles.detailValue}>{company}</Text></View>
+    <View style={styles.detailRow}><Text style={styles.detailLabel}>Berkedudukan</Text><Text style={styles.detailValue}>{domicile || "—"}</Text></View>
+    <Text style={styles.partyDesignation}>Selanjutnya disebut <Text style={styles.designation}>{caption}</Text></Text>
   </View>;
 }
+
+const bapWeekday = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" });
 
 export function renderConsultantDocument(doc: ConsultantDocument) {
   const { kind, number, payload } = doc;
   const { fields, term, skpNumber, amountIdr, content } = payload;
   const invoice = kind === "invoice";
   const bap = kind === "bap";
+  const body = bap && content.startsWith(legacyBapIntroduction)
+    ? content.slice(legacyBapIntroduction.length).trimStart() : content;
   return renderToBuffer(<Document title={fields.title} author="BinaHub" subject={number}>
     <Page size="A4" style={styles.page}>
       <View style={styles.masthead} wrap={false}>
@@ -105,11 +132,14 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
         <Text style={styles.partyHeading}>Perihal</Text>
         <Text style={styles.subject}>{fields.title}</Text>
       </View>}
-      {bap && <View style={styles.parties} wrap={false}>
+      {bap && <View style={styles.parties}>
+        <Text style={styles.text} minPresenceAhead={82}>
+          Pada hari ini, {bapWeekday.format(new Date(fields.issuedOn + "T00:00:00Z"))} tanggal {documentDate(fields.issuedOn)}, kami yang bertanda tangan di bawah ini.
+        </Text>
         <Party caption={fields.senderCaption} name={fields.senderName}
-          role={fields.senderRole} company={organization} />
+          role={fields.senderRole} company={organization} domicile={fields.senderDomicile} />
         <Party caption={fields.clientCaption} name={fields.clientName}
-          role={fields.clientRole} company={fields.clientCompany} address={fields.clientAddress} />
+          role={fields.clientRole} company={fields.clientCompany} domicile={fields.clientAddress} />
       </View>}
       {invoice && <View style={styles.table}>
         <View style={[styles.row, styles.tableHead]} wrap={false} minPresenceAhead={32}>
@@ -128,10 +158,15 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
             <Text style={styles.totalValue}>{proposalMoney(amountIdr)}</Text></View>
         </View>
       </View>}
-      <DocumentText value={content} />
-      {kind !== "bap" && fields.paymentInstructions && <View>
-        <Text style={styles.clause} minPresenceAhead={22}>Instruksi Pembayaran</Text>
-        <DocumentText value={fields.paymentInstructions} />
+      <DocumentText value={body} />
+      {kind !== "bap" && (fields.bankAccountNumber || fields.paymentInstructions) && <View style={styles.payment}>
+        <Text style={styles.clause} minPresenceAhead={36}>Instruksi Pembayaran</Text>
+        {fields.bankAccountNumber && <View wrap={false}>
+          <View style={styles.detailRow}><Text style={styles.detailLabel}>Bank</Text><Text style={styles.detailValue}>{fields.bankName}</Text></View>
+          <View style={styles.detailRow}><Text style={styles.detailLabel}>Nomor rekening</Text><Text style={styles.bankNumber}>{fields.bankAccountNumber}</Text></View>
+          <View style={styles.detailRow}><Text style={styles.detailLabel}>Atas nama</Text><Text style={styles.detailValue}>{fields.bankAccountHolder}</Text></View>
+        </View>}
+        {fields.paymentInstructions && <DocumentText value={fields.paymentInstructions} />}
       </View>}
       <View style={styles.signatureRow} wrap={false}>
         <View style={styles.signature}>
@@ -145,7 +180,10 @@ export function renderConsultantDocument(doc: ConsultantDocument) {
           {fields.clientRole && <Text>{fields.clientRole}</Text>}
         </View>}
       </View>
-      <PDFFooter label="BinaHub | Draf dokumen proyek" />
+      <View fixed style={pdfStyles.footer}>
+        <Text style={styles.footerLabel}>BinaHub | Draf dokumen proyek</Text>
+        <Text style={styles.footerPage} render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
+      </View>
     </Page>
   </Document>);
 }

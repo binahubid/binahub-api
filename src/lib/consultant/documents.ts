@@ -7,6 +7,7 @@ import type { DeliveryPreparation } from "./delivery";
 import type { ProposalSnapshot } from "./proposal";
 import {
   defaultDocumentWording, documentDate, documentDraftInput, documentTitles, documentWording, formatToday,
+  legacyBapIntroduction,
   type DocumentFields, type DocumentKind, type PaymentTerm,
 } from "./document-template";
 
@@ -47,6 +48,14 @@ export async function loadDocumentContext(actor: string, leadId: string) {
 }
 
 type Context = Awaited<ReturnType<typeof loadDocumentContext>>;
+function bankDetails(fields?: DocumentFields) {
+  return {
+    bankName: fields?.bankName || "",
+    bankAccountHolder: fields?.bankAccountHolder || "",
+    bankAccountNumber: fields?.bankAccountNumber || "",
+  };
+}
+
 function termForDocument(context: Context, kind: DocumentKind, termIndex: number) {
   if (kind === "skp") {
     if (termIndex !== 0) throw new ConsultantError("CONSULTANT_INVALID", 400);
@@ -69,6 +78,7 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
   const saved = drafts.find(d => d.kind === kind && d.term_index === selectedTerm);
   const stale = !!saved && kind !== "skp" && saved.skp_revision !== skp?.revision;
   const skpFields = skp?.payload.fields;
+  const bank = bankDetails(kind === "bap" ? undefined : skpFields);
   const programs = snapshot.programs.map(p => p.name).join(", ");
   const start = documentDate(agreement.startDate!);
   const schedule = agreement.startDate === agreement.endDate ? start : `${start} – ${documentDate(agreement.endDate!)}`;
@@ -83,10 +93,12 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
     clientAddress: skpFields?.clientAddress || "",
     senderName: kind === "bap" ? record.assigneeName : skpFields?.senderName || "",
     senderRole: kind === "bap" ? "Konsultan BinaHub" : skpFields?.senderRole || "",
+    senderDomicile: "",
     senderCaption: kind === "bap" ? "PIHAK PERTAMA" : "Hormat kami",
     clientCaption: kind === "bap" ? "PIHAK KEDUA" : "Disetujui oleh",
     purchaseOrder: skpFields?.purchaseOrder || "",
-    paymentInstructions: skpFields?.paymentInstructions || "",
+    paymentInstructions: kind === "bap" ? "" : skpFields?.paymentInstructions || "",
+    ...bank,
     wording: defaultDocumentWording(kind, {
       client: skpFields?.clientName || record.name, programs, schedule, location: agreement.location,
       scope: agreement.scope || snapshot.scopeNote, participants: snapshot.participants,
@@ -98,17 +110,31 @@ export function documentEditor(context: Context, kind: DocumentKind, termIndex?:
     kind, proposalId: proposal.id, proposalRevision: proposal.revision,
     workspaceVersion: workspace.version, skpRevision: kind === "skp" ? null : skp?.revision ?? null,
     company: record.company || record.name, total, selectedTerm: selectedTerm ?? null, term, availableTerms,
-    hasSkp: !!skp, fields: saved?.payload.fields ?? defaults,
+    hasSkp: !!skp,
+    fields: {
+      ...defaults, ...saved?.payload.fields,
+      ...(kind === "skp" ? {} : bank),
+      ...(kind === "bap" && saved?.payload.fields.wording.startsWith(legacyBapIntroduction) ? {
+        wording: saved.payload.fields.wording.slice(legacyBapIntroduction.length).trimStart(),
+      } : {}),
+    },
     saved: saved ? { revision: saved.revision, updatedAt: saved.updated_at, stale } : null,
   };
 }
 
 export async function saveDocumentDraft(actor: string, leadId: string, raw: unknown) {
   const input = documentDraftInput.parse(raw);
-  const { fields, kind, termIndex } = input;
+  const { kind, termIndex } = input;
   const context = await loadDocumentContext(actor, leadId);
   if (input.proposalId !== context.proposal.id) throw new ConsultantError("CONSULTANT_CONFLICT", 409);
   const term = termForDocument(context, kind, termIndex);
+  const fields = kind === "skp" ? input.fields : {
+    ...input.fields,
+    ...bankDetails(kind === "invoice" ? context.skp?.payload.fields : undefined),
+  };
+  if (kind === "skp" && (fields.bankName || fields.bankAccountHolder || fields.bankAccountNumber)
+    && !(fields.bankName && fields.bankAccountHolder && fields.bankAccountNumber))
+    throw new ConsultantError("CONSULTANT_DOCUMENT_BANK_REQUIRED", 422);
   if (kind === "skp" && (!fields.terms.length || fields.terms.reduce((sum, item) => sum + item.amountIdr, 0) !== context.total))
     throw new ConsultantError("CONSULTANT_DOCUMENT_TERM_TOTAL", 422);
   if (kind === "invoice" && (!fields.items.length || fields.items.reduce((sum, item) => sum + item.quantity * item.unitPriceIdr, 0) !== term!.amountIdr))
