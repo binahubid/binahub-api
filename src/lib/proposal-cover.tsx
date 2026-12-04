@@ -113,7 +113,7 @@ const reportThemes = {
 } as const;
 
 type EditorialProps = Omit<Props, "titleSizes"> & {
-  variant: keyof typeof reportThemes | "solution" | "delivery";
+  variant: keyof typeof reportThemes;
 };
 
 function ReportCoverArt({ variant }: { variant: keyof typeof reportThemes }) {
@@ -161,103 +161,12 @@ function ReportCoverArt({ variant }: { variant: keyof typeof reportThemes }) {
   </Svg>;
 }
 
-function SolutionCoverArt() {
-  return <Svg width="100%" height="100%" viewBox="0 0 960 540" preserveAspectRatio="none">
-    <Defs>
-      <LinearGradient id="solution-paper" x1="0%" y1="85%" x2="100%" y2="8%">
-        <Stop offset="0%" stopColor="#F1F8F1" />
-        <Stop offset="63%" stopColor="#EAF5ED" />
-        <Stop offset="100%" stopColor="#DAEEE8" />
-      </LinearGradient>
-    </Defs>
-    <Rect x={0} y={0} width={960} height={540} fill="url(#solution-paper)" />
-    <Path d="M422 553 C521 499 535 414 587 346 C634 284 747 276 788 330 C821 373 788 427 730 419 C655 410 644 321 692 247 C739 173 849 182 908 94 C933 56 948 15 991 -12" fill="none" stroke="#72A596" strokeWidth={69} strokeLinecap="round" />
-    <Path d="M431 563 C530 508 539 421 592 355 C645 291 749 286 782 335 C809 375 778 417 732 410 C668 398 658 320 705 255 C756 184 864 183 919 99 C945 60 957 20 1000 -5" fill="none" stroke="#E8F4E8" strokeWidth={1.6} strokeOpacity={.8} />
-    <Path d="M580 540 C635 478 680 495 721 507 C806 533 867 488 855 429 C847 376 873 338 960 301" fill="none" stroke="#A4C6AB" strokeWidth={51} strokeLinecap="round" />
-    <Path d="M602 540 C653 493 689 502 727 515 C814 543 875 490 862 424 C853 382 888 335 960 311" fill="none" stroke="#D7EADB" strokeWidth={1.1} />
-  </Svg>;
-}
-
-const deliveryArtwork = {
-  data: readFileSync(path.join(process.cwd(), "public/brand/report-section-folds.jpg")),
-  format: "jpg" as const,
-};
-
-function DeliveryCoverArt() {
-  return <View style={{ width: 500, height: 346, position: "relative", overflow: "hidden", backgroundColor: "#102C54" }}>
-    <PDFImage src={deliveryArtwork} style={{ width: 500, height: 346, objectFit: "cover" }} />
-    <View style={{ position: "absolute", top: 0, left: 0, width: 500, height: 346 }}>
-      <Svg width={500} height={346} viewBox="0 0 500 346">
-        <Path d="M500 0 H458 L332 346 H500Z" fill="#FAFBFD" />
-        <Path d="M157 0 H166 L35 346 H26Z M242 0 H249 L118 346 H111Z" fill="#FAFBFD" />
-        <Path d="M0 296H259L241 346H0Z" fill="#10274A" fillOpacity={.91} />
-        <Path d="M317 346L365 220H379L331 346Z" fill="#E1AB45" />
-      </Svg>
-    </View>
-  </View>;
-}
-
 export function EditorialCover({
-  variant, title, client, contact, sender, senderRole, issuedAt, reference, status, description, locale = "id",
+  variant, title, client, contact, sender, issuedAt, reference, status, description, locale = "id",
 }: EditorialProps) {
   const date = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" })
     .format(new Date(issuedAt));
   const preparedFor = locale === "en" ? "Prepared for" : "Disiapkan untuk";
-  const preparedBy = locale === "en" ? "Prepared by" : "Disusun oleh";
-
-  if (variant === "solution") return <Page size={presentationPage} wrap={false} style={{ fontFamily: proposalFont, color: "#153C39", backgroundColor: "#EAF5ED" }}>
-    <View style={{ width: 960, height: 540, position: "relative" }}>
-      <View style={{ position: "absolute", right: 0, top: 0, width: 960, height: 540 }}><SolutionCoverArt /></View>
-      <View style={{ padding: "32 48 0", width: 570 }}>
-        <PDFBrand />
-        <View style={{ marginTop: 41 }}>
-          {title.map(line => <Text key={line} style={{ fontSize: 81, fontWeight: 700, letterSpacing: -4.2, marginBottom: -10 }}>{line}</Text>)}
-        </View>
-        <View style={{ marginTop: 30, maxWidth: 375 }}>
-          {description && <Text style={{ fontSize: 14, fontWeight: 600 }}>{description}</Text>}
-          {status && <Text style={{ marginTop: 7, fontSize: 10, color: "#715A22" }}>{status}</Text>}
-        </View>
-      </View>
-      <View style={{ position: "absolute", left: 48, bottom: 55, width: 365, borderTopWidth: 1, borderTopColor: "#8CAEA6", paddingTop: 11 }}>
-        <Text style={{ fontSize: 9, color: "#3D6A65", fontWeight: 700, marginBottom: 6 }}>{preparedFor}</Text>
-        <Text style={{ fontSize: 17, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{client}</Text>
-        {contact && <Text style={{ fontSize: 10, marginTop: 4, maxLines: 1, textOverflow: "ellipsis" }}>{contact}</Text>}
-      </View>
-      <Text style={{ position: "absolute", right: 47, top: 36, fontSize: 10, fontWeight: 700 }}>{date}</Text>
-      <Text style={{ position: "absolute", left: 48, bottom: 24, fontSize: 8.5 }}>People. Learning. Elevated.</Text>
-    </View>
-  </Page>;
-
-  if (variant === "delivery") return <Page size={presentationPage} wrap={false} style={{ fontFamily: proposalFont, color: "#11284B", backgroundColor: "#FAFBFD" }}>
-    <View style={{ width: 960, height: 540, position: "relative" }}>
-      <View style={{ position: "absolute", top: 28, left: 46 }}><PDFBrand /></View>
-      <Text style={{ position: "absolute", top: 36, right: 46, fontSize: 10, color: "#3D5576" }}>{date}</Text>
-      <View style={{ position: "absolute", top: 94, left: 0 }}><DeliveryCoverArt /></View>
-      <View style={{ position: "absolute", top: 110, left: 483, width: 431 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 9, marginBottom: 14 }}>
-          <View style={{ backgroundColor: "#E1AB45", width: 33, height: 4 }} />
-          <Text style={{ fontSize: 10, fontWeight: 700, color: "#506785" }}>{reference}</Text>
-        </View>
-        {title.map(line => <Text key={line} style={{ fontSize: 58, fontWeight: 700, letterSpacing: -2.6, marginBottom: -5 }}>{line}</Text>)}
-        {description && <Text style={{ marginTop: 13, fontSize: 11 }}>{description}</Text>}
-      </View>
-      <View style={{ position: "absolute", top: 331, left: 483, right: 46, borderTopWidth: 1, borderTopColor: "#BCCDE2" }}>
-        <View style={{ paddingTop: 12 }}>
-          <Text style={{ fontWeight: 700, fontSize: 9, color: "#405779", marginBottom: 5 }}>{preparedFor}</Text>
-          <Text style={{ fontSize: 18, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{client}</Text>
-          {contact && <Text style={{ fontSize: 10, marginTop: 4, maxLines: 1, textOverflow: "ellipsis" }}>{contact}</Text>}
-        </View>
-        <View style={{ paddingTop: 14 }}>
-          <Text style={{ fontWeight: 700, fontSize: 9, color: "#405779", marginBottom: 5 }}>{preparedBy}</Text>
-          <Text style={{ fontSize: 14, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{sender || "BinaHub"}</Text>
-          {senderRole && <Text style={{ fontSize: 10, marginTop: 4 }}>{senderRole}</Text>}
-        </View>
-      </View>
-      <Text style={{ position: "absolute", bottom: 32, left: 46, fontSize: 9 }}>People. Learning. Elevated.</Text>
-      <View style={{ position: "absolute", bottom: 0, left: 0, right: 0, height: 13, backgroundColor: "#E1AB45" }} />
-    </View>
-  </Page>;
-
   const theme = reportThemes[variant];
   return <Page size="A4" wrap={false} style={{ fontFamily: proposalFont, color: theme.ink, backgroundColor: "#F8FAFD" }}>
     <View style={{ width: "100%", height: 841.89, paddingHorizontal: 43 }}>

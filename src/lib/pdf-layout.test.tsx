@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { EnterpriseAssessmentReport } from './assessment-report-enterprise';
 import { SignatureProposalReport } from './signature-proposal-report';
 import { SpinPDF } from './spin/pdf';
+import { proposalDesign } from './proposal-template';
 import type { SpinReport } from './spin/report';
 import { ProgramQuestionnaireReportDocument } from './program-questionnaire-report-document';
 import { TbosTeamReportDocument, TbosGroupReportDocument } from './tbos-report-document';
@@ -35,8 +36,9 @@ async function check(name: string, document: React.ReactElement, expected: strin
   for (const [i, page] of pages.entries()) {
     expect(nodes(page).some(n => n.type === 'IMAGE'), `${name} page ${i + 1} original logo`).toBe(true);
     if (i === 0) {
-      expect(page.box.width).toBeCloseTo(name.startsWith("proposal-") ? 960 : 595.28, 1);
-      expect(page.box.height).toBeCloseTo(name.startsWith("proposal-") ? 540 : 841.89, 1);
+      const presentation = name.startsWith("proposal-") || name.startsWith("rekomendasi");
+      expect(page.box.width).toBeCloseTo(presentation ? 960 : 595.28, 1);
+      expect(page.box.height).toBeCloseTo(presentation ? 540 : 841.89, 1);
       expect(content(page)).toContain('People. Learning. Elevated.');
       expect(content(page).replace(/\s+/g, ' ')).toContain(recipient);
     } else {
@@ -72,14 +74,17 @@ describe('Shared BinaHub PDF layout', () => {
     expect(content(page!)).toContain('Peta Hasil Diagnosis');
     expect(pages.map(content).join(' ')).not.toContain('AKHIR PROYEKSI RISIKO');
   }, 30000);
-  it.each(['commercial', 'preliminary'] as const)('paginates %s proposal rows and final section', async documentKind => {
-    await check(`proposal-${documentKind}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, documentKind, scope: Array.from({ length: 12 }, (_, i) => 'Komponen program ' + (i + 1)) }} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Diskusi dengan BinaHub']);
+  it.each([2, 5] as const)('paginates solution layout %s and keeps long scope and recommendations', async design => {
+    const identity = Array.from({ length: 20 }, (_, i) => "solution-fixture-" + i).find(key => proposalDesign("solution", key) === design)!;
+    await check(`proposal-solusi-${design}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, scope: Array.from({ length: 12 }, (_, i) => 'Komponen program ' + (i + 1)) }} identity={identity} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Diskusi dengan BinaHub']);
   }, 30000);
-  it.each([true, false])('renders the recommendation with/without catalog options: %s', async matched => {
-    const pages = await check(matched ? 'rekomendasi' : 'rekomendasi-belum-ditetapkan', <SpinPDF report={matched ? spin : { ...spin, solutions: [], investments: [] }} />, ['Rekomendasi pengembangan organisasi', 'Ringkasan arah pengembangan']);
+  it.each([1, 6] as const)('renders the recommendation with/without catalog options in layout %s', async design => {
+    const reference = Array.from({ length: 20 }, (_, i) => "SYNTHETIC-REPORT-" + i).find(key => proposalDesign("recommendation", key) === design)!;
+    const pages = await check(`rekomendasi-${design}`, <SpinPDF report={{ ...spin, reference }} />, ['Rekomendasi pengembangan organisasi', 'Ringkasan arah pengembangan']);
     const copy = pages.map(content).join(' ');
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
+    await check(`rekomendasi-belum-ditetapkan-${design}`, <SpinPDF report={{ ...spin, reference, solutions: [], investments: [] }} />, ['Opsi untuk konsultasi', 'Ringkasan arah pengembangan']);
   }, 30000);
   it('preserves a long questionnaire answer across pages', async () => {
     const questions = [{ id: 'q1', position: 1, question_type: 'long_text', prompt: 'Apa yang akan Anda terapkan?', required: true, options: null, correct_answer: null, points: 0, scale_min: null, scale_max: null }];

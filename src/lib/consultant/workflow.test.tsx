@@ -39,6 +39,7 @@ vi.mock("@/lib/email-service", () => ({
 
 import { buildConsultantProposal } from "./proposal";
 import { consultantProposalCode, consultantProposalFilename, consultantProposalPDF } from "./pdf";
+import { proposalDesign } from "../proposal-template";
 import { readConsultantRecommendation, recommendationCard, suggestConsultantPrograms } from "./recommendation";
 import { requiresDiscountApproval, requiresProposalPriceRefresh } from "./pricing";
 import { defaultDocumentWording, documentDraftInput, documentWording } from "./document-template";
@@ -348,7 +349,7 @@ describe("Consultant proposal and email workflow", () => {
     expect(snapshot).toMatchObject({ total: 53_500_000, pricedSubtotal: 53_500_000 });
   });
 
-  it("blocks unpriced add-ons and renders a PDF for a complete proposal with mixed prices", async () => {
+  it.each([3, 4] as const)("blocks unpriced add-ons and renders mixed prices with delivery layout %s", async design => {
     const { detail, input } = sample();
     expect(() => buildConsultantProposal(detail, {
       ...input, additionalComponents: [{ name: "Akomodasi fasilitator", amountIdr: null }],
@@ -368,7 +369,8 @@ describe("Consultant proposal and email workflow", () => {
       { name: "Sewa ruang pelatihan", amountIdr: 3500000 },
       { name: "Akomodasi fasilitator", amountIdr: 1_500_000 },
     ]);
-    const proposalId = "c2a49fb8-5f55-45a8-b8c7-826f99f9aed2";
+    const proposalId = Array.from({ length: 20 }, (_, i) => "c2a49fb8-5f55-45a8-b8c7-826f99f9ae" + String(i).padStart(2, "0"))
+      .find(key => proposalDesign("delivery", key) === design)!;
     const code = consultantProposalCode(snapshot.issuedAt, proposalId);
     expect(code).toMatch(/^BH\/\d{6}\/[A-F0-9]{10}$/);
     expect(consultantProposalFilename(snapshot.issuedAt, proposalId)).toContain(code.replaceAll("/", "-"));
@@ -388,7 +390,7 @@ describe("Consultant proposal and email workflow", () => {
     }
     if (process.env.CONSULTANT_PDF_FIXTURE === "true") {
       mkdirSync("tmp/pdfs", { recursive: true });
-      writeFileSync("tmp/pdfs/consultant-proposal-synthetic.pdf", bytes);
+      writeFileSync(`tmp/pdfs/consultant-proposal-synthetic-${design}.pdf`, bytes);
     }
   });
 

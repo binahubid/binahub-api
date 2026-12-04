@@ -80,10 +80,10 @@ export async function generatePDFBuffer(formData: AssessmentData, result: Assess
   return await renderToBuffer(<EnterpriseAssessmentReport formData={formData} result={assessmentAreaCopy(result)} locale={locale} />);
 }
 
-export async function generateProposalPDFBuffer(formData: AssessmentData, proposal: ProposalResult, locale: Locale = 'id', issuedAt?: string): Promise<Buffer> {
+export async function generateProposalPDFBuffer(formData: AssessmentData, proposal: ProposalResult, locale: Locale = 'id', issuedAt?: string, identity?: string): Promise<Buffer> {
   const { renderToBuffer } = await import('@react-pdf/renderer');
   const effectiveIssuedAt = issuedAt || new Date().toISOString();
-  return await renderToBuffer(<SignatureProposalReport formData={formData} proposal={proposal} locale={locale} issuedAt={effectiveIssuedAt} />);
+  return await renderToBuffer(<SignatureProposalReport formData={formData} proposal={proposal} locale={locale} issuedAt={effectiveIssuedAt} identity={identity} />);
 }
 
 

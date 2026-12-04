@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const locale = formData.locale === "en" ? "en" : "id";
   const proposal = publicSolutionProposal(data.proposal_data as ProposalResult, locale);
   if (request.nextUrl.searchParams.get("format") === "pdf") {
-    const pdf = await generateProposalPDFBuffer(formData, proposal, locale, data.proposal_sent_at);
+    const pdf = await generateProposalPDFBuffer(formData, proposal, locale, data.proposal_sent_at, assessmentId);
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         ...privateHeaders,

@@ -91,6 +91,7 @@ describe("proposal view delivery", () => {
       }),
       "id",
       storedProposal.proposal_sent_at,
+      assessmentId,
     );
     expect(mocks.pdf.mock.calls[0][1]).not.toHaveProperty("commercialSnapshot");
   });
