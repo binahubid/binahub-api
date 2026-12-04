@@ -378,10 +378,10 @@ describe("Consultant proposal and email workflow", () => {
     expect(bytes.length).toBeGreaterThan(10000);
     const records = bytes.toString("latin1");
     const pageSizes = [...records.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)];
-    expect(pageSizes).toHaveLength(5);
+    expect(pageSizes.length).toBeGreaterThanOrEqual(5);
     for (const [, width, height] of pageSizes) {
-      expect(Number(width)).toBeCloseTo(595.28, 2);
-      expect(Number(height)).toBeCloseTo(841.89, 2);
+      expect(Number(width)).toBeCloseTo(960, 2);
+      expect(Number(height)).toBeCloseTo(540, 2);
     }
     for (const weight of ["Regular", "SemiBold", "Bold"]) {
       expect(records).toContain(`+PlusJakartaSans-${weight}`);

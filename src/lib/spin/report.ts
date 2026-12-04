@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { SPIN_CATALOG } from './catalog';
-import { quoteSpinCatalogBase, SPIN_PRICE_VERSION } from './commercial';
-import { signatureDailyPricing } from '@/lib/signature-pricing';
-import { SPIN_DEFINITION, SpinError, spinInternalRules, spinNeeds } from './intake';
+import { SPIN_PRICE_VERSION } from './commercial';
+import { SPIN_DEFINITION, SpinError, spinInternalRules } from './intake';
 import { spinLabel, type SpinAnswers } from './form';
 import { buildSpinRecommendationResult } from './recommendation';
 
@@ -24,8 +23,40 @@ export const SpinReportSchema=z.object({version:z.literal('spin-report-v3-v1'),r
 export type SpinReport=z.infer<typeof SpinReportSchema>;
 export function readSpinReport(value:unknown){const parsed=SpinReportSchema.safeParse(value);if(!parsed.success)throw new SpinError('SPIN_INVALID_REPORT');return parsed.data;}
 export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string}) {
-  const {answers:a,selection}=input, rules=spinInternalRules(a,{status:input.status}),needs=spinNeeds(a,input.status);
+  const {answers:a,selection}=input, rules=spinInternalRules(a,{status:input.status});
   const label=(k:string)=>spinLabel(SPIN_DEFINITION,a,k);
+  const detail = (key: string) => a[key] == null ? '' : label(key).replace(/[.]+$/, '');
+  const sentence = (key: string, intro: string) => detail(key) ? intro + detail(key) + '.' : '';
+  const paragraph = (...parts: string[]) => parts.filter(Boolean).join(' ');
+  const summary = input.status !== 'confirmed' ? input.summary : {
+    situation: paragraph(
+      sentence('industry', 'Sektor usaha yang dicatat adalah '),
+      sentence('orgSize', 'Skala organisasi yang dipilih adalah '),
+      sentence('trigger', 'Kebutuhan ini muncul karena '),
+      sentence('audienceGroups', 'Peserta yang dituju mencakup '),
+      sentence('participantCount', 'Jumlah peserta yang direncanakan adalah '),
+    ) || input.summary.situation,
+    problem: paragraph(
+      sentence('problemCluster', 'Tim melaporkan tantangan terkait '),
+      sentence('symptoms', 'Kondisi yang diamati meliputi '),
+      sentence('example', 'Contoh yang disampaikan adalah '),
+      sentence('priorEfforts', 'Upaya yang sudah dicoba mencakup '),
+      sentence('priorOutcome', 'Hasil dari upaya tersebut adalah '),
+      sentence('barriers', 'Hambatan yang masih dihadapi mencakup '),
+    ) || input.summary.problem,
+    impact: paragraph(
+      sentence('effects', 'Dampak yang dirasakan meliputi '),
+      sentence('implications', 'Klien mengkhawatirkan '),
+      sentence('impactScope', 'Cakupan dampak yang dilaporkan adalah '),
+      sentence('impactFrequency', 'Frekuensi dampak yang dilaporkan adalah '),
+    ) || input.summary.impact,
+    outcome: paragraph(
+      a.outcomeHelp === 'help' ? 'Sasaran pengembangan akan dibahas bersama konsultan.'
+        : sentence('desiredOutcome', 'Hasil yang diharapkan adalah '),
+      sentence('benefits', 'Manfaat yang diprioritaskan meliputi '),
+      sentence('successMeasures', 'Kemajuan dapat diamati melalui '),
+    ) || input.summary.outcome,
+  };
   const blocked=!['A','B'].includes(rules.fitType)||rules.confidence==='low';
   const allCandidates=selection.publicReportDraft.recommendations;
   const candidates=blocked?[]:allCandidates.filter(program => !program.reviewReason);
@@ -37,7 +68,7 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
    ?'Sasaran pengembangan akan dirumuskan bersama. Opsi awal mengacu pada tantangan dan manfaat yang Anda harapkan.'
    :'Tantangan, sasaran, atau beberapa jawaban belum cukup selaras untuk menetapkan program secara pasti.');
   if (exploration.some(program => program.reviewReason === 'discovery')) {
-    reasons.push('Bahas sasaran, peserta, dan ruang lingkup opsi kustom sebelum menetapkan program dan investasi.');
+    reasons.push('Bahas sasaran, peserta, dan ruang lingkup sebelum menetapkan program.');
   }
   if (exploration.some(program => program.reviewReason === 'leadership_audience')) {
     reasons.push('Coaching Skills for Leaders ditujukan bagi peserta yang bertanggung jawab mengembangkan anggota tim.');
@@ -48,10 +79,10 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
   const advisory=allCandidates.length?{
     status:candidates.length?'recommended' as const:'review_required' as const,
     title:candidates.length?'Arah pengembangan yang direkomendasikan':'Opsi program untuk dibahas bersama',
-    description:!candidates.length?'Program berikut memiliki kaitan dengan kebutuhan yang Anda sampaikan. Kesesuaian akhir, urutan pelaksanaan, dan investasi perlu dibahas sebelum menjadi penawaran.':'Program dipilih dengan menghubungkan kebutuhan dan hasil yang Anda harapkan dengan sasaran pembelajaran serta kompetensi yang dikembangkan.',reasons,
+    description:!candidates.length?'Program berikut memiliki kaitan dengan kebutuhan yang Anda sampaikan. Bahas kecocokan program dan urutan pelaksanaannya bersama konsultan.':'Program dipilih dengan menghubungkan kebutuhan dan hasil yang Anda harapkan dengan sasaran pembelajaran serta kompetensi yang dikembangkan.',reasons,
   }:{status:aiUnavailable?'temporarily_unavailable' as const:'clarification_needed' as const,
     title:aiUnavailable?'Pencocokan program belum dapat diselesaikan':'Kebutuhan Anda perlu diperjelas',
-    description:aiUnavailable?'Ringkasan kebutuhan Anda tetap tersedia. Tim BinaHub dapat membantu meninjau program yang sesuai sebelum menentukan investasi.':'Belum ada program yang cukup didukung oleh informasi saat ini. Diskusi singkat akan membantu memperjelas sasaran dan memilih pendekatan yang tepat.',reasons};
+    description:aiUnavailable?'Ringkasan kebutuhan Anda tetap tersedia. Tim BinaHub dapat membantu meninjau program yang sesuai.':'Belum ada program yang cukup didukung oleh informasi saat ini. Diskusi singkat akan membantu memperjelas sasaran dan memilih program yang sesuai.',reasons};
   const confirmations:string[]=[];
   if(blocked||!candidates.length)confirmations.push('Perjelas kebutuhan dan ruang lingkup bersama konsultan sebelum menentukan program.');
   if(rules.fitType==='B')confirmations.push('Dukungan atasan dan kesempatan menerapkan pembelajaran perlu dibahas; pelatihan saja belum tentu mencukupi.');
@@ -59,28 +90,17 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
   if(rules.conflicts.length)confirmations.push('Beberapa jawaban perlu diselaraskan bersama sebelum menetapkan ruang lingkup.');
   if(a.countStatus!=='known')confirmations.push('Jumlah peserta dan komposisi kelompok perlu dikonfirmasi.');
   if(!a.location||!a.dates)confirmations.push('Lokasi, jadwal, dan kesiapan pelaksanaan perlu dikonfirmasi.');
-  const investments=candidates.map(c=>{
-    const p=SPIN_CATALOG.modules.find(p=>p.code===c.solutionCode)!;
-    const quote=quoteSpinCatalogBase(needs,{solutionCodes:[p.code],days:a.duration==='one'?1:a.duration==='two'?2:null,batches:1,
-      format:a.format||'unknown',additionalNeeds:a.location&&!/^jakarta$/i.test(String(a.location).trim())?['travel']:a.facilities==='needed'||a.facilities==='partial'?['venue']:[]});
-    // Estimated headcount is never promoted to a definite base quote.
-    const amount=a.countStatus==='known'&&a.location&&['onsite','hybrid'].includes(String(a.deliveryMode))?quote.publicInvestment.baseAmountIdr:null;
-    const pricing=signatureDailyPricing(p);
-    const capacity=pricing&&needs.participantCount!==null
-      ? `${needs.participantCount} peserta (tarif dasar hingga ${pricing.includedParticipants})` : p.capacity;
-    return {name:p.name,baseAmountIdr:amount,duration:label('duration'),capacity,included:quote.publicInvestment.included,note:quote.publicInvestment.scopeNote};
-  });
   const bookingUrl=input.bookingUrl&&/^https:\/\/(app\.)?cal\.com\//.test(input.bookingUrl)?input.bookingUrl:null;
   const toSolution=(c:typeof allCandidates[number])=>{
    const product=SPIN_CATALOG.modules.find(p=>p.code===c.solutionCode)!;
    return {code:c.solutionCode,name:c.name,components:product.content,outputs:product.outputs,competencies:[...product.core,...product.secondary],evidence:c.fitEvidence.map(e=>({need:e.answer,objective:e.learningObjective}))};
   };
-  return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary:input.summary,
+  return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary,
     snapshot:[['Konteks','role'],['Bidang usaha','industry'],['Kelompok sasaran','audienceGroups'],['Peserta','participantCount'],['Upaya sebelumnya','priorEfforts'],['Hambatan','barriers'],['Konsekuensi yang dikhawatirkan','implications'],['Manfaat prioritas','benefits'],['Ukuran kemajuan','successMeasures']].map(([title,k])=>({label:title,value:label(k)})),
     catalogVersion:SPIN_CATALOG.catalogVersion,dictionaryVersion:SPIN_CATALOG.dictionaryVersion,
-    solutions:candidates.map(toSolution),exploration:exploration.map(toSolution),advisory,investments,
-    confirmations:[...new Set(confirmations)],nextStep:label('nextStep'),bookingUrl,taxNote:investments.some(item=>item.baseAmountIdr!==null)?'Ketentuan pajak dibahas bersama.':'',
-    disclaimer:'Dokumen ini adalah rekomendasi awal berdasarkan informasi responden, bukan diagnosis organisasi, asesmen psikometrik, jaminan hasil, atau penawaran final. Indikator, ruang lingkup, dan investasi perlu divalidasi bersama. Hasil program juga dipengaruhi penerapan di pekerjaan, dukungan atasan, dan sistem kerja.'}),
+    solutions:candidates.map(toSolution),exploration:exploration.map(toSolution),advisory,investments:[],
+    confirmations:[...new Set(confirmations)],nextStep:label('nextStep'),bookingUrl,taxNote:'',
+    disclaimer:'Dokumen ini adalah rekomendasi awal berdasarkan informasi responden, bukan diagnosis organisasi, asesmen psikometrik, jaminan hasil, atau penawaran final. Indikator, ruang lingkup, perlu divalidasi bersama. Hasil program juga dipengaruhi penerapan di pekerjaan, dukungan atasan, dan sistem kerja.'}),
     internal:{...selection.internalConsultant,...rules,
       // Candidate matches remain visible to consultants when public rules require review.
       aiCandidates:selection.publicReportDraft.recommendations,

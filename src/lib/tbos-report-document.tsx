@@ -15,7 +15,7 @@ import type {
   TbosTeamReport,
 } from "@/lib/tbos-report-data";
 import { PDFBrand, PDFFooter } from './pdf-brand';
-import { ProposalCoverPage } from './proposal-cover';
+import { EditorialCover } from './proposal-cover';
 import { ReportArtwork, ReportBanner, reportPage } from './report-pdf';
 
 const NAVY = "#071B3D";
@@ -253,7 +253,7 @@ export function TbosGroupReportDocument({ report, batch }: { report: TbosProgram
   const eyebrow = batch ? "Laporan per Batch" : "Laporan Grup";
   return (
     <Document title={`T-BOS - ${batch ? `Batch ${batch} - ` : ""}${report.program.title}`} author="BinaHub" subject="T-BOS Group Report">
-      <ProposalCoverPage
+      <EditorialCover variant="tbos"
         title={["Laporan", "T-BOS", batch ? "Hasil per Batch" : "Hasil Grup"]}
         client={report.program.title}
         contact={batch}
@@ -391,7 +391,7 @@ export function TbosGroupReportDocument({ report, batch }: { report: TbosProgram
 export function TbosTeamReportDocument({ report, team }: { report: TbosProgramReport; team: TbosTeamReport }) {
   return (
     <Document title={`T-BOS - ${team.name}`} author="BinaHub" subject="T-BOS Team Report">
-      <ProposalCoverPage
+      <EditorialCover variant="tbos"
         title={["Laporan", "T-BOS", "Hasil Tim"]}
         client={team.name}
         contact={report.program.title}

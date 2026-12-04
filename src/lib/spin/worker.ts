@@ -22,8 +22,16 @@ export function spinLinkKey(job:string) {
  return createHmac('sha256',process.env.PROPOSAL_LINK_SECRET).update('spin/report-link/v1/'+job).digest('hex');
 }
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-export function spinEmail(name:string,url:string) {
- return renderApprovedOutreachHtml('<h1 style="font-size:24px">Rekomendasi pengembangan Anda telah tersedia</h1><p style="line-height:1.7">Yth. '+escape(name)+', terima kasih telah berbagi kebutuhan organisasi Anda. Laporan terlampir memuat ringkasan kebutuhan, rekomendasi awal, dan langkah berikutnya.</p><p><a style="display:inline-block;padding:14px 20px;background:#0b2c6b;border-radius:8px;color:white;text-decoration:none" href="'+escape(url)+'">Lihat rekomendasi Anda</a></p><p style="font-size:13px;line-height:1.7">Tautan pribadi berlaku 48 jam dan sekali pakai. Setelah dibuka, sesi tersedia 30 menit. Jangan teruskan tautan; gunakan PDF untuk pembahasan internal. Anda dapat meminta tautan baru dari halaman laporan.</p><p>Salam profesional,<br>Tim BinaHub</p><p style="font-size:12px">Bantuan: admin@binahub.id</p>', 'recommendation');
+export function spinEmail(name: string, url: string, bookingUrl?: string | null) {
+ const discussion = bookingUrl || 'mailto:admin@binahub.id?subject=Diskusi%20rekomendasi%20BinaHub';
+ return renderApprovedOutreachHtml(
+  '<h1 style="font-size:25px;color:#0B2C6B;margin:0 0 16px">Rekomendasi program pengembangan</h1>' +
+  '<p>Yth. Bapak/Ibu ' + escape(name) + ',</p>' +
+  '<p>Terima kasih telah menjelaskan kebutuhan tim Anda. Rekomendasi awal terlampir merangkum kebutuhan, program yang relevan, dan hal yang perlu dibahas sebelum pelaksanaan.</p>' +
+  '<p><a style="display:inline-block;margin:6px 12px 6px 0;padding:11px 16px;background:#0B2C6B;color:white;border-radius:5px;text-decoration:none;font-weight:700" href="' + escape(url) + '">Baca rekomendasi</a>' +
+  '<a style="display:inline-block;margin:6px 0;padding:11px 16px;border:1px solid #0B2C6B;border-radius:5px;text-decoration:none;color:#0B2C6B;font-weight:700" href="' + escape(discussion) + '">Diskusi dengan BinaHub</a></p>' +
+  '<p style="font-size:13px;color:#405779">Tautan pribadi dapat dibuka kembali selama satu bulan sejak pengisian.</p><p>Salam hangat,<br><strong>Tim BinaHub</strong></p>',
+ );
 }
 type Work={id:string;lease:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};confirmation:{status:'confirmed'|'edited'|'supplemented'};contact:{name:string;email:string;company:string};submitted_at:string};
 type Mail={id:string;submission_id:string;lease:string;recipient:string;from_address:string;app_origin:string;name:string;report:unknown;link_hash:string|null};
@@ -63,7 +71,7 @@ export async function processSpinMail(id?:string) {
   const pdf=Buffer.from(frozenPDF,'base64');
   const response=await new Resend(process.env.RESEND_API_KEY).emails.send({
    from:mail.from_address,to:mail.recipient,subject:'Rekomendasi pengembangan organisasi Anda — BinaHub',
-   html:spinEmail(mail.name,url),text:'Yth. '+mail.name+', laporan rekomendasi awal Anda terlampir. Akses pribadi (48 jam, sekali pakai): '+url+'\nBantuan: admin@binahub.id.',
+   html:spinEmail(mail.name,url,report.bookingUrl),text:'Yth. Bapak/Ibu '+mail.name+', rekomendasi awal Anda terlampir. Baca rekomendasi: '+url+'\nDiskusi: '+(report.bookingUrl||'admin@binahub.id'),
    attachments:[{filename:'BinaHub-Rekomendasi-Pengembangan.pdf',content:pdf}],tags:[{name:'category',value:'spin_discovery'}],
   },{idempotencyKey:'spin-report-'+mail.id});
   if(response.error||!response.data?.id)throw new Error('SEND_FAILED');

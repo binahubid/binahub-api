@@ -6,7 +6,7 @@ import {
   Text, View, renderToBuffer,
 } from "@react-pdf/renderer";
 import { PDFBrand, PDFFooter, pdfStyles as base } from "@/lib/pdf-brand";
-import { ProposalCoverPage, proposalFont } from "@/lib/proposal-cover";
+import { EditorialCover, presentationPage, proposalFont } from "@/lib/proposal-cover";
 import { spinSummaryPoints } from "@/lib/spin/summary-points";
 import type { ProposalSnapshot } from "./proposal";
 
@@ -34,13 +34,13 @@ export const consultantProposalFilename = (issuedAt: string, proposalId: string)
 const venueLabels: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", hybrid: "Kombinasi", online: "Online" };
 
 const s = StyleSheet.create({
-  page: { ...base.page, fontFamily: proposalFont, color: "#18304f" },
+  page: { ...base.page, paddingTop: 24, paddingBottom: 45, fontFamily: proposalFont, color: "#18304f" },
   subhead: { marginTop: 14, marginBottom: 7, fontSize: 12, fontWeight: 700, color: navy },
   sectionTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" },
   headRef: { fontSize: 8, color: muted, marginTop: 7, fontWeight: 700 },
   banner: {
     position: "relative", overflow: "hidden", paddingVertical: 15, paddingHorizontal: 18,
-    marginBottom: 13, backgroundColor: navy, borderRadius: 13,
+    marginBottom: 13, backgroundColor: navy, borderRadius: 8,
   },
   panelArt: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   cornerArt: { position: "absolute", right: 0, top: 0 },
@@ -48,19 +48,15 @@ const s = StyleSheet.create({
   bannerTitle: { color: "#fff", fontSize: 23, fontWeight: 700, maxWidth: 447, letterSpacing: -.66 },
   bannerMeta: { color: "#d9ecff", fontSize: 9, marginTop: 5 },
   metrics: { flexDirection: "row", gap: 8, marginBottom: 12 },
-  metric: { flex: 1, minHeight: 51, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 9, overflow: "hidden" },
+  metric: { flex: 1, minHeight: 51, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 8, overflow: "hidden" },
   metricLabel: { fontSize: 8.5, color: muted, marginBottom: 5 },
   metricValue: { fontSize: 14, fontWeight: 700, color: navy },
   deliveryDetails: { marginBottom: 10 },
   schedule: { marginTop: 4 },
-  flowSection: { flexDirection: "row", marginBottom: 7 },
-  flowRail: { width: 20, flexShrink: 0, alignItems: "center", position: "relative" },
-  flowDot: { width: 10, height: 10, borderRadius: 5, marginTop: 12 },
-  flowLine: { position: "absolute", width: 1, top: 21, bottom: -20, backgroundColor: "#8eb3de" },
-  flowPanel: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderRadius: 9 },
+  flowPanel: { flex: 1, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4, borderRadius: 8 },
   flowTitle: { fontSize: 11, fontWeight: 700, marginBottom: 5, color: navy },
-  scopePanel: { marginTop: 4, paddingVertical: 8, paddingHorizontal: 13, borderLeftWidth: 2, borderLeftColor: gold, backgroundColor: "#fff6e3" },
-  priceBox: { position: "relative", overflow: "hidden", backgroundColor: sky, borderRadius: 10, padding: 13, marginBottom: 13 },
+  scopePanel: { marginTop: 4, paddingVertical: 8, paddingHorizontal: 13, backgroundColor: "#fff6e3" },
+  priceBox: { position: "relative", overflow: "hidden", backgroundColor: sky, borderRadius: 8, padding: 13, marginBottom: 13 },
   priceTitle: { marginBottom: 5, fontSize: 20, fontWeight: 700, color: navy },
   tableHead: { paddingVertical: 8, paddingHorizontal: 11, flexDirection: "row", backgroundColor: "#dcecff", borderTopLeftRadius: 8, borderTopRightRadius: 8 },
   tableRow: { paddingVertical: 8, paddingHorizontal: 11, flexDirection: "row", borderBottomWidth: .65, borderBottomColor: "#d8e7fa" },
@@ -68,18 +64,18 @@ const s = StyleSheet.create({
   tableText: { width: "68%", paddingRight: 12 },
   tableAmount: { width: "32%", textAlign: "right", color: navy, fontWeight: 700, fontSize: 10 },
   tableLabel: { color: navy, fontSize: 9, fontWeight: 700 },
-  total: { padding: 13, marginTop: 13, marginBottom: 8, backgroundColor: navy, borderRadius: 12, overflow: "hidden" },
+  total: { padding: 13, marginTop: 13, marginBottom: 8, backgroundColor: navy, borderRadius: 8, overflow: "hidden" },
   totalLabel: { fontSize: 9.5, fontWeight: 700, color: lightGold, marginBottom: 4 },
   totalValue: { fontSize: 22, fontWeight: 700, color: "#fff" },
   totalHint: { fontSize: 9, color: "#d9ecff", marginTop: 5 },
-  mix: { marginTop: 10, padding: 9, backgroundColor: sky, borderRadius: 9, overflow: "hidden" },
+  mix: { marginTop: 10, padding: 9, backgroundColor: sky, borderRadius: 8, overflow: "hidden" },
   mixTitle: { fontSize: 10, fontWeight: 700, color: navy, marginBottom: 6 },
   mixBar: { height: 8, flexDirection: "row", borderRadius: 4, overflow: "hidden", marginBottom: 7 },
   mixLegend: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
   mixKey: { flexDirection: "row", alignItems: "center", gap: 5 },
   mixSwatch: { width: 7, height: 7, borderRadius: 2 },
   nextSteps: { flexDirection: "row", alignItems: "stretch", marginBottom: 10 },
-  nextStep: { flex: 1, padding: 10, borderRadius: 9 },
+  nextStep: { flex: 1, padding: 10, borderRadius: 8 },
   nextStepArrow: { width: 26, color: blue, textAlign: "center", alignSelf: "center", fontSize: 15 },
 });
 
@@ -133,25 +129,18 @@ function SectionHeader({ code, label, title, meta }: { code: string; label: stri
 }
 
 function FlowDiagram({ stages }: { stages: DiagramStage[] }) {
-  const content = stages.filter(stage => stage.items.length);
-  return content.map(({ label, items, tone }, index) => {
-    const palette = diagramTones[tone];
-    return (
-      <View key={label} style={s.flowSection}>
-        <View style={s.flowRail}>
-          {index < content.length - 1 && <View style={s.flowLine} />}
-          <View style={[s.flowDot, { backgroundColor: palette.marker }]} />
-        </View>
-        <View style={[s.flowPanel, { backgroundColor: palette.fill }]}>
-          <CornerBackdrop color={palette.marker} />
-          <Text style={s.flowTitle} minPresenceAhead={24}>{label}</Text>
-          {items.map((item, itemIndex) => (
-            <PDFListItem key={itemIndex} color={palette.marker}>{item}</PDFListItem>
-          ))}
-        </View>
-      </View>
-    );
-  });
+  return <View style={{ flexDirection: 'row', gap: 12, marginBottom: 8 }}>
+    {stages.filter(stage => stage.items.length).map(({ label, items, tone }) => {
+      const palette = diagramTones[tone];
+      return <View key={label} style={[s.flowPanel, { backgroundColor: palette.fill }]}>
+        <CornerBackdrop color={palette.marker} />
+        <Text style={s.flowTitle} minPresenceAhead={20}>{label}</Text>
+        {items.map((item, itemIndex) => (
+          <PDFListItem key={itemIndex} color={palette.marker}>{item}</PDFListItem>
+        ))}
+      </View>;
+    })}
+  </View>;
 }
 
 function InvestmentBreakdown({ program, additional, isEstimate }: { program: number; additional: number; isEstimate: boolean }) {
@@ -202,10 +191,10 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
     <Document title={`Proposal Program Pengembangan | ${p.company}`}
       author={`${p.consultant} | BinaHub`} subject={code}
       creationDate={new Date(p.issuedAt)} modificationDate={new Date(p.issuedAt)}>
-      <ProposalCoverPage title={["Proposal", "Program", "Pengembangan"]}
+      <EditorialCover variant="delivery" title={["Proposal", "Pelaksanaan"]}
         client={client} contact={p.company ? p.name : undefined} sender={p.consultant}
         senderRole="Konsultan BinaHub" issuedAt={p.issuedAt} reference={code} />
-      <Page size="A4" style={s.page}>
+      <Page size={presentationPage} style={s.page}>
         <SectionHeader code={code} label="RINGKASAN USULAN" title="Kebutuhan dan rencana pelaksanaan" />
         <View style={s.metrics} wrap={false}>
           {facts.map(({ label, value, tone }) => {
@@ -232,11 +221,11 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
         <PDFFooter label="BinaHub | Proposal program pengembangan" />
       </Page>
       {p.programs.map(program => (
-        <Page key={program.code} size="A4" style={s.page}>
+        <Page key={program.code} size={presentationPage} style={s.page}>
           <SectionHeader code={code} label="RANCANGAN PROGRAM" title={program.name} meta={program.code} />
           <View style={s.priceBox} wrap={false}>
             <CornerBackdrop color={blue} />
-            <Text style={s.metricLabel}>Estimasi investasi program</Text>
+            <Text style={s.metricLabel}>Investasi program</Text>
             <Text style={s.priceTitle}>{program.total === null ? "Perlu konfirmasi" : rupiah(program.total)}</Text>
             <Text style={base.note}>{program.priceBasis || program.capacity}</Text>
           </View>
@@ -248,11 +237,12 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
           <PDFFooter label="BinaHub | Proposal program pengembangan" />
         </Page>
       ))}
-      <Page size="A4" style={s.page}>
-        <SectionHeader code={code} label="INVESTASI" title="Estimasi dan langkah berikutnya" />
+      <Page size={presentationPage} style={s.page}>
+        <SectionHeader code={code} label="INVESTASI" title="Investasi dan langkah berikutnya" />
+        <View style={{ flexDirection: "row", gap: 18 }}><View style={{ flex: 3 }}>
         <View style={s.tableHead} minPresenceAhead={44}>
           <Text style={[s.tableLabel, s.tableText]}>Program dan komponen tambahan</Text>
-          <Text style={s.tableAmount}>Estimasi (IDR)</Text>
+          <Text style={s.tableAmount}>Jumlah (IDR)</Text>
         </View>
         {chargeRows.map(({ name, amount, note }, index) => (
           <View key={index} style={index % 2 === 0 ? [s.tableRow, s.tableEven] : s.tableRow} wrap={false}>
@@ -262,7 +252,7 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
         ))}
         <View style={s.total} wrap={false}>
           <BluePanelBackdrop />
-          <Text style={s.totalLabel}>Total estimasi investasi</Text>
+          <Text style={s.totalLabel}>Total investasi</Text>
           <Text style={s.totalValue}>{p.total === null ? "Perlu konfirmasi" : rupiah(p.total)}</Text>
           {p.total === null && p.pricedSubtotal != null && p.pricedSubtotal > 0 &&
             <Text style={s.totalHint}>Subtotal yang sudah terhitung: {rupiah(p.pricedSubtotal)}</Text>}
@@ -271,21 +261,20 @@ export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: str
         {programTotal > 0 && additionalTotal > 0 && (
           <InvestmentBreakdown program={programTotal} additional={additionalTotal} isEstimate={p.total !== null} />
         )}
-        <View wrap={false}>
+        </View><View style={{ flex: 2 }}>
           <Text style={s.subhead}>Langkah berikutnya</Text>
-          <View style={s.nextSteps}>
+          <View style={[s.nextSteps, { flexDirection: "column", gap: 6 }]}>
             <View style={[s.nextStep, { backgroundColor: diagramTones.first.fill }]}>
               <Text style={s.flowTitle}>Konfirmasi usulan</Text>
               <Text>{p.nextStep || "Konfirmasi ruang lingkup dan pilihan jadwal bersama konsultan BinaHub."}</Text>
             </View>
-            <Text style={s.nextStepArrow}>→</Text>
             <View style={[s.nextStep, { backgroundColor: diagramTones.last.fill }]}>
               <Text style={s.flowTitle}>Rincian pelaksanaan</Text>
               <Text>BinaHub menyiapkan rincian jadwal, pembagian peserta, dan ketentuan investasi untuk disepakati.</Text>
             </View>
           </View>
           <Text style={base.note}>Penanggung jawab konsultasi: {p.consultant}</Text>
-        </View>
+        </View></View>
         <PDFFooter label="BinaHub | Proposal program pengembangan" />
       </Page>
     </Document>,

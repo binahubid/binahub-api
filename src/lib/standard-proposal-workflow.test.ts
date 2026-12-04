@@ -51,13 +51,14 @@ beforeEach(() => {
 });
 
 describe("automatic standard proposal workflow", () => {
-  it("creates and emails an official standard proposal with exact catalog price and outputs", async () => {
+  it("creates and emails an unpriced proposal with official catalog scope and outputs", async () => {
     mocks.send.mockImplementation(async () => {
       expect(state.row.proposal_data).toBeTruthy();
       return { data: { id: "email-1" } };
     });
     expect(await createAndSendAutomaticPreliminary("assessment-1")).toMatchObject({ outcome: "sent", emailId: "email-1" });
-    expect(mocks.send.mock.calls[0][3]).toMatchObject({ proposalType: "standard", isSimulation: false, scope: ["Dialog terbuka", "Resolusi konflik"], deliverables: ["Rencana tindak lanjut"], commercialSnapshot: { totalBeforeTax: 25_000_000, discountPercent: 0 } });
+    expect(mocks.send.mock.calls[0][3]).toMatchObject({ documentKind: "preliminary", isSimulation: false, scope: ["Dialog terbuka", "Resolusi konflik"], deliverables: ["Rencana tindak lanjut"] });
+    expect(mocks.send.mock.calls[0][3]).not.toHaveProperty("commercialSnapshot");
     expect(state.row).toMatchObject({ proposal_status: "Terkirim", proposal_gate_status: "clear", proposal_email_id: "email-1" });
   });
 
@@ -96,8 +97,8 @@ describe("automatic standard proposal workflow", () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
-  it("does not send custom or incomplete catalog entries", async () => {
-    state.modules = [{ ...standard, base_price: 0, pricing_unit: "custom" }];
+  it("does not send incomplete catalog entries", async () => {
+    state.modules = [{ ...standard, base_price: 0, pricing_unit: "custom", standard_scope: "" }];
     expect(await createAndSendAutomaticPreliminary("assessment-1")).toMatchObject({ outcome: "manual_review" });
     expect(mocks.send).not.toHaveBeenCalled();
   });
@@ -122,17 +123,18 @@ describe("automatic standard proposal workflow", () => {
       documentKind: "preliminary",
       consultationUrl: expect.any(String),
       selectedSolutions: expect.arrayContaining([
-        expect.objectContaining({ code: "SS-18", estimateIdr: null, benefits: ["Menerjemahkan nilai menjadi perilaku kerja."] }),
+        expect.objectContaining({ code: "SS-18", benefits: ["Menerjemahkan nilai menjadi perilaku kerja."] }),
       ]),
     });
-    if (mixed) expect(proposal.selectedSolutions[0]).toMatchObject({ code: "SS-12", estimateIdr: 25_000_000, estimateDays: 1 });
+    if (mixed) expect(proposal.selectedSolutions[0]).toMatchObject({ code: "SS-12" });
+    for (const program of proposal.selectedSolutions) expect(program).not.toHaveProperty("estimateIdr");
     expect(proposal).not.toHaveProperty("commercialSnapshot");
     expect(proposal).not.toHaveProperty("packages");
     expect(state.row.proposal_draft_data).not.toHaveProperty("basePriceTotal");
     expect(mocks.generate).not.toHaveBeenCalled();
   });
 
-  it("uses the new Team Building price for the published legacy package", async () => {
+  it("publishes the legacy Team Building program without prices", async () => {
     state.modules = [{
       ...standard, id: "module-11", module_code: "SS-11", name: "Team Building",
       pricing_unit: "package", base_price: 0,
@@ -141,8 +143,7 @@ describe("automatic standard proposal workflow", () => {
     mocks.select.mockResolvedValue({ moduleCodes: ["SS-11"], reasoning: "Kebutuhan penguatan tim." });
     expect(await createAndSendAutomaticPreliminary("assessment-1")).toMatchObject({ outcome: "sent" });
     expect(mocks.send.mock.calls[0][3]).toMatchObject({
-      commercialSnapshot: { totalBeforeTax: 25_000_000 },
-      selectedSolutions: [expect.objectContaining({ code: "SS-11", estimateIdr: 25_000_000 })],
+      selectedSolutions: [expect.objectContaining({ code: "SS-11" })],
     });
   });
 
@@ -158,7 +159,7 @@ describe("automatic standard proposal workflow", () => {
     mocks.select.mockRejectedValue(new Error("AI offline"));
     expect(await createAndSendAutomaticPreliminary("assessment-1")).toMatchObject({ outcome: "sent" });
     expect(mocks.send.mock.calls[0][3]).toMatchObject({
-      selectedSolutions: [expect.objectContaining({ code: "SS-32", estimateIdr: null })],
+      selectedSolutions: [expect.objectContaining({ code: "SS-32" })],
     });
   });
 
@@ -177,7 +178,7 @@ describe("automatic standard proposal workflow", () => {
     await createAndSendAutomaticPreliminary("assessment-1");
     expect(mocks.send.mock.calls[1]).toEqual(first);
     expect(mocks.select).toHaveBeenCalledOnce();
-    expect(mocks.generate).toHaveBeenCalledOnce();
+    expect(mocks.generate).not.toHaveBeenCalled();
   });
 
   it("never auto-retries an uncertain accepted email", async () => {

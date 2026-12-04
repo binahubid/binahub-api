@@ -44,7 +44,7 @@ export async function POST(req: NextRequest, context: Context) {
     await pePilotRPC(db, 'pe_exchange_email_link', { p_id: z.uuid().parse(id), p_hash: hashPEKey(input.token), p_session_hash: hashPEKey(session) });
     const response = peJson({ success: true });
     response.cookies.set(PE_GUEST_COOKIE, `${id}.${session}`, { httpOnly: true,
-      secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 30 * 60,
+      secure: process.env.NODE_ENV === 'production', sameSite: 'lax', maxAge: 31 * 24 * 60 * 60,
       path: '/api/assessment/individual/guest' });
     return response;
   } catch (error) { return peFailure(error); }

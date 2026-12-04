@@ -1,11 +1,14 @@
 import React from 'react';
-import { Circle, Document, Line, Page, Polygon, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { Circle, Document, Image as PDFImage, Line, Link, Page, Polygon, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
 import type { Locale } from '@/i18n/config';
 import type { AssessmentResult } from './pdf-service';
 import { DIMENSIONS, type AssessmentData } from './validations';
 import { PDFBrand, PDFFooter, PDFListItem } from './pdf-brand';
-import { ProposalCoverPage, proposalFont } from './proposal-cover';
+import { EditorialCover, proposalFont } from './proposal-cover';
 import { ReportBanner } from './report-pdf';
+import { assessmentReportCopy } from './assessment-report-copy';
 import { getDevelopmentLevel, MATURITY_LEVELS } from './assessment-development-level';
 
 const NAVY = '#0A285F';
@@ -24,7 +27,7 @@ const AREA_LEGEND: Record<Locale, Record<(typeof DIMENSIONS)[number], string>> =
     Coach: 'Mendampingi individu lewat percakapan pengembangan.',
     Play: 'Membangun kerja sama lewat pengalaman tim.',
     Academy: 'Mengembangkan kemampuan lewat program terstruktur.',
-    Works: 'Menerapkan perubahan dalam proses dan cara kerja.',
+    Works: 'Menerapkan rencana pengembangan dalam proses dan cara kerja.',
     Impact: 'Mengukur kemajuan dan dampak pengembangan.',
   },
   en: {
@@ -55,7 +58,7 @@ function copyFor(locale: Locale) {
         nextStage: 'NEXT LEVEL',
         gap: 'POINT GAP',
         strongest: 'STRONGEST SIGNAL',
-        priority: 'PRIORITY SIGNAL',
+        priority: 'DEVELOPMENT OPPORTUNITY',
         diagnosticMap: 'Diagnostic Intelligence Map',
         diagnosticMapSub: 'Distribution, balance, and cross-area reading',
         scoreDistribution: 'SCORE DISTRIBUTION',
@@ -63,7 +66,7 @@ function copyFor(locale: Locale) {
         crossReading: 'CROSS-AREA READING',
         risk: '12-18 MONTH RISK OUTLOOK',
         strategicPriorities: 'Strategic Priorities',
-        strategicPrioritiesSub: 'Executive interpretation and the first 90-day focus',
+        strategicPrioritiesSub: 'Key findings and development focus',
         executiveSummary: 'EXECUTIVE SUMMARY',
         priorityActions: 'PRIORITY ACTIONS',
         strategicDirection: 'STRATEGIC DIRECTION',
@@ -95,15 +98,15 @@ function copyFor(locale: Locale) {
         nextStage: 'LEVEL BERIKUTNYA',
         gap: 'SELISIH POIN',
         strongest: 'AREA TERKUAT',
-        priority: 'AREA PRIORITAS',
-        diagnosticMap: 'Peta Intelijen Diagnostik',
+        priority: 'AREA PELUANG PENGEMBANGAN',
+        diagnosticMap: 'Peta Hasil Diagnosis',
         diagnosticMapSub: 'Perbandingan skor dan hubungan antararea',
         scoreDistribution: 'DISTRIBUSI SKOR',
         portfolio: 'PORTOFOLIO AREA',
         crossReading: 'HUBUNGAN ANTARAREA',
         risk: 'PROYEKSI RISIKO 12-18 BULAN',
         strategicPriorities: 'Prioritas Strategis',
-        strategicPrioritiesSub: 'Temuan utama dan fokus 90 hari pertama',
+        strategicPrioritiesSub: 'Temuan Utama dan Fokus Pengembangan',
         executiveSummary: 'RINGKASAN EKSEKUTIF',
         priorityActions: 'TINDAKAN PRIORITAS',
         strategicDirection: 'ARAH STRATEGIS',
@@ -283,25 +286,10 @@ export function EnterpriseAssessmentReport({
   const maturity = getDevelopmentLevel(scores.overall);
   const nextMaturity = levels.find((level) => scores.overall < level.min) || null;
   const gap = nextMaturity ? Math.max(0, nextMaturity.min - scores.overall) : 0;
-  const scoreInterpretation = cleanText(result.scoreInterpretation || (locale === 'en'
-    ? `${formData.company} is at the ${maturity.label} level. ${strongest} scored highest and ${priority} needs the most attention.`
-    : `${formData.company} berada di level ${maturity.label}. Skor tertinggi ada pada ${strongest}. ${priority} menjadi prioritas pengembangan.`));
-  const crossInsights = result.crossDimensionalInsights?.length ? result.crossDimensionalInsights : [
-    locale === 'en'
-      ? `${strongest} is a relative strength, while ${priority} is the priority area to address.`
-      : `${strongest} menjadi kekuatan relatif, sementara ${priority} menjadi area prioritas yang perlu ditangani.`,
-    locale === 'en'
-      ? 'The distribution suggests a need to connect strategic potential with a more consistent implementation discipline.'
-      : 'Gunakan temuan dari area terkuat untuk membantu memperbaiki cara kerja di area prioritas.',
-  ];
-  const riskProjection = cleanText(result.riskProjection || (locale === 'en'
-    ? `If ${priority} is not strengthened, the organization risks slower execution as growth demands increase.`
-    : `Jika ${priority} tidak diperkuat, organisasi berisiko mengalami perlambatan eksekusi saat tuntutan pertumbuhan meningkat.`));
-  const strategicKey = cleanText(result.strategicKey || (locale === 'en'
-    ? `Over the next 90 days, strengthen ${priority} and connect it to a measurable operating rhythm.`
-    : `Dalam 90 hari ke depan, perkuat ${priority} dan hubungkan prioritas tersebut dengan ritme kerja yang terukur.`));
-  const primaryRecommendations = result.recommendations.slice(0, 3);
-  const secondaryRecommendations = result.recommendations.slice(3);
+  const narrative = assessmentReportCopy(scores, locale);
+  const { scoreInterpretation, crossDimensionalInsights: crossInsights, riskProjection, strategicKey } = narrative;
+  const primaryRecommendations = narrative.recommendations.slice(0, 3);
+  const secondaryRecommendations = narrative.recommendations.slice(3);
   const radarCenter = { x: 112, y: 93 };
   const radarRadius = 55;
   const radarAxes = DIMENSIONS.map((dimension, index) => {
@@ -319,9 +307,8 @@ export function EnterpriseAssessmentReport({
 
   return (
     <Document title={`${copy.cover.join(' ')} - ${formData.company}`} author="BinaHub" creationDate={new Date(issuedAt)}>
-      <ProposalCoverPage
+      <EditorialCover variant="diagnosis"
         title={copy.cover}
-        titleSizes={{ primary: 24, secondary: 23 }}
         client={cleanText(formData.company)}
         contact={cleanText(formData.name)}
         issuedAt={issuedAt}
@@ -360,7 +347,7 @@ export function EnterpriseAssessmentReport({
           <View style={styles.profileGrid}>
             <View style={styles.profileLead}>
               <Text style={styles.sectionKicker}>{copy.executiveProfile}</Text>
-              <Text style={styles.profileArchetype}>{result.archetype || (locale === 'en' ? 'Strategic Builder' : 'Pembangun Strategis')}</Text>
+              <Text style={styles.profileArchetype}>{narrative.archetype}</Text>
             </View>
             <View style={styles.profileBody}>
               <Text style={styles.bodyText}>{percentageCopy(scoreInterpretation)}</Text>
@@ -393,12 +380,12 @@ export function EnterpriseAssessmentReport({
             <View style={styles.signal}>
               <Text style={styles.signalIndex}>01 / {copy.strongest}</Text>
               <Text style={styles.signalTitle}>{strongest}</Text>
-              <Text style={styles.signalText}>{locale === 'en' ? 'Highest-performing area in the current assessment portfolio.' : 'Area dengan skor tertinggi dalam diagnosis ini.'}</Text>
+              <Text style={styles.signalText}>{percentageCopy((locale === 'en' ? 'Score ' : 'Skor ') + scores[strongest] + '%. ' + AREA_LEGEND[locale][strongest])}</Text>
             </View>
             <View style={styles.signal}>
               <Text style={styles.signalIndex}>02 / {copy.priority}</Text>
               <Text style={styles.signalTitle}>{priority}</Text>
-              <Text style={styles.signalText}>{locale === 'en' ? 'The area most likely to constrain the next stage of execution.' : 'Area dengan skor terendah yang perlu ditinjau lebih dulu.'}</Text>
+              <Text style={styles.signalText}>{percentageCopy((locale === 'en' ? 'Score ' : 'Skor ') + scores[priority] + '%. ' + AREA_LEGEND[locale][priority])}</Text>
             </View>
           </View>
         </View>
@@ -494,11 +481,11 @@ export function EnterpriseAssessmentReport({
           </View>
           <View style={styles.summaryGrid}>
             <View style={styles.summaryLead}>
-              <Text style={styles.sectionKicker}>{result.archetype || (locale === 'en' ? 'STRATEGIC BUILDER' : 'PEMBANGUN STRATEGIS')}</Text>
+              <Text style={styles.sectionKicker}>{narrative.archetype}</Text>
               <Text style={styles.sectionHeading}>{scores.overall} / 100</Text>
             </View>
             <View style={styles.summaryCopy}>
-              {cleanText(result.aiAnalysis).split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý](?!\.))/).map((point, index) => (
+              {narrative.analysis.split(/(?<=[.!?])\s+(?=[A-ZÀ-Ý](?!\.))/).map((point, index) => (
                 <PDFListItem key={index}>{percentageCopy(point)}</PDFListItem>
               ))}
             </View>
@@ -517,6 +504,9 @@ export function EnterpriseAssessmentReport({
           <View style={styles.darkPanel} wrap={false}>
             <Text style={styles.darkPanelLabel}>{copy.strategicDirection}</Text>
             <Text style={styles.darkPanelText}>{percentageCopy(strategicKey)}</Text>
+            <Text style={[styles.darkPanelText, { marginTop: 8 }]}>{locale === 'en'
+              ? 'You can also discuss your next strategic steps with a BinaHub consultant.'
+              : 'Anda juga dapat berdiskusi dengan konsultan kami untuk menentukan rencana strategis berikutnya.'}</Text>
           </View>
         </View>
         <PDFFooter label={copy.footer} />
@@ -527,7 +517,7 @@ export function EnterpriseAssessmentReport({
         <View style={styles.content}>
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionTitleText}>{copy.supportingInitiatives}</Text>
-            <Text style={styles.sectionTitleNote}>04-{String(Math.max(4, result.recommendations.length)).padStart(2, '0')}</Text>
+            <Text style={styles.sectionTitleNote}>04-{String(Math.max(4, narrative.recommendations.length)).padStart(2, '0')}</Text>
           </View>
 
           <View style={styles.roadmapRows}>
@@ -559,11 +549,15 @@ export function EnterpriseAssessmentReport({
             </View>
           </View>
 
-          <View style={styles.nextStepBlock} wrap={false}>
+          <View style={[styles.nextStepBlock, { marginRight: 65 }]} wrap={false}>
             <Text style={styles.nextStepLabel}>{copy.nextStep}</Text>
             <Text style={styles.nextStepText}>{copy.nextStepText}</Text>
           </View>
         </View>
+        <Link src="https://binahub.id/insight" style={{ position: 'absolute', bottom: 57, right: 42, width: 55, alignItems: 'center' }}>
+          <Text style={{ fontSize: 7, marginBottom: 3 }}>{locale === 'en' ? 'BinaHub diagnostics' : 'Diagnosis BinaHub'}</Text>
+          <PDFImage src={{ data: readFileSync(path.join(process.cwd(), 'public/brand/diagnosis-insight-qr.png')), format: 'png' }} style={{ width: 55, height: 55 }} />
+        </Link>
         <PDFFooter label={copy.footer} />
       </Page>
     </Document>

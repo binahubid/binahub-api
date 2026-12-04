@@ -1,3 +1,4 @@
+import type { ProposalResult } from './pdf-service';
 // Presentation-only cleanup for previously stored proposal narratives.
 // Never changes proposal classification, prices, quantities, dates, or approval rules.
 export function clientProposalText(value: string): string {
@@ -40,4 +41,38 @@ export function clientProposalCopy<T extends object>(proposal: T): T {
     ]));
   };
   return visit(proposal) as T;
+}
+
+const monetaryText = /(?:\bRp\.?\s*\d|\bIDR\s*\d|\brupiah\b|\bribu\b|\bjuta\b|\bmiliar\b|\b(?:estimasi )?investasi\b|\btarif\b|\bharga\b|\bfee\b|[$€£]\s*\d)/i;
+
+export function publicSolutionProposal(value: ProposalResult, locale: 'id' | 'en'): ProposalResult {
+  const en = locale === 'en';
+  const list = (items: string[] | undefined) => items?.filter(item => !monetaryText.test(item));
+  const originals: ProposalResult['selectedSolutions'] = value.selectedSolutions?.length ? value.selectedSolutions : value.commercialSnapshot?.items.map(item => ({
+    code: '', name: item.name, focus: '',
+  }));
+  const booking = value.consultationUrl;
+  const consultationUrl = booking && /^(?:https:\/\/(?:app\.)?cal\.com\/|mailto:admin@binahub\.id(?:\?|$))/.test(booking)
+    ? booking : 'mailto:admin@binahub.id?subject=Diskusi%20program%20BinaHub';
+  return clientProposalCopy({
+    documentKind: 'preliminary',
+    proposedProgram: en ? 'Recommended development programs' : 'Program pengembangan yang diusulkan',
+    opening: en
+      ? 'These programs respond to the needs identified in your diagnostic. Review their scope and discuss what to develop with your team.'
+      : 'Program berikut disusun berdasarkan hasil diagnosis. Tinjau ruang lingkupnya, lalu diskusikan keterampilan yang ingin dikembangkan bersama tim Anda.',
+    scope: list(value.scope),
+    deliverables: list(value.deliverables),
+    learningObjectives: list(value.learningObjectives),
+    selectedSolutions: originals?.map(item => ({
+      code: item.code, name: item.name, nameEn: item.nameEn,
+      focus: monetaryText.test(item.focus) ? '' : item.focus,
+      focusEn: item.focusEn && !monetaryText.test(item.focusEn) ? item.focusEn : undefined,
+      benefits: list(item.benefits),
+    })),
+    consultationUrl,
+    nextStep: en
+      ? 'Discuss your objectives, participants, and delivery dates with a BinaHub consultant.'
+      : 'Diskusikan tujuan, peserta, dan jadwal pelaksanaan dengan konsultan BinaHub.',
+    isSimulation: value.isSimulation === true,
+  } satisfies ProposalResult);
 }

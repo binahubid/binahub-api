@@ -1,7 +1,7 @@
 import React from "react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Font, Image as PDFImage, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { Font, Image as PDFImage, Link, Page, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 
 import { PDFBrand } from "./pdf-brand";
 
@@ -101,4 +101,52 @@ export function ProposalCoverPage({
       </View>
     </Page>
   );
+}
+
+export const presentationPage: [number, number] = [960, 540];
+
+const coverVariants = {
+  diagnosis: { paper: '#EDF3FA', ink: '#0A285F', dark: '#0A285F', accent: '#4675AF', detail: '#B3C7E5', landscape: false },
+  solution: { paper: '#F5F4ED', ink: '#13504C', dark: '#124542', accent: '#4C887D', detail: '#BCD9CE', landscape: true },
+  delivery: { paper: '#F1F5FB', ink: '#0A285F', dark: '#0D2C61', accent: '#3167AB', detail: '#EDB864', landscape: true },
+  peta: { paper: '#F1F7F4', ink: '#1B5145', dark: '#225647', accent: '#669987', detail: '#ACDACE', landscape: false },
+  tbos: { paper: '#F7F4EC', ink: '#323A55', dark: '#343B58', accent: '#846E99', detail: '#CABEDE', landscape: false },
+} as const;
+
+export function EditorialCover({
+  variant, title, client, contact, sender, senderRole, issuedAt, reference, status, description, locale = 'id',
+}: Omit<Props, 'titleSizes'> & { variant: keyof typeof coverVariants }) {
+  const theme = coverVariants[variant];
+  const wide = theme.landscape;
+  const date = new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'id-ID', { dateStyle: 'long', timeZone: 'Asia/Jakarta' })
+    .format(new Date(issuedAt));
+  const geometry = variant === 'solution' ? 'M 80 0 L 400 0 L 400 560 L 0 560 Z'
+    : variant === 'delivery' ? 'M 180 0 L 400 0 L 400 560 L 40 560 L 135 313 L 14 313 Z'
+    : 'M 110 0 L 400 0 L 400 560 L 0 560 L 93 236 L 43 142 Z';
+  return <Page size={wide ? presentationPage : 'A4'} wrap={false} style={{ backgroundColor: theme.paper, fontFamily: proposalFont, color: theme.ink }}>
+    <View style={{ height: wide ? 540 : 841.89, width: '100%' }}>
+    <View style={{ position: 'absolute', top: wide ? 0 : 60, right: 0, width: wide ? 390 : 242, height: wide ? 540 : 655 }}>
+      <Svg width="100%" height="100%" viewBox="0 0 400 560" preserveAspectRatio="none">
+        <Path d={geometry} fill={theme.dark} />
+        <Path d="M 400 65 L 173 560 L 246 560 L 400 217 Z" fill={theme.accent} />
+        <Path d="M 400 227 L 274 560 L 291 560 L 400 285 Z" fill={theme.detail} />
+      </Svg>
+    </View>
+    <View style={{ paddingHorizontal: wide ? 55 : 46, paddingTop: 45, width: wide ? 570 : 390 }}>
+      <PDFBrand />
+      <View style={{ marginTop: wide ? 44 : 105 }}>
+        {description && <Text style={{ fontSize: 11, fontWeight: 700, marginBottom: 9 }}>{description}</Text>}
+        {title.map((line, index) => <Text key={line} style={{ fontSize: wide ? (index === 0 ? 38 : 33) : (index === 0 ? 25 : 29), fontWeight: 700, marginBottom: 2 }}>{line}</Text>)}
+      </View>
+      <View style={{ marginTop: wide ? 32 : 75, paddingTop: 15, borderTopWidth: 1, borderTopColor: theme.accent }}>
+        <Text style={{ fontSize: 20, fontWeight: 700, maxLines: 2, textOverflow: 'ellipsis' }}>{client}</Text>
+        {contact && <Text style={{ fontSize: 11, marginTop: 3 }}>{contact}</Text>}
+        {sender && <Text style={{ fontSize: 11, marginTop: 4 }}>{sender}{senderRole ? ' | ' + senderRole : ''}</Text>}
+        {status && <Text style={{ fontSize: 10, fontWeight: 700, marginTop: 6 }}>{status}</Text>}
+      </View>
+    </View>
+    <Text style={{ position: 'absolute', bottom: 47, left: wide ? 55 : 46, fontSize: 8 }}>People. Learning. Elevated.</Text>
+    <Text style={{ position: 'absolute', bottom: 30, left: wide ? 55 : 46, fontSize: 10 }}>{date}{reference ? '   |   ' + reference : ''}</Text>
+    </View>
+  </Page>;
 }

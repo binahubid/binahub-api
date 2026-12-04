@@ -1,14 +1,12 @@
 import { createServerSupabase } from './supabase';
-import { analyzeAssessment } from './ai-service';
+import { buildAssessmentReport } from './assessment-report-copy';
 import { sendAssessmentEmail } from './email-service';
 import { generatePDFBuffer, type AssessmentResult } from './pdf-service';
 import { AssessmentSchema } from './validations';
 import { qualifyPublicAssessment } from './lead-qualification';
-import { assessmentAreaCopy } from './assessment-area-copy';
 import { advanceSalesStage } from './sales-stage';
 
-type Analysis = Awaited<ReturnType<typeof analyzeAssessment>>;
-type Job = { assessment_id: string; lease_token: string; attempts: number; ai_result: Analysis | null };
+type Job = { assessment_id: string; lease_token: string; attempts: number };
 const message = (error: unknown) => error instanceof Error ? error.message : String(error);
 
 // Called after HTTP acceptance and by the recovery scheduler. Database claims,
@@ -34,11 +32,11 @@ export async function processAssessmentJob(assessmentId?: string) {
       return { processed: true, status: 'completed' };
     }
     const body = AssessmentSchema.parse(assessment.form_data);
-    const ai = assessmentAreaCopy(job.ai_result || await analyzeAssessment(body, body.locale));
-    await saveJob({ ai_result: ai });
+    const report = buildAssessmentReport(body);
+    await saveJob({ ai_result: report });
     const updated = await db.from('assessments').update({
-      scores: ai.scores, category: ai.category, ai_analysis: ai.analysis,
-      recommendations: ai.recommendations, overall_score: ai.scores.overall,
+      scores: report.scores, category: report.category, ai_analysis: report.analysis,
+      recommendations: report.recommendations, overall_score: report.scores.overall,
     }).eq('id', assessment.id);
     if (updated.error) throw updated.error;
     const qualification = qualifyPublicAssessment(body);
@@ -52,10 +50,10 @@ export async function processAssessmentJob(assessmentId?: string) {
     if (leadUpdate.error) console.warn('[Assessment worker] Qualification update failed:', leadUpdate.error.message);
     await advanceSalesStage(db, assessment.lead_id, qualification.temperature === 'hot' ? 'qualified' : 'identified');
     const result: AssessmentResult = {
-      scores: ai.scores, category: ai.category, aiAnalysis: ai.analysis,
-      archetype: ai.archetype, scoreInterpretation: ai.scoreInterpretation,
-      crossDimensionalInsights: ai.crossDimensionalInsights, riskProjection: ai.riskProjection,
-      strategicKey: ai.strategicKey, recommendations: ai.recommendations,
+      scores: report.scores, category: report.category, aiAnalysis: report.analysis,
+      archetype: report.archetype, scoreInterpretation: report.scoreInterpretation,
+      crossDimensionalInsights: report.crossDimensionalInsights, riskProjection: report.riskProjection,
+      strategicKey: report.strategicKey, recommendations: report.recommendations,
     };
     const pdf = await generatePDFBuffer(body, result, body.locale);
     // Record the irreversible boundary before contacting the email provider.

@@ -20,7 +20,7 @@ const paragraph = 'Tim menyelaraskan prioritas lintas fungsi, membagi tanggung j
 const form = { name: 'Peserta Sintetis', email: 'sample@example.invalid', company: 'Organisasi Contoh untuk Pengujian PDF', employees: '100 karyawan', challenge: paragraph, answers: {}, locale: 'id' } as AssessmentData;
 const result: AssessmentResult = { scores: { Insights: 78, Lab: 64, Coach: 72, Play: 58, Academy: 69, Works: 55, Impact: 74, overall: 67 }, category: 'Profesional', aiAnalysis: paragraph.repeat(6) + 'AKHIR ANALISIS', scoreInterpretation: paragraph.repeat(2), recommendations: Array.from({ length: 5 }, (_, i) => ({ title: `Prioritas pengembangan ${i + 1}`, description: paragraph.repeat(2) + `AKHIR REKOMENDASI ${i + 1}`, diagnosis: paragraph, priority: 'Tinggi', service: 'BinaWorks' })) };
 const solution = { code: 'SS-CONTOH', name: 'Program Kolaborasi Tim', competencies: ['Collaboration', 'Communication'], evidence: [{ need: paragraph, objective: paragraph }], outputs: ['Rencana penerapan kerja bersama.'], components: ['Praktik kolaborasi dan refleksi terfasilitasi.'] };
-const spin: SpinReport = { version: 'spin-report-v3-v1', reference: 'SYNTHETIC-REPORT', issuedAt: '2026-11-02T03:00:00Z', company: form.company, summary: { situation: '100 karyawan; 30 target peserta.', problem: paragraph.repeat(3), impact: paragraph.repeat(2), outcome: paragraph.repeat(2) }, snapshot: [{ label: 'Konteks', value: paragraph.repeat(2) }], solutions: [solution], investments: [{ name: solution.name, baseAmountIdr: 25000000, duration: '1 hari', capacity: '30 target peserta', included: ['Fasilitasi', 'Bahan pembelajaran'], note: 'Investasi indikatif, dikonfirmasi sebelum pelaksanaan.' }], confirmations: ['Selaraskan sasaran dan jadwal.'], nextStep: 'Diskusi kebutuhan', bookingUrl: null, taxNote: 'Pajak dikonfirmasi terpisah.', disclaimer: 'Rekomendasi awal, bukan penawaran final.' };
+const spin: SpinReport = { version: 'spin-report-v3-v1', reference: 'SYNTHETIC-REPORT', issuedAt: '2026-11-02T03:00:00Z', company: form.company, summary: { situation: 'Perusahaan manufaktur dengan 100 karyawan. Program ditujukan untuk 30 leader dari tim produksi dan logistik.', problem: 'Pembagian tanggung jawab saat pergantian sif belum jelas. Tim sudah mencoba rapat harian, tetapi kesepakatan tindak lanjut belum tercatat.', impact: 'Pekerjaan sering diulang karena informasi antar-sif berbeda. Perbedaan ini membuat penyelesaian pesanan lebih lambat.', outcome: 'Tim ingin menyepakati cara serah terima pekerjaan dan mencatat tindakan setelah rapat. Kemajuan diukur dari jumlah tugas yang selesai tepat waktu.' }, snapshot: [{ label: 'Konteks', value: paragraph.repeat(2) }], solutions: [solution], investments: [{ name: solution.name, baseAmountIdr: 25000000, duration: '1 hari', capacity: '30 target peserta', included: ['Fasilitasi', 'Bahan pembelajaran'], note: 'Investasi indikatif, dikonfirmasi sebelum pelaksanaan.' }], confirmations: ['Selaraskan sasaran dan jadwal.'], nextStep: 'Diskusi kebutuhan', bookingUrl: null, taxNote: 'Pajak dikonfirmasi terpisah.', disclaimer: 'Rekomendasi awal, bukan penawaran final.' };
 const proposal: ProposalResult = { opening: paragraph.repeat(3), proposedProgram: 'Program Pengembangan Kolaborasi', documentKind: 'commercial', scope: [paragraph, paragraph], selectedSolutions: [{ code: 'SS-CONTOH', name: solution.name, focus: paragraph }], learningObjectives: [paragraph], deliverables: ['Rencana penerapan tim'], nextStep: 'Konfirmasi ruang lingkup bersama BinaHub.', commercialSnapshot: { items: Array.from({ length: 12 }, (_, i) => ({ name: `Komponen program ${i + 1}`, quantity: 1, pricingUnit: 'program', basePrice: 2500000, lineTotal: 2500000 })), subtotal: 30000000, discountPercent: 0, discountAmount: 0, totalBeforeTax: 30000000, currency: 'IDR', validityDays: 14 } };
 const teams = Array.from({ length: 16 }, (_, i) => ({ id: `t-${i}`, name: `Tim Sintetis ${i + 1}`, batch: 'Batch Contoh', members: Array.from({ length: 16 }, (_, j) => ({ name: `Anggota contoh dengan nama panjang ${j + 1}`, isCaptain: j === 0 })) }));
 const tbos = buildTbosProgramReport({ program: { id: 'synthetic', code: 'QA-PDF', title: 'Program Pengujian Tata Letak', startDate: null, endDate: null }, teams, observations: teams.map(t => ({ id: t.id, teamId: t.id, missionCode: 'contoh', missionName: 'Observasi kerja sama', facilitatorName: 'Pendamping Contoh', status: 'submitted', observedAt: '2026-11-02T03:00:00Z', submittedAt: '2026-11-02T03:00:00Z', notes: paragraph.repeat(12) + 'AKHIR CATATAN', scores: TBOS_REPORT_DIMENSIONS.map(d => ({ dimensionCode: d.code, dimensionName: d.name, levelValue: 3 })) })), generatedAt: '2026-11-02T03:00:00Z' });
@@ -35,8 +35,8 @@ async function check(name: string, document: React.ReactElement, expected: strin
   for (const [i, page] of pages.entries()) {
     expect(nodes(page).some(n => n.type === 'IMAGE'), `${name} page ${i + 1} original logo`).toBe(true);
     if (i === 0) {
-      expect(page.box.width).toBeCloseTo(595.28, 1);
-      expect(page.box.height).toBeCloseTo(841.89, 1);
+      expect(page.box.width).toBeCloseTo(name.startsWith("proposal-") ? 960 : 595.28, 1);
+      expect(page.box.height).toBeCloseTo(name.startsWith("proposal-") ? 540 : 841.89, 1);
       expect(content(page)).toContain('People. Learning. Elevated.');
       expect(content(page).replace(/\s+/g, ' ')).toContain(recipient);
     } else {
@@ -57,32 +57,29 @@ async function check(name: string, document: React.ReactElement, expected: strin
   return pages;
 }
 describe('Shared BinaHub PDF layout', () => {
-  it.each(['id', 'en'] as const)('preserves organization report data and long text in %s', async locale => {
+  it.each(['id', 'en'] as const)('uses stable organization report wording in %s', async locale => {
     const expected = locale === 'id'
       ? ['Laporan Diagnostik Level Pengembangan SDM dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
       : ['Diagnostic Report Development Level in the Organization', 'Executive Review', 'AREA PORTFOLIO', 'Measure development progress and outcomes.'];
-    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'AKHIR ANALISIS', 'AKHIR REKOMENDASI 5', '67']);
+    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'Strategic Builder', '67%']);
   }, 30000);
-  it('keeps the entire long risk projection together after the diagnostic map', async () => {
-    const riskEnd = 'AKHIR PROYEKSI RISIKO';
+  it('keeps the projected risk on the diagnostic map and uses approved copy', async () => {
     const risk = 'PROYEKSI RISIKO 12-18 BULAN';
-    const longResult = {
-      ...result,
-      crossDimensionalInsights: [paragraph.repeat(7), paragraph.repeat(7)],
-      riskProjection: paragraph.repeat(24) + riskEnd,
-    };
-    const pages = await check('diagnosis-risk-long', <EnterpriseAssessmentReport formData={form} result={longResult} locale="id" issuedAt="2026-11-02T03:00:00Z" />, [risk, riskEnd]);
-    const riskPage = pages.find(page => content(page).includes(risk));
-    expect(riskPage).toBeDefined();
-    const rendered = nodes(riskPage!).flatMap(node => node.lines?.map(line => line.string) ?? []).join(' ');
-    expect(rendered).toContain(riskEnd);
-    expect(rendered).toContain('Peta Intelijen Diagnostik');
+    const legacy = { ...result, riskProjection: paragraph.repeat(24) + 'AKHIR PROYEKSI RISIKO' };
+    const pages = await check('diagnosis-risk-long', <EnterpriseAssessmentReport formData={form} result={legacy} locale="id" issuedAt="2026-11-02T03:00:00Z" />, [risk, 'Jika perbaikan Works tertunda']);
+    const page = pages.find(item => content(item).includes(risk));
+    expect(page).toBeDefined();
+    expect(content(page!)).toContain('Peta Hasil Diagnosis');
+    expect(pages.map(content).join(' ')).not.toContain('AKHIR PROYEKSI RISIKO');
   }, 30000);
   it.each(['commercial', 'preliminary'] as const)('paginates %s proposal rows and final section', async documentKind => {
-    await check(`proposal-${documentKind}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, documentKind }} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Konfirmasi ruang lingkup bersama BinaHub.']);
+    await check(`proposal-${documentKind}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, documentKind, scope: Array.from({ length: 12 }, (_, i) => 'Komponen program ' + (i + 1)) }} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Diskusi dengan BinaHub']);
   }, 30000);
   it.each([true, false])('renders the recommendation with/without catalog options: %s', async matched => {
-    await check(matched ? 'rekomendasi' : 'rekomendasi-belum-ditetapkan', <SpinPDF report={matched ? spin : { ...spin, solutions: [], investments: [] }} />, ['Rekomendasi pengembangan organisasi', 'Ringkasan dan rincian pengisian']);
+    const pages = await check(matched ? 'rekomendasi' : 'rekomendasi-belum-ditetapkan', <SpinPDF report={matched ? spin : { ...spin, solutions: [], investments: [] }} />, ['Rekomendasi pengembangan organisasi', 'Ringkasan arah pengembangan']);
+    const copy = pages.map(content).join(' ');
+    expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
+    expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
   }, 30000);
   it('preserves a long questionnaire answer across pages', async () => {
     const questions = [{ id: 'q1', position: 1, question_type: 'long_text', prompt: 'Apa yang akan Anda terapkan?', required: true, options: null, correct_answer: null, points: 0, scale_min: null, scale_max: null }];

@@ -12,7 +12,7 @@ export async function GET(req:NextRequest) {
     return peJson({success:true,definition:{...definition,features:{pilot:true,history:true},acceptingNew:acceptingNew===true,
       sharingConsentVersion:PE_REVIEW_CONSENT_VERSION,
       sharingNotice:'Dengan persetujuan Anda, profil akun, konteks pekerjaan, jawaban, dan hasil dapat ditinjau tim BinaHub untuk memberi rekomendasi pengembangan. Tidak dibagikan otomatis ke perusahaan. Akses tim dapat Anda cabut kapan saja.',
-      privacyNotice:definition.freeResultHours===48?'Hasil gratis tersedia selama 48 jam sejak jawaban dikirim. Setelah itu, hasil tidak dapat diminta kembali dan masuk proses penghapusan otomatis. Anda dapat menghapus pengisian lebih awal.':'Jawaban dan hasil disimpan enam bulan. Anda mengendalikan akses tim BinaHub dan dapat menghapus pengisian lebih awal.'}});
+      privacyNotice:'Hasil dapat dibuka kembali selama satu bulan sejak jawaban dikirim. Anda mengendalikan akses tim BinaHub dan dapat menghapus pengisian lebih awal.'}});
   }catch(error){return peFailure(error);}
 }
 export async function POST(req:NextRequest) {

@@ -6,6 +6,10 @@ import { spinBody,spinFailure,spinHeaders,spinJson,spinRPC } from '@/lib/spin/ht
 import { spinRandomKey } from '@/lib/spin/worker';
 import { readSpinReport } from '@/lib/spin/report';
 import { renderSpinPDF } from '@/lib/spin/pdf';
+function publicReport(value: unknown) {
+ const report = readSpinReport(value);
+ return { ...report, investments: [], taxNote: '' };
+}
 type Context={params:Promise<{id:string}>};
 export async function POST(req:NextRequest,ctx:Context){try{
  const id=z.uuid().parse((await ctx.params).id);
@@ -15,9 +19,9 @@ export async function POST(req:NextRequest,ctx:Context){try{
  const limited=await enforceRateLimit(req,'spin-result',120,3600);if(limited)return limited;
  if(input.action==='open'){
  const session=spinRandomKey();await spinRPC('spin_open_result',{p_id:id,p_link:input.linkId,p_hash:spinHash(input.key),p_session:spinHash(session)});
- return spinJson({success:true,session,report:readSpinReport(await spinRPC('spin_read_result',{p_id:id,p_session:spinHash(session)}))});
+ return spinJson({success:true,session,report:publicReport(await spinRPC('spin_read_result',{p_id:id,p_session:spinHash(session)}))});
  }
- const report=readSpinReport(await spinRPC('spin_read_result',{p_id:id,p_session:spinHash(input.session)}));
+ const report=publicReport(await spinRPC('spin_read_result',{p_id:id,p_session:spinHash(input.session)}));
  if(input.action==='pdf')return new NextResponse(new Uint8Array(await renderSpinPDF(report)),{headers:{...spinHeaders,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="BinaHub-Rekomendasi-Pengembangan.pdf"'}});
  return spinJson({success:true,report});
 }catch(e){return spinFailure(e);}}

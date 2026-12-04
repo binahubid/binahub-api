@@ -29,8 +29,7 @@ describe("public proposal templates", () => {
   it.each(["id", "en"] as const)("keeps PDF copy client-friendly in %s for old stored proposals", (locale) => {
     const html = renderToStaticMarkup(<SignatureProposalReport formData={form} proposal={proposal} locale={locale} issuedAt="2026-10-05T03:00:00Z" />);
     expect(html).not.toMatch(forbidden);
-    expect(html).toContain("25");
-    expect(html).toContain("14");
+    expect(html).not.toMatch(/25[,.]000[,.]000/);
     expect(html).toContain("SS-12");
   });
   it("does not print custom classification or approval gates", () => {
@@ -41,7 +40,7 @@ describe("public proposal templates", () => {
     const payload = sent.mock.calls.at(-1)?.[0] as unknown as { subject: string; html: string };
     expect(payload.subject).not.toMatch(forbidden);
     expect(payload.html).not.toMatch(forbidden);
-    expect(payload.html).toContain("25.000.000");
+    expect(payload.html).not.toMatch(/25[,.]000[,.]000/);
   });
   it("renders both PDF locales using the actual application renderer", async () => {
     const { mkdir, writeFile } = await import("node:fs/promises");
@@ -55,7 +54,7 @@ describe("public proposal templates", () => {
     }
   }, 60_000);
 
-  it.each(["id", "en"] as const)("shows per-program estimates and a discussion link for custom programs in %s", async locale => {
+  it.each(["id", "en"] as const)("recommends standard and custom programs without prices in %s", async locale => {
     const recommendation: ProposalResult = {
       documentKind: "preliminary",
       consultationUrl: "https://cal.com/binahub/konsultasi",
@@ -65,15 +64,15 @@ describe("public proposal templates", () => {
       ],
     };
     const title = locale === "en" ? "Solution Proposal" : "Proposal Solusi";
-    const cta = locale === "en" ? "Discuss this program" : "Diskusikan program ini";
+    const cta = locale === "en" ? "Discuss with BinaHub" : "Diskusi dengan BinaHub";
     const html = renderToStaticMarkup(<SignatureProposalReport formData={form} proposal={recommendation} locale={locale} issuedAt="2026-11-28T03:00:00Z" />);
     await sendProposalEmail(form.email, form.name, form.company, recommendation, "test-id", locale);
     const payload = sent.mock.calls.at(-1)?.[0] as { subject: string; html: string };
     expect(payload.subject).toContain(title);
     for (const output of [html, payload.html]) {
       expect(output).toContain(cta);
-      expect(output).toContain("Rencana pengembangan 90 hari");
-      expect(output).toMatch(/25[,.]000[,.]000/);
+      expect(output).toContain("Individual Development Planning");
+      expect(output).not.toMatch(/25[,.]000[,.]000/);
       expect(output).not.toMatch(/Total sebelum pajak|Total before tax|Rp\s*0\b/);
     }
     expect((await generateProposalPDFBuffer(form, recommendation, locale, "2026-11-28T03:00:00Z")).subarray(0, 4).toString()).toBe("%PDF");

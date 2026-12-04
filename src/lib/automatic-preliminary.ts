@@ -1,14 +1,11 @@
 import { signatureCatalogLocaleCopy } from "@/lib/public-catalog";
-import { generateAssessmentProposal, selectStandardCatalogModules } from "@/lib/ai-service";
+import { selectStandardCatalogModules } from "@/lib/ai-service";
 import { sendProposalEmail } from "@/lib/email-service";
 import { type ProposalResult } from "@/lib/pdf-service";
 import { evaluateAssessmentProposalEligibility, type ProposalEligibility } from "@/lib/proposal-eligibility";
-import { formatIdr } from "@/lib/proposal-policy";
-import { automaticPreliminaryCommercialEligibility } from "@/lib/preliminary-commercial-policy";
 import { createServerSupabase } from "@/lib/supabase";
-import { isAutoSendableStandardModule, isPublishedSignatureModule } from "@/lib/standard-catalog-policy";
-import { SPIN_CATALOG, requiresProgramDiscovery, type SpinCatalogModule } from "@/lib/spin/catalog";
-import { INCLUDED_SIGNATURE_PARTICIPANTS, SIGNATURE_PRICING_VERSION, signatureDailyPricing } from "@/lib/signature-pricing";
+import { isPublishedSignatureModule } from "@/lib/standard-catalog-policy";
+import { SPIN_CATALOG, type SpinCatalogModule } from "@/lib/spin/catalog";
 import { selectCatalogFallback } from "@/lib/standard-catalog-selection";
 import { recordRuntimeError } from "@/lib/runtime-observability";
 import { safeTelemetryText } from "@/lib/telemetry-privacy";
@@ -75,11 +72,6 @@ function arrayValue(value: unknown) {
   return [];
 }
 
-function quantityFor(module: CatalogModuleRow) {
-  const minimum = Math.ceil(Number(module.minimum_quantity || 1));
-  return Number.isFinite(minimum) && minimum > 0 ? minimum : 1;
-}
-
 function lines(value: string | null | undefined) {
   return String(value || "").split(/\r?\n/).map((item) => item.trim()).filter(Boolean);
 }
@@ -101,20 +93,6 @@ function benefitsFor(module: CatalogModuleRow & { product: SpinCatalogModule }, 
     ? objectives.filter((value): value is string => typeof value === "string" && Boolean(value.trim()))
     : [];
   return (benefits.length ? benefits : module.product.objectives.map(item => item.text)).slice(0, 4);
-}
-
-function proposalCatalogRate(module: CatalogModuleRow, product: SpinCatalogModule) {
-  const pricing = signatureDailyPricing(product);
-  if (!pricing) return null;
-  if (isAutoSendableStandardModule(module)) {
-    return pricing.dailyRateIdr;
-  }
-  // These programs use the published daily pricing policy even where legacy DB prices are packages or zero.
-  const updated = module.metadata?.publicCatalogRevision === "signature-2026-ss32";
-  if (updated && ["SS-10", "SS-11", "SS-28", "SS-29", "SS-30", "SS-31"].includes(product.code)) {
-    return pricing.dailyRateIdr;
-  }
-  return undefined;
 }
 
 function proposalDiscussionLink() {
@@ -245,7 +223,7 @@ export async function createAndSendAutomaticPreliminary(
       .eq("readiness_status", "ready")
       .eq("is_mock", false)
       .eq("public_visible", true)
-      .order("base_price", { ascending: true });
+      .order("module_code", { ascending: true });
     if (moduleError) throw new Error(moduleError.message);
 
     const recommendations = arrayValue(assessment.recommendations);
@@ -258,9 +236,7 @@ export async function createAndSendAutomaticPreliminary(
         const product = SPIN_CATALOG.modules.find(item => item.code === module.module_code);
         if (!product || (product.code === "SS-27" && form.spiritualOptIn !== "yes")) return [];
         if (product.code === 'SS-10' && !leadershipCoaching) return [];
-        const dailyRate = proposalCatalogRate(module, product);
-        if (dailyRate === undefined) return [];
-        return [{ ...module, product, dailyRate }];
+        return [{ ...module, product }];
       });
     if (officialModules.length === 0) {
       const catalogEligibility = {
@@ -311,134 +287,39 @@ export async function createAndSendAutomaticPreliminary(
       selectionMethod = "assessment_catalog_match";
     }
 
-    const pricedModules = selectedModules.flatMap(module => {
-      if (module.dailyRate === null) return [];
-      const quantity = Math.max(quantityFor(module), module.product.allowedDays[0] ?? 1);
-      return [{
-        code: module.module_code,
-        name: String(localizedModule(module, locale).name || module.name),
-        standardScope: module.standard_scope,
-        pricingUnit: "day",
-        basePrice: module.dailyRate,
-        quantity,
-        lineTotal: module.dailyRate * quantity,
-      }];
-    });
-    const commercialEligibility = automaticPreliminaryCommercialEligibility(pricedModules);
-    if (pricedModules.length && !commercialEligibility.eligible) {
-      const reviewEligibility = {
-        eligible: false,
-        missing: [commercialEligibility.reason],
-        summary: commercialEligibility.reason,
-      } satisfies ProposalEligibility;
-      await markManualReview(db, assessmentId, reviewEligibility);
-      return { outcome: "manual_review", eligibility: reviewEligibility };
-    }
-
-    const total = pricedModules.reduce((sum, module) => sum + module.lineTotal, 0);
-    const catalogVersion = Array.from(new Set(selectedModules.map((module) => module.catalog_version))).join("+");
-    const needsDiscussion = selectedModules.length > pricedModules.length
-      || selectedModules.some(module => requiresProgramDiscovery(module.product));
+    const catalogVersion = Array.from(new Set(selectedModules.map(module => module.catalog_version))).join("+");
     const selectedSolutions = selectedModules.map(module => {
       const copy = localizedModule(module, locale);
-      const englishCopy = localizedModule(module, "en");
-      const priced = pricedModules.find(item => item.code === module.module_code);
+      const english = localizedModule(module, "en");
       return {
         code: module.module_code,
         name: String(copy.name || module.name),
-        nameEn: String(englishCopy.name || module.name),
+        nameEn: String(english.name || module.name),
         focus: String(copy.summary || module.standard_scope || ""),
-        focusEn: String(englishCopy.summary || copy.summary || module.standard_scope || ""),
-        ...(needsDiscussion ? { benefits: benefitsFor(module, locale) } : {}),
-        estimateIdr: priced?.lineTotal ?? null,
-        estimateDays: priced?.quantity,
+        focusEn: String(english.summary || copy.summary || module.standard_scope || ""),
+        benefits: benefitsFor(module, locale),
       };
     });
-    const scope = selectedModules.flatMap(module => localizedList(module, locale, "contentOutline", module.standard_scope));
-    const deliverables = selectedModules.flatMap(module => localizedList(module, locale, "outputs", module.deliverables));
-    const rulesVersion = `${SIGNATURE_PRICING_VERSION}:${SPIN_CATALOG.catalogVersion}:${catalogVersion}`;
-
-    const generated = needsDiscussion ? null : await generateAssessmentProposal({
-      aiBudget: { maxTokens: 2048, perAttemptTimeoutMs: 10_000, totalTimeoutMs: 25_000 },
-      locale,
-      name: String(form.name || "Bapak/Ibu"),
-      email: String(form.email || ""),
-      company: String(form.company || "Organisasi Anda"),
-      role: String(form.role || ""),
-      employees: String(form.employees || ""),
-      challenge: String(form.challenge || ""),
-      target: String(form.target || ""),
-      category: assessment.category || "",
-      overallScore: Number(assessment.overall_score || 0),
-      scores: objectValue(assessment.scores) as Record<string, number>,
-      aiAnalysis: assessment.ai_analysis || "",
-      recommendations: recommendations as Array<{ title?: string; diagnosis?: string; description?: string; service?: string; priority?: string }>,
-      commercialContext: {
-        items: pricedModules.map(({ name, standardScope, pricingUnit, quantity }) => ({
-          name, standardScope, pricingUnit, quantity,
-        })),
-        totalBeforeTax: total,
-        currency: "IDR",
-        isSimulation: false,
-      },
-    });
-    const proposal: ProposalResult = !generated ? {
+    const proposal: ProposalResult = {
       documentKind: "preliminary",
-      proposedProgram: locale === "en" ? "Recommended development programs" : "Rekomendasi program pengembangan",
-      opening: locale === "en"
-        ? "These programs address priorities identified in your diagnostic. Review the benefits and discuss a scope that fits your team."
-        : "Program berikut menjawab prioritas yang terlihat dari hasil diagnosis Anda. Lihat manfaatnya dan diskusikan cakupan yang sesuai untuk tim Anda.",
-      scope,
-      deliverables,
+      proposedProgram: locale === "en" ? "Recommended development programs" : "Program pengembangan yang diusulkan",
+      scope: selectedModules.flatMap(module => localizedList(module, locale, "contentOutline", module.standard_scope)),
+      deliverables: selectedModules.flatMap(module => localizedList(module, locale, "outputs", module.deliverables)),
       selectedSolutions,
       consultationUrl: proposalDiscussionLink(),
-      nextStep: locale === "en"
-        ? "Discuss your priorities, participant needs and desired outcomes with BinaHub."
-        : "Bahas prioritas, kebutuhan peserta, dan hasil yang ingin dicapai bersama BinaHub.",
       isSimulation: false,
-      rulesVersion,
-    } : {
-      ...generated,
-      proposedProgram: locale === 'en' ? 'Development Program Proposal' : 'Proposal Program Pengembangan',
-      documentKind: "commercial",
-      proposalType: "standard",
-      scope,
-      deliverables,
-      timeline: locale === "en"
-        ? `Planned delivery: ${pricedModules.map(module => `${module.name}: ${module.quantity} day(s)`).join("; ")}.`
-        : `Rencana pelaksanaan: ${pricedModules.map(module => `${module.name}: ${module.quantity} hari`).join("; ")}.`,
-      learningObjectives: selectedModules.flatMap(module => benefitsFor(module, locale)),
-      selectedSolutions,
-      commercialSnapshot: {
-        items: pricedModules.map(({ name, quantity, pricingUnit, basePrice, lineTotal }) => ({ name, quantity, pricingUnit, basePrice, lineTotal })),
-        subtotal: total,
-        discountPercent: 0,
-        discountAmount: 0,
-        totalBeforeTax: total,
-        currency: "IDR",
-        validityDays: 14,
-      },
-      investmentNote: locale === "en"
-        ? `Estimated investment: ${formatIdr(total)} for ${pricedModules.map(module => `${module.name} (${module.quantity} delivery day(s))`).join(" + ")} with up to ${INCLUDED_SIGNATURE_PARTICIPANTS} participants per program. Additional participants and changes in delivery scope affect the estimate.`
-        : `Estimasi investasi: ${formatIdr(total)} untuk ${pricedModules.map(module => `${module.name} (${module.quantity} hari pelaksanaan)`).join(" + ")} dengan maksimal ${INCLUDED_SIGNATURE_PARTICIPANTS} peserta per program. Tambahan peserta dan perubahan lingkup pelaksanaan memengaruhi estimasi.`,
-      packages: generated.packages?.map(item => ({
-        ...item, price: formatIdr(total), scope, deliverables,
-        duration: selectedModules.map(module => `${module.name}: ${module.duration_label}`).join("; "),
-      })),
-      isSimulation: false,
-      rulesVersion,
+      rulesVersion: catalogVersion,
     };
     const draft = {
       proposal,
       automatic: true,
-      kind: needsDiscussion ? "recommendation" : "standard",
+      kind: "recommendation",
       selectedModuleIds: selectedModules.map((module) => module.id),
       selectionReason,
       selectionEvidence,
       selectionMethod,
       catalogContentVersion: SPIN_CATALOG.catalogVersion,
       competencyDictionaryVersion: SPIN_CATALOG.dictionaryVersion,
-      ...(needsDiscussion ? {} : { basePriceTotal: total }),
       generatedAt: new Date().toISOString(),
       eligibility,
     };

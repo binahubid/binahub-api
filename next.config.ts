@@ -9,6 +9,7 @@ const pdfAssets = [
   './public/fonts/PlusJakartaSans-*.ttf',
   './public/brand/proposal-cover-diagonal.jpg',
   './public/brand/report-section-folds.jpg',
+  './public/brand/diagnosis-insight-qr.png',
 ];
 
 const nextConfig: NextConfig = {

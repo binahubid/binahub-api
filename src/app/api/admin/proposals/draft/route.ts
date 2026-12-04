@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminError, logAdminEvent, parseValidatedBody } from "@/lib/admin-api";
 import { proposalDraftSchema } from "@/lib/admin-mutation-schemas";
-import { generateAssessmentProposal } from "@/lib/ai-service";
 import { evaluateAssessmentProposalEligibility } from "@/lib/proposal-eligibility";
 import {
   addBusinessDays,
@@ -42,18 +41,6 @@ function objectValue(value: unknown) {
   return {};
 }
 
-function arrayValue(value: unknown) {
-  if (Array.isArray(value)) return value;
-  if (typeof value === "string") {
-    try {
-      const parsed = JSON.parse(value);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
 
 export async function POST(req: NextRequest) {
   const admin = await requireAdmin(req);
@@ -160,34 +147,11 @@ export async function POST(req: NextRequest) {
   const reviewSlaBusinessDays = proposalReviewSlaBusinessDays(gate.reasons);
   const isSimulation = rules.isMock || modules.some((module) => module.isMock);
 
-  const generatedProposal = await generateAssessmentProposal({
-    locale: form.locale === "en" ? "en" : "id",
-    name: String(form.name || "-"),
-    email: String(form.email || "-"),
-    company: String(form.company || "-"),
-    role: String(form.role || ""),
-    employees: String(form.employees || ""),
-    challenge: String(form.challenge || ""),
-    target: String(form.target || ""),
-    category: (assessment as AssessmentRow).category || "",
-    overallScore: Number((assessment as AssessmentRow).overall_score || 0),
-    scores: objectValue((assessment as AssessmentRow).scores) as Record<string, number>,
-    aiAnalysis: (assessment as AssessmentRow).ai_analysis || "",
-    recommendations: arrayValue((assessment as AssessmentRow).recommendations) as Array<{ title?: string; diagnosis?: string; description?: string; service?: string; priority?: string }>,
-    commercialContext: {
-      items: commercials.items.map((module) => ({
-        name: module.name,
-        standardScope: module.standardScope,
-        pricingUnit: module.pricingUnit,
-        quantity: module.quantity,
-      })),
-      totalBeforeTax: commercials.totalBeforeTax,
-      currency: rules.currency,
-      isSimulation,
-    },
-  });
   const proposal = {
-    ...generatedProposal,
+    selectedSolutions: modules.map(module => ({
+      code: module.moduleCode, name: module.name, focus: module.standardScope || "",
+    })),
+    scope: modules.flatMap(module => module.standardScope ? [module.standardScope] : []),
     documentKind: "commercial" as const,
     proposalType: "standard" as const,
     isSimulation,

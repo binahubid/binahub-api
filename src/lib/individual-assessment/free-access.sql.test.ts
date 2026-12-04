@@ -61,3 +61,57 @@ describe('new free result access policy',()=>{
   expect((await db.query('select id from pe_participant_attempts where id=$1',[legacy.id])).rows).toHaveLength(1);
  });
 });
+
+describe('one-month public report links', () => {
+  beforeAll(async () => {
+    await db.exec('create table leads(id uuid primary key);create table inquiries(id uuid primary key);');
+    await db.exec(readFileSync('supabase/migrations/0071_spin_discovery.sql','utf8'));
+    const migration = readFileSync('supabase/migrations/0114_public_report_access_month.sql','utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+  });
+  it('allows PE to reopen the same link and bounds both sessions to the submission deadline', async () => {
+    const result = await submit();
+    await call('pe_claim_report_email', [result.id]);
+    const first = hash(randomUUID());
+    const second = hash(randomUUID());
+    expect(await call('pe_exchange_email_link', [result.id, result.token, first])).toBe(true);
+    await db.query("update pe_email_links set consumed_at=now()-interval '2 days' where id=$1", [result.linkId]);
+    expect(await call('pe_exchange_email_link', [result.id, result.token, second])).toBe(true);
+    const expiry = (await db.query<{ok:boolean}>(
+      `select a.retention_until=a.submitted_at+interval '1 month' and
+          (select count(*) from pe_result_sessions s where s.attempt_id=a.id and s.expires_at=a.retention_until)=2 as ok
+       from pe_participant_attempts a where a.id=$1`, [result.id],
+    )).rows[0];
+    expect(expiry.ok).toBe(true);
+    await db.query("update pe_participant_attempts set retention_until=now()-interval '1 second' where id=$1", [result.id]);
+    await expect(call('pe_exchange_email_link', [result.id, result.token, hash(randomUUID())])).rejects.toThrow('PE_LINK_EXPIRED');
+  });
+  it('allows SPIN to reopen a private link and rejects access and reissue after the original month', async () => {
+    const id = randomUUID();
+    const link = randomUUID();
+    const token = hash(link);
+    await db.query(`insert into spin_submissions(id,draft_hash,question_version,notice_version,status,submitted_at,
+      contact,summary,confirmation,report) values($1,$2,'synthetic','synthetic','ready',now(),
+      '{"name":"Synthetic","email":"spin@example.invalid"}','{}','{}','{"public":true}')`, [id, hash(id)]);
+    await db.query("insert into spin_mail_jobs(id,submission_id,recipient,link_hash) values($1,$2,'spin@example.invalid',$3)", [link,id,token]);
+    const mail = await call('spin_claim_mail', [id,'sender@example.invalid','https://example.invalid']) as {id:string};
+    expect(mail.id).toBe(link);
+    const first = hash(randomUUID());
+    const second = hash(randomUUID());
+    expect(await call('spin_open_result', [id,link,token,first])).toBe(true);
+    expect(await call('spin_open_result', [id,link,token,second])).toBe(true);
+    expect(await call('spin_read_result', [id,second])).toEqual({public:true});
+    const deadline = (await db.query<{ok:boolean}>(
+      `select j.link_until=a.submitted_at+interval '1 month' and s.expires_at=j.link_until as ok
+       from spin_mail_jobs j join spin_submissions a on a.id=j.submission_id join spin_result_sessions s on s.submission_id=a.id
+       where j.id=$1 and s.hash=$2`, [link,second],
+    )).rows[0];
+    expect(deadline.ok).toBe(true);
+    await db.query("update spin_submissions set submitted_at=now()-interval '32 days' where id=$1", [id]);
+    await expect(call('spin_open_result', [id,link,token,hash(randomUUID())])).rejects.toThrow('SPIN_LINK_EXPIRED');
+    await expect(call('spin_read_result', [id,second])).rejects.toThrow('SPIN_NOT_FOUND');
+    await call('spin_request_link', [id,'spin@example.invalid']);
+    expect((await db.query('select id from spin_mail_jobs where submission_id=$1', [id])).rows).toHaveLength(1);
+  });
+});

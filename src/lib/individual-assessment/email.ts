@@ -13,8 +13,8 @@ import type { PEReportSnapshot } from './report';
 const escape = (text: string) => text.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]!));
 export function renderPEEmail(name: string, report: PEReportSnapshot, url: string) {
   const accessNote=report.metadata.freeResultHours===48
-   ?'Hasil gratis tersedia selama 48 jam sejak jawaban dikirim. Tautan yang sama dapat dibuka kembali selama 30 menit sejak akses pertama. Setelah itu, mintalah tautan baru sebelum batas 48 jam berakhir. Setelah masa akses hasil berakhir, hasil tidak dapat diminta kembali.'
-   :'Tautan ini berlaku 48 jam dan hanya dapat digunakan sekali. Setelah dibuka, sesi akses tersedia selama 30 menit. Bila sudah kedaluwarsa, Anda dapat meminta tautan baru dari halaman hasil.';
+   ? 'Gunakan tautan pribadi ini untuk membuka hasil Anda selama masa akses yang berlaku.'
+   : 'Anda dapat membuka kembali hasil ini selama satu bulan sejak jawaban dikirim.';
   // The emailed link, not scores/raw answers, is the access boundary. No internal CC.
   return `<div style="background:#f7f8fa;padding:32px 16px;font-family:Arial,sans-serif;color:#0b2c6b"><div style="max-width:560px;margin:auto;background:white;border-radius:16px;padding:32px">
     <p style="font-size:20px;font-weight:bold">BinaHub</p><h1 style="font-size:24px;line-height:1.4">Hasil diagnosis Anda sudah tersedia.</h1>
@@ -51,7 +51,7 @@ export async function processPEReportEmail(attemptId?: string) {
     const result = await new Resend(process.env.RESEND_API_KEY).emails.send({
       from: claim.from, to: claim.email, subject: 'Hasil diagnosis pengembangan Anda — BinaHub',
       html: renderPEEmail(claim.name, claim.snapshot, url),
-      text: `Halo ${claim.name}, hasil Self Diagnostic Anda tersedia. ${claim.snapshot.metadata.freeResultHours===48?'Hasil gratis berlaku 48 jam sejak pengiriman jawaban. Tautan dapat dibuka ulang dalam 30 menit sejak akses pertama. Setelah itu, mintalah tautan baru sebelum hasil kedaluwarsa.':'Tautan berlaku 48 jam dan sekali pakai.'} Buka tautan pribadi: ${url}\nJangan teruskan tautan ini. Bantuan: admin@binahub.id.`,
+      text: `Halo ${claim.name}, hasil diagnosis individu Anda tersedia. Gunakan tautan pribadi ini untuk membaca hasil selama masa akses yang berlaku: ${url}\nBantuan: admin@binahub.id.`,
       tags: [{ name: 'category', value: 'individual_assessment_result' }],
     }, { idempotencyKey: `pe-result-${claim.id}` });
     if (result.error || !result.data?.id) throw new Error('PE_EMAIL_PROVIDER_UNAVAILABLE');

@@ -3,7 +3,7 @@ import { generateProposalPDFBuffer, type ProposalResult } from "@/lib/pdf-servic
 import { createServerSupabase } from "@/lib/supabase";
 import { verifyProposalViewToken } from "@/lib/secure-token";
 import type { AssessmentData } from "@/lib/validations";
-import { clientProposalCopy } from "@/lib/proposal-copy";
+import { publicSolutionProposal } from "@/lib/proposal-copy";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -32,8 +32,8 @@ export async function GET(request: NextRequest) {
   }
 
   const formData = data.form_data as AssessmentData;
-  const proposal = clientProposalCopy(data.proposal_data as ProposalResult);
   const locale = formData.locale === "en" ? "en" : "id";
+  const proposal = publicSolutionProposal(data.proposal_data as ProposalResult, locale);
   if (request.nextUrl.searchParams.get("format") === "pdf") {
     const pdf = await generateProposalPDFBuffer(formData, proposal, locale, data.proposal_sent_at);
     return new NextResponse(new Uint8Array(pdf), {
@@ -45,37 +45,12 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  // Never return raw assessment answers, contact email, or hidden catalogue prices.
-  const commercialItems = Array.isArray(proposal.commercialSnapshot?.items)
-    ? proposal.commercialSnapshot.items
-    : [];
-  const publicProposal = {
-    documentKind: proposal.documentKind,
-    proposalType: proposal.proposalType,
-    subject: proposal.subject,
-    opening: proposal.opening,
-    proposedProgram: proposal.proposedProgram,
-    scope: proposal.scope,
-    timeline: proposal.timeline,
-    investmentNote: proposal.investmentNote,
-    nextStep: proposal.nextStep,
-    learningObjectives: proposal.learningObjectives,
-    deliverables: proposal.deliverables,
-    selectedSolutions: proposal.selectedSolutions,
-    consultationUrl: proposal.consultationUrl,
-    commercialSnapshot: proposal.commercialSnapshot && {
-      items: commercialItems.map(({ name, quantity, pricingUnit }) => ({ name, quantity, pricingUnit })),
-      totalBeforeTax: proposal.proposalType === "custom" ? proposal.commercialSnapshot.totalBeforeTax : undefined,
-      currency: proposal.commercialSnapshot.currency,
-      validityDays: proposal.commercialSnapshot.validityDays,
-    },
-  };
   return NextResponse.json({
     company: formData.company || "",
     contactName: formData.name || "",
     challenge: formData.challenge || "",
     issuedAt: data.proposal_sent_at,
     locale,
-    proposal: publicProposal,
+    proposal,
   }, { headers: privateHeaders });
 }

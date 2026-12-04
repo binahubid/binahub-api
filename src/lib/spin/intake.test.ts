@@ -70,13 +70,13 @@ describe('SPIN public question and report contract',()=>{
  it('generates a PDF from the same strict public snapshot (not internal records)',async()=>{
  const a=completeAnswers(),selection=buildSpinRecommendationResult(spinNeeds(a,'confirmed'),{matches:[{solutionCode:'SS-29',evidenceLinks:[{evidenceId:'Q05',objectiveId:'SS-29.LO01'},{evidenceId:'Q13',objectiveId:'SS-29.LO01'}]}]});
  const {publicReport:r}=buildSpinReport({id:'11111111-1111-4111-8111-111111111111',submittedAt:'2026-10-22T03:00:00Z',company:'Synthetic Company',answers:a,summary:spinSummary(SPIN_DEFINITION,a),status:'confirmed',selection});
- expect(r.investments[0].baseAmountIdr).toBe(25000000);expect(r.solutions[0].outputs.length).toBeGreaterThan(0);
+ expect(r.investments).toEqual([]);expect(r.solutions[0].outputs.length).toBeGreaterThan(0);
  expect(r.solutions[0].components.join(' ')).not.toMatch(/investasi standar|sub-brand|kompetensi inti|model harga/i);
  const buffer=await renderSpinPDF(r);expect(buffer.subarray(0,4).toString()).toBe('%PDF');
  if(process.env.SPIN_RENDER_SAMPLE==='true'){mkdirSync('.codex_tmp',{recursive:true});writeFileSync('.codex_tmp/spin-sample.pdf',buffer);}
  },15000);
  it('separates processing and marketing consent, with indefinite retention notice',()=>{expect(SPIN_NOTICE_VERSION).toContain('indefinite');});
- it('keeps the benefits of custom programs alongside estimates for standard programs', async () => {
+ it('keeps program benefits without disclosing prices', async () => {
   const answers = { ...completeAnswers(), participantCount: 35 };
   const matches = ['SS-29', 'SS-32'].map(solutionCode => ({
    solutionCode,
@@ -88,7 +88,7 @@ describe('SPIN public question and report contract',()=>{
    company: 'Synthetic', answers, summary: spinSummary(SPIN_DEFINITION, answers), status: 'confirmed',
    selection, bookingUrl: 'https://cal.com/binahub/konsultasi',
   });
-  expect(report.investments.map(item => item.baseAmountIdr)).toEqual([30_000_000]);
+  expect(report.investments).toEqual([]);
   expect(report.exploration?.[0]).toMatchObject({ code: 'SS-32', outputs: expect.arrayContaining([expect.stringContaining('IDP')]) });
   expect(report.confirmations.join(' ')).not.toContain('Investasi Self-Development');
   expect((await renderSpinPDF(report)).subarray(0, 4).toString()).toBe('%PDF');

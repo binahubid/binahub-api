@@ -7,7 +7,7 @@ import { resolvePublicAppUrl } from '@/lib/public-app-url';
 import { createServerSupabase } from '@/lib/supabase';
 import { createUnsubscribeToken, normalizeRecipientEmail } from '@/lib/unsubscribe-token';
 import { emailBrandLogo, renderApprovedOutreachHtml, type EmailLayout } from '@/lib/email-template-renderer';
-import { clientProposalCopy } from '@/lib/proposal-copy';
+import { publicSolutionProposal } from '@/lib/proposal-copy';
 import { assessmentAreaCopy } from './assessment-area-copy';
 import { broadcastEmailSender, diagnosisEmailSender, proposalEmailSender } from './email-identities';
 import { getDevelopmentLevel } from './assessment-development-level';
@@ -544,138 +544,38 @@ export async function sendProposalEmail(
   linkIssuedAt?: string,
 ) {
   const issuedAtMs = linkIssuedAt ? Date.parse(linkIssuedAt) : Date.now();
-  proposal = clientProposalCopy(proposal);
+  const content = publicSolutionProposal(proposal, locale);
   if (!Number.isFinite(issuedAtMs)) throw new Error('Waktu penerbitan proposal tidak valid.');
-  const proposalUrl = `${resolvePublicAppUrl()}/proposal/${encodeURIComponent(assessmentId)}?token=${encodeURIComponent(createProposalViewToken(assessmentId, 60 * 60 * 24 * 90, issuedAtMs))}`;
-  const isEnglish = locale === 'en';
-  const navy = '#0B2C6B';
-  const gold = '#D9A441';
-  const discussion = proposal.consultationUrl;
-  const isPreliminary = !discussion && proposal.documentKind === 'preliminary';
-  const isStandard = proposal.documentKind === 'commercial' && proposal.proposalType === 'standard';
-  const subject = safeHeader(isEnglish
-    ? `${isPreliminary ? 'Preliminary Recommendation' : 'Solution Proposal'} for ${company}`
-    : `${isPreliminary ? 'Preliminary Recommendation' : 'Proposal Solusi BinaHub'} untuk ${company}`);
-  const safeName = escapeHtml(name);
-  const safeCompany = escapeHtml(company);
-  const safeProgram = escapeHtml(proposal.proposedProgram || (isEnglish ? 'Organization Development Program' : 'Program Pengembangan Organisasi'));
-  const safeApproach = escapeHtml(proposal.opening || proposal.nextStep || (isEnglish
-    ? 'A focused development approach aligned with the priorities identified in your diagnostic result.'
-    : 'Pendekatan pengembangan terarah yang diselaraskan dengan prioritas pada hasil diagnosa Anda.'));
-  const safeInvestment = escapeHtml(proposal.investmentNote || (isEnglish
-    ? 'Please review the proposal page for the initial investment estimate.'
-    : 'Lihat halaman proposal untuk estimasi investasi awal.'));
-  const areas = (proposal.scope || []).slice(0, 3).map(item => escapeHtml(item));
-  const consultationUrl = escapeHtml(discussion && /^(?:https:\/\/(?:app\.)?cal\.com\/|mailto:admin@binahub\.id(?:\?|$))/.test(discussion)
-    ? discussion : getConsultationUrl());
-  const estimateFormat = new Intl.NumberFormat(isEnglish ? 'en-US' : 'id-ID', {
-    style: 'currency', currency: 'IDR', maximumFractionDigits: 0,
-  });
-  const recommendedPrograms = discussion ? (proposal.selectedSolutions || []).map(program => {
-    const title = escapeHtml(isEnglish ? program.nameEn || program.name : program.name);
-    const benefit = escapeHtml(program.benefits?.[0] || (isEnglish ? program.focusEn || program.focus : program.focus));
-    const estimate = program.estimateIdr != null
-      ? `${isEnglish ? 'Estimated investment' : 'Estimasi investasi'} · ${escapeHtml(estimateFormat.format(program.estimateIdr))}`
-      : `<a href="${consultationUrl}" style="color:${navy};font-weight:600;">${isEnglish ? 'Discuss this program' : 'Diskusikan program ini'}</a>`;
-    return `<li style="margin-bottom:12px;"><strong>${title}</strong>${benefit ? `<br>${benefit}` : ''}<br>${estimate}</li>`;
-  }) : [];
-  const copy = isEnglish
-    ? {
-        eyebrow: isPreliminary ? 'BinaHub Preliminary Recommendation' : 'BinaHub Solution Proposal',
-        greeting: `Dear <strong>${safeName}</strong>,`,
-        intro: discussion
-          ? `Based on your diagnostic results for <strong>${safeCompany}</strong>, we recommend the programs below. Explore the benefits and discuss your preferred scope with us.`
-          : isPreliminary
-          ? `Thank you for requesting a <strong>Preliminary Recommendation</strong> based on your Team/Organization Effectiveness Diagnostic result. Your personalized proposal is ready to read online.`
-          : isStandard
-            ? `Your proposal for <strong>${safeCompany}</strong> is ready. It brings together a recommended program, its scope, and the investment based on your diagnostic results.`
-            : `Thank you for the opportunity to support <strong>${safeCompany}</strong>. Your personalized solution proposal is ready to read online.`,
-        areaTitle: 'Areas that can be strengthened',
-        approachTitle: 'A potentially relevant approach',
-        formatTitle: 'Indicative format',
-        investmentTitle: isStandard ? 'Program investment' : 'Initial investment estimate',
-        attachment: isStandard ? 'Read or download your proposal using the button above. If you would like to discuss adjustments, reply to this email or choose a consultation time below.' : 'Open your proposal to review the approach, indicative scope, assumptions, and initial investment range. A PDF download is available on that page. The final scope and investment can be adjusted after we understand your context in greater detail.',
-        proposalCta: 'Read your proposal',
-        question: 'Have a quick question? Simply reply to this email and we will be happy to help.',
-        schedule: 'Prefer a deeper discussion?',
-        cta: consultationUrl.startsWith('mailto:') ? 'Discuss with BinaHub' : 'Choose a convenient discussion time',
-        closing: 'Warm regards,',
-      }
-    : {
-        eyebrow: isPreliminary ? 'Preliminary Recommendation BinaHub' : 'Proposal Solusi BinaHub',
-        greeting: `Yth. Bapak/Ibu <strong>${safeName}</strong>,`,
-        intro: discussion
-          ? `Dari hasil diagnosis <strong>${safeCompany}</strong>, kami merekomendasikan program berikut. Lihat manfaatnya dan diskusikan cakupan yang sesuai untuk tim Bapak/Ibu.`
-          : isPreliminary
-          ? `Terima kasih telah meminta <strong>Preliminary Recommendation</strong> berdasarkan hasil Diagnosa Efektivitas Tim/Organisasi Anda. Proposal khusus untuk organisasi Bapak/Ibu kini dapat dibaca secara daring.`
-          : isStandard
-            ? `Proposal untuk <strong>${safeCompany}</strong> sudah siap. Di dalamnya terdapat rekomendasi program, ruang lingkup, dan investasi yang disusun berdasarkan hasil diagnosa Anda.`
-            : `Terima kasih atas kesempatan untuk mendukung <strong>${safeCompany}</strong>. Proposal solusi khusus untuk organisasi Bapak/Ibu kini dapat dibaca secara daring.`,
-        areaTitle: 'Area yang dapat diperkuat',
-        approachTitle: 'Gambaran pendekatan yang mungkin relevan',
-        formatTitle: 'Format indikatif',
-        investmentTitle: isStandard ? 'Investasi program' : 'Estimasi investasi awal',
-        attachment: isStandard ? 'Baca atau unduh proposal melalui tombol di atas. Jika ingin membahas penyesuaian, Anda dapat membalas email ini atau memilih waktu konsultasi di bawah.' : 'Buka halaman proposal untuk melihat pendekatan, cakupan indikatif, asumsi, dan estimasi investasi awal. PDF dapat diunduh dari halaman tersebut. Pendekatan dan investasi dapat disesuaikan setelah kebutuhan organisasi dipahami lebih lanjut.',
-        proposalCta: 'Buka proposal Anda',
-        question: 'Ada pertanyaan singkat? Cukup balas email ini dan kami akan dengan senang hati membantu.',
-        schedule: 'Ingin berdiskusi lebih mendalam?',
-        cta: consultationUrl.startsWith('mailto:') ? 'Diskusikan dengan BinaHub' : 'Pilih waktu diskusi yang nyaman',
-        closing: 'Salam hangat,',
-      };
-
-  const html = `
-<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:0;background:#EAF0F7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <div style="max-width:640px;margin:36px auto;background:#FFFFFF;border-radius:10px;overflow:hidden;border:1px solid #DDE5F0;">
-    <div style="padding:20px 38px;background:#FFFFFF;">${emailBrandLogo}</div>
-    <div style="background:${navy};padding:34px 38px;border-bottom:4px solid ${gold};">
-      <p style="margin:0 0 10px;color:${gold};font-size:10px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;">${copy.eyebrow}</p>
-      <h1 style="margin:0;color:#FFFFFF;font-size:25px;font-weight:600;line-height:1.25;">${safeProgram}</h1>
-      <p style="margin:12px 0 0;color:rgba(255,255,255,0.72);font-size:14px;">${safeCompany}</p>
-    </div>
-    <div style="padding:36px 38px;color:#334155;">
-      <p style="margin:0 0 18px;color:${navy};font-size:16px;">${copy.greeting}</p>
-      <p style="margin:0 0 24px;line-height:1.7;font-size:15px;">${copy.intro}</p>
-      <p style="margin:0 0 26px;"><a href="${escapeHtml(proposalUrl)}" style="display:inline-block;background:${navy};color:#FFFFFF;text-decoration:none;padding:14px 24px;border-radius:6px;font-weight:700;font-size:14px;">${copy.proposalCta} →</a></p>
-
-      <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:22px;margin-bottom:22px;">
-        <p style="margin:0 0 8px;color:${navy};font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${discussion ? (isEnglish ? 'Recommended programs' : 'Program yang direkomendasikan') : copy.areaTitle}</p>
-        <ul style="margin:0;padding-left:20px;line-height:1.7;font-size:14px;">
-          ${discussion ? recommendedPrograms.join('') : (areas.length ? areas : [safeProgram]).map(area => `<li>${area}</li>`).join('')}
-        </ul>
-      </div>
-
-      ${discussion ? '' : `<p style="margin:0 0 6px;color:${navy};font-size:13px;font-weight:700;">${copy.approachTitle}</p>
-      <p style="margin:0 0 20px;line-height:1.7;font-size:15px;">${safeApproach}</p>
-      <p style="margin:0 0 6px;color:${navy};font-size:13px;font-weight:700;">${copy.formatTitle}</p>
-      <p style="margin:0 0 20px;line-height:1.7;font-size:15px;">${safeProgram}</p>
-      <p style="margin:0 0 6px;color:${navy};font-size:13px;font-weight:700;">${copy.investmentTitle}</p>
-      <p style="margin:0 0 22px;line-height:1.7;font-size:15px;font-weight:600;">${safeInvestment}</p>
-      <p style="margin:0 0 28px;line-height:1.7;font-size:14px;color:#64748B;">${copy.attachment}</p>`}
-
-      <div style="border-top:1px solid #E2E8F0;padding-top:24px;text-align:center;">
-        <p style="margin:0 0 10px;color:#475569;font-size:14px;line-height:1.6;">${copy.question}</p>
-        <p style="margin:0 0 18px;color:#475569;font-size:14px;line-height:1.6;">${copy.schedule}</p>
-        <a href="${consultationUrl}" style="display:inline-block;background:${navy};color:#FFFFFF;text-decoration:none;padding:14px 28px;border-radius:6px;font-weight:700;font-size:14px;">${copy.cta}</a>
-      </div>
-
-      <div style="margin-top:36px;font-size:14px;line-height:1.65;">
-        <p style="margin:0 0 14px;">${copy.closing}</p>
-        <p style="margin:0;"><strong>Bilal Dwi Nugraha</strong><br>CEO | BinaHub<br><em>People. Learning. Elevated.</em><br><a href="https://www.binahub.id" style="color:${navy};">www.binahub.id</a></p>
-      </div>
-    </div>
-    <div style="padding:20px 38px;background:#F8FAFC;border-top:1px solid #E2E8F0;color:#64748B;font-size:11px;text-align:center;">PT Binahub Solusi Transformasi · www.binahub.id</div>
-  </div>
-</body>
-</html>
-`;
-
+  const proposalUrl = resolvePublicAppUrl() + '/proposal/' + encodeURIComponent(assessmentId) +
+    '?token=' + encodeURIComponent(createProposalViewToken(assessmentId, 60 * 60 * 24 * 30, issuedAtMs));
+  const english = locale === 'en';
+  const title = english ? 'Solution Proposal' : 'Proposal Solusi BinaHub';
+  const subject = safeHeader(title + ' | ' + company);
+  const discussion = content.consultationUrl?.startsWith('https://') ? content.consultationUrl : getConsultationUrl();
+  const action = (label: string, url: string, primary: boolean) =>
+    '<a href="' + escapeHtml(url) + '" style="display:inline-block;margin:6px 12px 6px 0;padding:11px 16px;border:1px solid #0B2C6B;border-radius:5px;background:' +
+    (primary ? '#0B2C6B;color:white' : 'white;color:#0B2C6B') + ';text-decoration:none;font-weight:700">' + label + '</a>';
+  const programs = content.selectedSolutions?.map(program => '<li style="margin-bottom:8px">' +
+    escapeHtml(english ? program.nameEn || program.name : program.name) + '</li>').join('');
+  const greeting = english ? 'Dear ' : 'Yth. Bapak/Ibu ';
+  const intro = english
+    ? 'We prepared this preliminary proposal based on the priorities in your diagnostic. Review the programs and discuss what fits your team with a BinaHub consultant.'
+    : 'Kami menyiapkan proposal awal berdasarkan hasil diagnosis Bapak/Ibu. Silakan tinjau program yang diusulkan dan bahas kegiatan yang sesuai untuk tim bersama konsultan BinaHub.';
+  const html = renderApprovedOutreachHtml(
+    '<h1 style="font-size:25px;color:#0B2C6B;margin:0">' + title + '</h1>' +
+    '<p style="color:#405779;margin:4px 0 20px">' + escapeHtml(company) + '</p>' +
+    '<p>' + greeting + escapeHtml(name) + ',</p><p>' + intro + '</p>' +
+    (programs ? '<ul style="padding-left:20px">' + programs + '</ul>' : '') +
+    '<p>' + action(english ? 'Read your proposal' : 'Baca proposal', proposalUrl, true) +
+    action(english ? 'Discuss with BinaHub' : 'Diskusi dengan BinaHub', discussion, false) + '</p>' +
+    '<p style="margin-top:24px">' + (english ? 'Warm regards,' : 'Salam hangat,') + '<br><strong>Tim BinaHub</strong></p>',
+  );
   const response = await resend.emails.send({
     from: proposalEmailSender(),
     to,
     subject,
     html,
+    text: greeting + name + ',\n\n' + intro + '\n\n' + proposalUrl + '\n' + discussion,
     tags: [
       { name: 'category', value: 'assessment_proposal' },
       { name: 'assessment_id', value: resendTagValue(assessmentId) },
