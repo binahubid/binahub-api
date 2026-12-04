@@ -142,7 +142,7 @@ export function consultantFailure(error: unknown) {
     CONSULTANT_DISCOUNT_ALREADY_REQUESTED: "Revisi ini sudah diajukan. Pantau statusnya di riwayat proposal.",
     CONSULTANT_DISCOUNT_ALREADY_DECIDED: "Keputusan revisi ini sudah tercatat.",
     CONSULTANT_DISCOUNT_APPROVER_FORBIDDEN: "Keputusan ini hanya dapat dicatat oleh akun CEO yang ditetapkan.",
-    CONSULTANT_DOCUMENT_AGREEMENT_REQUIRED: "Konfirmasi proposal dan jadwal di Persiapan deal sebelum membuat dokumen.",
+    CONSULTANT_DOCUMENT_AGREEMENT_REQUIRED: "Konfirmasi proposal dan jadwal di tab Kesepakatan sebelum membuat dokumen.",
     CONSULTANT_DOCUMENT_SKP_REQUIRED: "Simpan SKP dan termin pembayaran sebelum membuat dokumen ini.",
     CONSULTANT_DOCUMENT_TERM_UNAVAILABLE: "Termin ini tidak tersedia untuk dokumen yang dipilih.",
     CONSULTANT_DOCUMENT_TERM_TOTAL: "Jumlah semua termin harus sama dengan nilai proposal yang disepakati.",
