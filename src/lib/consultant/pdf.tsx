@@ -1,8 +1,6 @@
-import React from "react";
+import { buildDeliverySlides } from "../delivery-slides";
 import { createHash } from "node:crypto";
-import { Document, renderToBuffer } from "@react-pdf/renderer";
-import { proposalDate, proposalDesign, TemplateCover, TemplateSection, type TemplateEntry } from "@/lib/proposal-template";
-import { spinSummaryPoints } from "@/lib/spin/summary-points";
+import { renderToBuffer } from "@react-pdf/renderer";
 import type { ProposalSnapshot } from "./proposal";
 
 const month = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
@@ -20,53 +18,35 @@ export function consultantProposalCode(issuedAt: string, proposalId: string) {
 export const consultantProposalFilename = (issuedAt: string, proposalId: string) =>
   "Proposal-BinaHub-" + consultantProposalCode(issuedAt, proposalId).replaceAll("/", "-") + ".pdf";
 
-export async function consultantProposalPDF(p: ProposalSnapshot, proposalId: string) {
-  const code = consultantProposalCode(p.issuedAt, proposalId);
-  const design = proposalDesign("delivery", proposalId);
-  const client = p.company || p.name;
-  const facts = [
-    p.days.toLocaleString("id-ID") + " hari per program",
-    p.participants.toLocaleString("id-ID") + " peserta",
-    venueLabels[p.venue] || p.venue,
-    p.location || "Lokasi dikonfirmasi bersama",
-    p.intendedSchedule,
-  ].filter(Boolean).join(" · ");
-  const scope: TemplateEntry[] = [
-    { label: "Rencana pelaksanaan", text: facts },
-    { label: "Konteks konsultasi", bullets: spinSummaryPoints(p.summary.situation) },
-    { label: "Tantangan dan dampak", bullets: [...spinSummaryPoints(p.summary.problem), ...spinSummaryPoints(p.summary.impact)] },
-    { label: "Hasil yang diharapkan", bullets: spinSummaryPoints(p.summary.outcome) },
-    ...(p.scopeNote ? [{ label: "Ruang lingkup yang diusulkan", text: p.scopeNote }] : []),
-  ];
+export async function consultantProposalPDF(proposal: ProposalSnapshot, proposalId: string) {
+  const { company, name, consultant, issuedAt, summary, days, participants, venue, location, scopeNote, programs, total, priceNote } = proposal;
   const amount = (value: number | null) => value === null ? "Perlu konfirmasi" : rupiah(value);
-  const charges: TemplateEntry[] = [
-    ...p.programs.map(item => ({ label: item.name, amount: amount(item.total), text: item.priceBasis })),
-    ...(p.additionalComponents ?? []).map(item => ({ label: item.name, amount: amount(item.amountIdr) })),
-    { label: "Total investasi", amount: amount(p.total), text: p.priceNote },
+  const costs = [
+    ...programs.map(item => ({ name: item.name, detail: item.priceBasis || "", amount: amount(item.total) })),
+    ...(proposal.additionalComponents ?? []).map(item => ({ name: item.name, detail: "", amount: amount(item.amountIdr) })),
   ];
-  if (p.total === null && p.pricedSubtotal != null && p.pricedSubtotal > 0) {
-    charges.push({ label: "Subtotal yang sudah terhitung", amount: rupiah(p.pricedSubtotal) });
+  if (total === null && proposal.pricedSubtotal != null && proposal.pricedSubtotal > 0) {
+    costs.push({ name: "Subtotal yang sudah terhitung", detail: "", amount: amount(proposal.pricedSubtotal) });
   }
-
-  return renderToBuffer(
-    <Document title={"Proposal Pelaksanaan | " + client} author={p.consultant + " | BinaHub"} subject={code}
-      creationDate={new Date(p.issuedAt)} modificationDate={new Date(p.issuedAt)}>
-      <TemplateCover design={design} title={["Proposal", "Pelaksanaan"]} client={client} date={proposalDate(p.issuedAt)}
-        subtitle="Rencana program pengembangan" sender={p.consultant} reference={code}/>
-      <TemplateSection design={design} kind="opening" eyebrow={code} title={design === 4 ? "Rencana pelaksanaan" : "Kebutuhan dan rencana pelaksanaan"} entries={scope}/>
-      {p.programs.map(program => <TemplateSection key={program.code} design={design} kind="detail" eyebrow={program.code} title={program.name}
-        entries={[
-          { label: "Sasaran pembelajaran", bullets: program.objectives },
-          { label: "Komponen pelaksanaan", bullets: program.components ?? [] },
-          { label: "Hasil yang dibawa peserta", bullets: program.outputs ?? [] },
-          { label: "Investasi program", amount: amount(program.total), text: program.priceBasis || program.capacity },
-        ]}/>)}
-      <TemplateSection design={design} kind="opening" eyebrow={code} title="Investasi program" entries={charges}/>
-      <TemplateSection design={design} kind="detail" eyebrow={code} title="Langkah berikutnya" entries={[
-        { label: "Konfirmasi usulan", text: p.nextStep || "Konfirmasi ruang lingkup dan pilihan jadwal bersama konsultan BinaHub." },
-        { label: "Rincian pelaksanaan", text: "BinaHub menyiapkan rincian jadwal, pembagian peserta, dan ketentuan investasi untuk disepakati." },
-        { label: "Konsultan BinaHub", text: p.consultant },
-      ]}/>
-    </Document>,
-  );
+  return renderToBuffer(buildDeliverySlides({
+    company: company || name, consultant, contact: name, issuedAt,
+    reference: consultantProposalCode(issuedAt, proposalId),
+    context: summary.problem,
+    summary: [summary.situation, summary.impact, summary.outcome].filter(Boolean).join("\n\n"),
+    program: programs.map(program => program.name).join(" · "),
+    solutions: programs.map(program => ({ ...program, focus: program.objectives })),
+    objectives: programs.flatMap(program => program.objectives),
+    outputs: programs.flatMap(program => program.outputs ?? []),
+    logistics: [
+      `${days.toLocaleString("id-ID")} hari per program · ${participants.toLocaleString("id-ID")} peserta`,
+      venueLabels[venue] || venue,
+      location || "Lokasi dikonfirmasi bersama",
+      ...(proposal.intendedSchedule ? [proposal.intendedSchedule] : []),
+    ],
+    scope: scopeNote ? [scopeNote] : [],
+    nextStep: proposal.nextStep || "Konfirmasi ruang lingkup dan pilihan jadwal bersama konsultan BinaHub.",
+    costs,
+    total: total === null ? undefined : amount(total),
+    terms: [priceNote, "Pajak dan termin pembayaran dikonfirmasi bersama."],
+  }));
 }

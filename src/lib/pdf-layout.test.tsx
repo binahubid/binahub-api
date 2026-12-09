@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { EnterpriseAssessmentReport } from './assessment-report-enterprise';
 import { SignatureProposalReport } from './signature-proposal-report';
 import { SpinPDF } from './spin/pdf';
-import { proposalDesign } from './proposal-template';
+import { buildDeliverySlides } from './delivery-slides';
 import type { SpinReport } from './spin/report';
 import { ProgramQuestionnaireReportDocument } from './program-questionnaire-report-document';
 import { TbosTeamReportDocument, TbosGroupReportDocument } from './tbos-report-document';
@@ -39,7 +39,7 @@ async function check(name: string, document: React.ReactElement, expected: strin
       const presentation = name.startsWith("proposal-") || name.startsWith("rekomendasi");
       expect(page.box.width).toBeCloseTo(presentation ? 960 : 595.28, 1);
       expect(page.box.height).toBeCloseTo(presentation ? 540 : 841.89, 1);
-      expect(content(page)).toContain('People. Learning. Elevated.');
+      if (!presentation) expect(content(page)).toContain('People. Learning. Elevated.');
       expect(content(page).replace(/\s+/g, ' ')).toContain(recipient);
     } else {
       expect(nodes(page).some(n => n.props?.render && content(n).includes(`${i + 1} / ${pages.length}`)), `${name} page ${i + 1} footer`).toBe(true);
@@ -74,17 +74,37 @@ describe('Shared BinaHub PDF layout', () => {
     expect(content(page!)).toContain('Peta Hasil Diagnosis');
     expect(pages.map(content).join(' ')).not.toContain('AKHIR PROYEKSI RISIKO');
   }, 30000);
-  it.each([2, 5] as const)('paginates solution layout %s and keeps long scope and recommendations', async design => {
-    const identity = Array.from({ length: 20 }, (_, i) => "solution-fixture-" + i).find(key => proposalDesign("solution", key) === design)!;
-    await check(`proposal-solusi-${design}`, <SignatureProposalReport formData={form} proposal={{ ...proposal, scope: Array.from({ length: 12 }, (_, i) => 'Komponen program ' + (i + 1)) }} identity={identity} issuedAt="2026-11-02T03:00:00Z" />, ['Komponen program 12', 'Diskusi dengan BinaHub']);
+  it('paginates the indicative proposal and keeps long scope without exposing prices', async () => {
+    const pages = await check('proposal-indikatif', <SignatureProposalReport formData={form} proposal={{ ...proposal, scope: Array.from({ length: 24 }, (_, i) => paragraph + 'Komponen program ' + (i + 1)) }} issuedAt="2026-11-02T03:00:00Z" />, ['Proposal Indikatif', 'Komponen program 24', 'Konsultasi Proposal']);
+    expect(pages.length).toBeGreaterThan(5);
+    expect(pages.map(content).join(' ')).not.toMatch(/2[.,]500[.,]000|30[.,]000[.,]000/);
   }, 30000);
-  it.each([1, 6] as const)('renders the recommendation with/without catalog options in layout %s', async design => {
-    const reference = Array.from({ length: 20 }, (_, i) => "SYNTHETIC-REPORT-" + i).find(key => proposalDesign("recommendation", key) === design)!;
-    const pages = await check(`rekomendasi-${design}`, <SpinPDF report={{ ...spin, reference }} />, ['Rekomendasi pengembangan organisasi', 'Ringkasan arah pengembangan']);
+  it('renders five slides with a recommendation and three for consultation only', async () => {
+    const pages = await check('rekomendasi', <SpinPDF report={spin} />, ['Rekomendasi Program', 'Ringkasan kebutuhan', 'Keluaran program', 'Konsultasi bersama BinaHub']);
+    expect(pages).toHaveLength(5);
     const copy = pages.map(content).join(' ');
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
-    await check(`rekomendasi-belum-ditetapkan-${design}`, <SpinPDF report={{ ...spin, reference, solutions: [], investments: [] }} />, ['Opsi untuk konsultasi', 'Ringkasan arah pengembangan']);
+    const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Mari perjelas kebutuhan Anda', 'Ringkasan kebutuhan']);
+    expect(noMatch).toHaveLength(3);
+  }, 30000);
+  it('shows the confirmed offer, its terms, and the optional program appendix', async () => {
+    const report = () => buildDeliverySlides({
+      company: form.company, contact: form.name, consultant: 'Konsultan Contoh',
+      issuedAt: spin.issuedAt, reference: 'BH/202611/EXAMPLE',
+      context: spin.summary.problem, summary: spin.summary.outcome,
+      program: solution.name, solutions: [{ name: solution.name, focus: [paragraph], capacity: '30 peserta' }],
+      objectives: ['Kolaborasi lintas fungsi'], outputs: ['Rencana penerapan tim'],
+      logistics: ['1 hari · 30 peserta'], scope: ['Lokakarya'], nextStep: 'Konfirmasi jadwal',
+      costs: [{ name: solution.name, detail: '1 hari', amount: 'Rp25.000.000' }],
+      total: 'Rp25.000.000', terms: ['Termin pembayaran dikonfirmasi bersama.'],
+    });
+    const pages = await check('proposal-penawaran', React.createElement(report), [
+      'Penawaran Pelaksanaan', 'Pengukuran Keberhasilan', 'Investasi dan Ketentuan', 'Rp25.000.000',
+      'Termin pembayaran dikonfirmasi bersama.', 'Lampiran Rincian Program',
+    ]);
+    expect(pages).toHaveLength(7);
+    expect(content(pages[4])).toContain('Dikonfirmasi bersama.');
   }, 30000);
   it('preserves a long questionnaire answer across pages', async () => {
     const questions = [{ id: 'q1', position: 1, question_type: 'long_text', prompt: 'Apa yang akan Anda terapkan?', required: true, options: null, correct_answer: null, points: 0, scale_min: null, scale_max: null }];

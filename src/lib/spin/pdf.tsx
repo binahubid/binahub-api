@@ -1,52 +1,85 @@
-import React from "react";
-import { Document, renderToBuffer } from "@react-pdf/renderer";
-import { type SpinReport, SpinReportSchema } from "./report";
-import { spinSummaryParagraph } from "./summary-points";
-import { proposalDate, proposalDesign, TemplateCover, TemplateSection } from "../proposal-template";
+import React from 'react';
+import { Document, Link, Text, View, renderToBuffer } from '@react-pdf/renderer';
+import { Slide, SlideItems, slideBookingUrl, slideDate, slideStyles as s } from '../pdf-slide';
+import { type SpinReport, SpinReportSchema } from './report';
+
+const needsColors = [
+  { backgroundColor: '#244a76', color: '#fff' },
+  { backgroundColor: '#37648c', color: '#fff' },
+  { backgroundColor: '#b5cfe8', color: '#0c2040' },
+  { backgroundColor: '#dceaf9', color: '#0c2040' },
+];
 
 export function SpinPDF({ report }: { report: SpinReport }) {
-  const design = proposalDesign("recommendation", report.reference || report.company + "|" + report.issuedAt);
-  const title = "Rekomendasi Pengembangan Organisasi";
-  const candidates = [...report.solutions, ...(report.exploration || [])];
-  const exploration = new Set((report.exploration || []).map(program => program.code));
-  const discussion = report.bookingUrl || "mailto:admin@binahub.id?subject=Diskusi%20program%20BinaHub";
-  const stages = [
-    { label: "Konteks", text: spinSummaryParagraph(report.summary.situation) },
-    { label: "Tantangan", text: spinSummaryParagraph(report.summary.problem) },
-    { label: "Dampak", text: spinSummaryParagraph(report.summary.impact) },
-    { label: "Hasil yang diharapkan", text: spinSummaryParagraph(report.summary.outcome) },
+  const { advisory, company, summary, issuedAt } = report;
+  const review = report.solutions.length === 0;
+  const programs = review ? report.exploration ?? [] : report.solutions;
+  const booking = slideBookingUrl(report.bookingUrl);
+  const needs = [
+    ['Konteks', summary.situation], ['Tantangan', summary.problem],
+    ['Dampak', summary.impact], ['Hasil', summary.outcome],
   ];
-  const guidance = report.advisory || {
-    title: candidates.length ? "Arah pengembangan yang direkomendasikan" : "Mari perjelas arah pengembangan Anda",
-    description: candidates.length ? "Program berikut menghubungkan kebutuhan kerja dengan fokus pengembangan."
-      : "Gunakan ringkasan ini untuk memperjelas sasaran dan pendekatan bersama BinaHub.",
-    reasons: [],
-  };
-  return <Document title={title} author="BinaHub" creationDate={new Date(report.issuedAt)} modificationDate={new Date(report.issuedAt)}>
-    <TemplateCover design={design} title={["Rekomendasi", "Program"]} client={report.company}
-      date={proposalDate(report.issuedAt)} subtitle="Pengembangan organisasi"/>
-    <TemplateSection design={design} kind={design === 6 ? "detail" : "opening"} eyebrow="Rekomendasi pengembangan organisasi" title="Ringkasan arah pengembangan"
-      badges={["Ringkasan SPIN", "Konteks", "Tantangan", "Dampak"]} entries={stages}/>
-    <TemplateSection design={design} kind="detail" eyebrow="Rekomendasi Program" title={report.solutions.length ? "Program yang relevan" : "Opsi untuk konsultasi"}
-      badges={["Kebutuhan", "Fokus pengembangan", "Diskusi bersama"]} entries={[
-        { label: guidance.title, text: guidance.description, bullets: guidance.reasons },
-        ...candidates.map(program => ({ label: program.code + " | " + program.name, text: program.competencies?.slice(0, 3).join(" / ") })),
-      ]}/>
-    {candidates.map(program => <TemplateSection key={program.code} design={design} kind="detail" eyebrow={program.code} title={program.name}
-      badges={[exploration.has(program.code) ? "Opsi untuk konsultasi" : "Kenapa program ini relevan?", "Kompetensi program", "Hasil dan materi"]}
-      entries={[
-        ...program.evidence.map(evidence => ({ label: evidence.need, text: "Fokus pembelajaran: " + evidence.objective })),
-        ...(program.competencies?.length ? [{ label: "Kompetensi yang dikembangkan", text: program.competencies.join(" / ") + ". Fokus program, bukan hasil pengukuran kompetensi." }] : []),
-        ...(program.outputs.length ? [{ label: "Hasil yang dibawa pulang", bullets: program.outputs }] : []),
-        ...(program.components.length ? [{ label: "Materi dan komponen program", bullets: program.components }] : []),
-        { link: { title: "Diskusikan program ini", url: discussion } },
-      ]}/>)}
-    <TemplateSection design={design} kind="opening" eyebrow="Persiapan pelaksanaan" title="Rencana tindak lanjut"
-      badges={design === 6 ? ["Persiapan", "Diskusi"] : ["Sebelum pelaksanaan", "Sasaran", "Peserta", "Jadwal"]} entries={[
-        { label: "Sebelum pelaksanaan", bullets: report.confirmations },
-        { label: "Langkah berikutnya", text: report.nextStep, link: { title: "Jadwalkan diskusi", url: discussion } },
-        { text: report.disclaimer },
-      ]}/>
+
+  return <Document title="Rekomendasi Program" author="BinaHub" creationDate={new Date(issuedAt)} modificationDate={new Date(issuedAt)}>
+    <Slide background="recommendation" cover>
+      <Text style={[s.coverTitle, { width: 475, marginTop: 57 }]}>{'Rekomendasi\nProgram'}</Text>
+      <View style={{ width: 400, marginTop: 60, borderTopWidth: 1, borderTopColor: '#7894b7', paddingTop: 12 }}>
+        <Text style={s.label}>{company}</Text>
+        <Text>{slideDate(issuedAt)}</Text>
+      </View>
+    </Slide>
+    <Slide title="Ringkasan kebutuhan">
+      <Text style={[s.note, { marginTop: 0, marginBottom: 9 }]}>Berdasarkan jawaban formulir Rekomendasi Program.</Text><View style={[s.row, { gap: 0, alignItems: 'stretch' }]}>
+        {needs.map(([label, value], index) => <View key={label} style={[s.card, s.column, needsColors[index], { borderRadius: 0, paddingVertical: 20 }]}>
+          <Text style={[s.label, { color: needsColors[index].color }]}>{label}</Text>
+          <Text>{value}</Text>
+        </View>)}
+      </View>
+    </Slide>
+    {programs.flatMap(program => [
+      <Slide key={program.code} title={review ? 'Opsi program untuk konsultasi' : 'Program yang disarankan'}>
+        <View style={s.row}>
+          <View style={[s.card, { width: 290, backgroundColor: '#142f58', color: '#fff', padding: 21 }]}>
+            <Text style={{ fontWeight: 700, fontSize: 27, marginBottom: 14 }}>{program.name}</Text>
+            {!!program.competencies?.length && <>
+              <Text style={{ fontWeight: 600, color: '#cbdcf3', marginBottom: 6 }}>Kompetensi inti</Text>
+              <Text>{program.competencies.join(' · ')}</Text>
+            </>}
+          </View>
+          <View style={s.column}>
+            <View style={s.row} minPresenceAhead={25}>
+              <Text style={[s.label, { width: '39%' }]}>Kebutuhan</Text>
+              <Text style={[s.label, s.column]}>Fokus pembelajaran</Text>
+            </View>
+            {program.evidence.map(({ need, objective }, index) => <View key={index} style={[s.row, s.rule]}>
+              <Text style={{ width: '39%', fontWeight: 600 }}>{need}</Text>
+              <Text style={s.column}>{objective}</Text>
+            </View>)}
+          </View>
+        </View>
+      </Slide>,
+      <Slide key={program.code + '-outputs'} title="Keluaran program">
+        {programs.length > 1 && <Text style={s.label}>{program.name}</Text>}
+        {program.outputs.length > 0
+          ? program.outputs.map((output, index) => <Text key={index} style={s.card}>{output}</Text>)
+          : <Text>Keluaran dibahas saat konsultasi.</Text>}
+      </Slide>,
+    ])}
+    <Slide title={review ? 'Mari perjelas kebutuhan Anda' : 'Konsultasi bersama BinaHub'} background="recommendation" dark>
+      <View style={{ width: 550 }}>
+        {review && <Text style={s.paragraph}>{advisory?.description ?? 'Kecocokan program masih perlu dibahas berdasarkan kebutuhan Anda.'}</Text>}
+        {advisory?.status === 'temporarily_unavailable' && <Text style={s.paragraph}>Pencocokan program belum dapat diselesaikan saat laporan dibuat.</Text>}
+        {review && <SlideItems items={advisory?.reasons ?? []} />}
+        {!!report.confirmations.length && <>
+          <Text style={[s.label, { color: '#fff' }]} minPresenceAhead={25}>Hal yang perlu dikonfirmasi</Text>
+          <SlideItems items={report.confirmations} />
+        </>}
+        <Link style={s.button} src={booking ?? 'mailto:admin@binahub.id'}>
+          {booking ? 'Jadwalkan Konsultasi Online' : 'Hubungi BinaHub'}
+        </Link>
+        <Text style={[s.note, { color: '#e4edfa' }]}>{report.disclaimer}</Text>
+      </View>
+    </Slide>
   </Document>;
 }
 

@@ -11,7 +11,7 @@ const pdfAssets = [
   './public/brand/report-section-folds.jpg',
   './public/brand/diagnosis-insight-qr.png',
 ];
-const proposalAssets = [...pdfAssets, './public/brand/proposal-templates/*.jpg'];
+const proposalAssets = [...pdfAssets, './public/brand/proposal-templates/*.jpg', './public/brand/slide-pdfs/*'];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -19,11 +19,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     ...Object.fromEntries([
       '/api/tbos/export', '/api/admin/program-questionnaires/export', '/api/peta/*',
-      '/api/assessment/worker', '/api/assessment', '/api/admin/assessments',
-      '/api/admin/discovery/*',
+      '/api/assessment', '/api/admin/assessments',
     ].map(route => [route, pdfAssets])),
     ...Object.fromEntries([
-      '/api/discovery/spin/**', '/api/admin/discovery/**',
+      '/api/discovery/spin/**', '/api/admin/discovery/**', '/api/assessment/worker',
       '/api/admin/proposals/preview', '/api/proposal/view', '/api/konsultan/**',
     ].map(route => [route, proposalAssets])),
     '/api/konsultan/*/documents': [...pdfAssets, './private/pdf-fonts/*.ttf'],
