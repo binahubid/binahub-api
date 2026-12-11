@@ -7,6 +7,7 @@ import { spinOptions,spinVisible,spinSummary,spinSanitize,SPIN_NOTICE_VERSION,ty
 import { buildSpinReport, readSpinReport, SPIN_CONSULTATION_TITLE } from './report';
 import { spinQuestionnairePrograms } from './symptom-programs';
 import { buildSpinRecommendationResult } from './recommendation';
+import { SPIN_CATALOG } from './catalog';
 import { renderSpinPDF } from './pdf';
 export function completeAnswers():SpinAnswers {
  const a:SpinAnswers={};
@@ -76,6 +77,20 @@ describe('SPIN public question and report contract',()=>{
  const buffer=await renderSpinPDF(r);expect(buffer.subarray(0,4).toString()).toBe('%PDF');
  if(process.env.SPIN_RENDER_SAMPLE==='true'){mkdirSync('.codex_tmp',{recursive:true});writeFileSync('.codex_tmp/spin-sample.pdf',buffer);}
  },15000);
+ it('uses the Product Knowledge source for both historical and new program notes',()=>{
+  const a=completeAnswers();
+  const product=SPIN_CATALOG.modules[0];
+  const selection=buildSpinRecommendationResult(spinNeeds(a,'confirmed'),{matches:[{
+    solutionCode:product.code,
+    evidenceLinks:['Q05','Q13'].map(evidenceId=>({evidenceId,objectiveId:product.objectives[0].id})),
+  }]});
+  const {publicReport}=buildSpinReport({id:'11111111-1111-4111-8111-111111111111',submittedAt:'2026-10-27T04:00:00Z',company:'Synthetic',answers:a,summary:spinSummary(SPIN_DEFINITION,a),status:'confirmed',selection});
+  const program=publicReport.solutions[0];
+  expect(program).toMatchObject({code:product.code,deliveryNote:product.note,outputs:product.outputs});
+  const legacy={...publicReport,solutions:[{...program,deliveryNote:undefined}]};
+  expect(readSpinReport(legacy).solutions[0].deliveryNote).toBe(product.note);
+  expect(readSpinReport({...legacy,catalogVersion:'historical'}).solutions[0].deliveryNote).toBeUndefined();
+ });
  it('separates processing and marketing consent, with indefinite retention notice',()=>{expect(SPIN_NOTICE_VERSION).toContain('indefinite');});
  it('keeps program benefits without disclosing prices', async () => {
   const answers = { ...completeAnswers(), participantCount: 35 };

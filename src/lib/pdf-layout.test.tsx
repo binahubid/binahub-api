@@ -7,7 +7,10 @@ import { EnterpriseAssessmentReport } from './assessment-report-enterprise';
 import { SignatureProposalReport } from './signature-proposal-report';
 import { SpinPDF } from './spin/pdf';
 import { buildDeliverySlides } from './delivery-slides';
-import { readSpinReport, type SpinReport } from './spin/report';
+import { buildSpinReport, readSpinReport, type SpinReport } from './spin/report';
+import { SPIN_CATALOG } from './spin/catalog';
+import { buildSpinRecommendationResult } from './spin/recommendation';
+import { syntheticSpinNeeds, syntheticSpinSelection } from './spin/synthetic-fixture';
 import { ProgramQuestionnaireReportDocument } from './program-questionnaire-report-document';
 import { TbosTeamReportDocument, TbosGroupReportDocument } from './tbos-report-document';
 import { buildTbosProgramReport, TBOS_REPORT_DIMENSIONS } from './tbos-report-data';
@@ -87,13 +90,37 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pages.map(content).join(' ')).not.toMatch(/2[.,]500[.,]000|30[.,]000[.,]000/);
   }, 30000);
   it('renders an A4 report with program objectives or a consultation-only result', async () => {
-    const pages = await check('rekomendasi', <SpinPDF report={spin} />, ['Rekomendasi Program', 'Ringkasan Eksekutif', 'Detail Kebutuhan', 'Sasaran/Tujuan yang Diharapkan', 'Preliminary Proposal']);
+    const pages = await check('rekomendasi', <SpinPDF report={spin} />, ['Rekomendasi Program', 'Ringkasan Eksekutif', 'Detail Kebutuhan', 'Sasaran pembelajaran', 'Hasil yang dibawa peserta', 'Preliminary Proposal']);
     expect(pages).toHaveLength(4);
     const copy = pages.map(content).join(' ');
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
     const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Konsultasikan dengan tim kami', 'Detail Kebutuhan']);
     expect(noMatch).toHaveLength(3);
+  }, 30000);
+  it('fits selected Product Knowledge pages with complete catalog details in an A4 report', async () => {
+    const codes = ['SS-01', 'SS-27', 'SS-31'];
+    const selection = buildSpinRecommendationResult(syntheticSpinNeeds({ spiritualOptIn: 'yes' }),
+      { matches: codes.flatMap(code => syntheticSpinSelection(code).matches) });
+    const { publicReport: report } = buildSpinReport({
+      id: spin.reference, company: spin.company, submittedAt: spin.issuedAt,
+      status: 'confirmed', answers: { problemCluster: 'C2', programScope: 'one_team' },
+      summary: spin.summary, selection,
+    });
+    const pages = await check('rekomendasi-product-knowledge', <SpinPDF report={report} />,
+      ['Opsi Pengembangan', 'Sasaran pembelajaran', 'Hasil yang dibawa peserta', 'Materi dan aktivitas',
+        'Kompetensi inti', 'Kompetensi pendukung', 'Catatan pelaksanaan', 'Special Program']);
+    expect(pages).toHaveLength(6);
+    for (const code of codes) {
+      const product = SPIN_CATALOG.modules.find(item => item.code === code)!;
+      const page = pages.find(item => content(item).includes(code))!;
+      const text = content(page).replace(/\s+/g, ' ');
+      for (const value of [product.name, product.duration, product.capacity, product.note,
+        ...product.objectives.map(objective => objective.text), ...product.outputs, ...product.content, ...product.core, ...product.secondary]) {
+        if (value) expect(text).toContain(value);
+      }
+      expect(text).not.toMatch(/Rp\s*\d|Tarif Harian Standar/);
+    }
   }, 30000);
   it('shows the confirmed offer, its terms, and the optional program appendix', async () => {
     const report = () => buildDeliverySlides({

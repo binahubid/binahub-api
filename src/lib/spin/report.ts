@@ -9,7 +9,7 @@ import { spinQuestionnairePrograms } from './symptom-programs';
 import { signatureDailyPricing } from '@/lib/signature-pricing';
 
 const solutionSchema=z.object({code:z.string(),name:z.string(),descriptor:z.string().optional(),serviceBrand:z.string().optional(),capacity:z.string().optional(),coreCompetencies:z.array(z.string()).optional(),supportingCompetencies:z.array(z.string()).optional(),format:z.string().nullable().optional(),duration:z.string().optional(),audience:z.string().nullable().optional(),objectives:z.array(z.string()).optional(),components:z.array(z.string()),outputs:z.array(z.string()),
- competencies:z.array(z.string()).optional(),consultationFocus:z.string().optional(),evidence:z.array(z.object({need:z.string(),objective:z.string()}).strict())}).strict();
+ competencies:z.array(z.string()).optional(),deliveryNote:z.string().nullable().optional(),specialProgram:z.boolean().optional(),consultationFocus:z.string().optional(),evidence:z.array(z.object({need:z.string(),objective:z.string()}).strict())}).strict();
 export const SpinReportSchema=z.object({version:z.literal('spin-report-v3-v1'),reference:z.string(),issuedAt:z.string().datetime({offset:true}).transform(value=>new Date(value).toISOString()),company:z.string().max(150),
   summary:z.object({situation:z.string(),problem:z.string(),impact:z.string(),outcome:z.string()}).strict(),
   executiveSummary:z.string().max(850).optional(),
@@ -69,8 +69,21 @@ export function readSpinReport(value: unknown): SpinReport {
   const parsed = SpinReportSchema.safeParse(value);
   if (!parsed.success) throw new SpinError('SPIN_INVALID_REPORT');
   const report = parsed.data;
-  if (report.solutions.length || report.exploration?.length) return report;
-  return { ...report, developmentOptions: undefined, advisory: consultationAdvisory(report.advisory?.reasons) };
+  if (!report.solutions.length && !report.exploration?.length) {
+    return { ...report, developmentOptions: undefined, advisory: consultationAdvisory(report.advisory?.reasons) };
+  }
+  if (report.catalogVersion !== SPIN_CATALOG.catalogVersion) return report;
+  const withCatalogDetails = (program: SpinReport['solutions'][number]) => {
+    if (program.deliveryNote !== undefined && program.specialProgram !== undefined) return program;
+    const source = SPIN_CATALOG.modules.find(item => item.code === program.code);
+    if (!source) return program;
+    return {
+      ...program,
+      deliveryNote: program.deliveryNote === undefined ? source.note : program.deliveryNote,
+      specialProgram: program.specialProgram ?? source.specialProgram,
+    };
+  };
+  return { ...report, solutions: report.solutions.map(withCatalogDetails), exploration: report.exploration?.map(withCatalogDetails) };
 }
 
 function catalogSolution(product: SpinCatalogModule) {
@@ -79,7 +92,7 @@ function catalogSolution(product: SpinCatalogModule) {
     capacity: product.capacity, coreCompetencies: product.core, supportingCompetencies: product.secondary,
     format: product.format, duration: product.duration, audience: product.audience,
     objectives: product.objectives.map(item => item.text), components: product.content, outputs: product.outputs,
-    competencies: [...product.core, ...product.secondary],
+    competencies: [...product.core, ...product.secondary], deliveryNote: product.note, specialProgram: product.specialProgram,
   };
 }
 export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string;executiveSummary?:string;corrections?:Parameters<typeof spinQuestionnairePrograms>[1]}) {
