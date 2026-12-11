@@ -16,7 +16,7 @@ import {
   isOutboundAutomationActive,
   loadApprovedOutreachTemplate,
 } from "@/lib/outreach-template";
-import { createProposalToken } from "@/lib/secure-token";
+import { diagnosticBookingUrl } from "@/lib/diagnostic-booking";
 export const maxDuration = 120;
 
 type FollowUpLevel = 1 | 2 | 3;
@@ -26,7 +26,6 @@ type FollowUpTemplateVariables = {
   name: string;
   company: string;
   consultation_url?: string;
-  proposal_url?: string;
   website_url?: string;
 };
 
@@ -168,7 +167,7 @@ function escapeTemplateHtml(value: string) {
 
 function applyTemplate(value: string, variables: FollowUpTemplateVariables, html = false) {
   return value.replace(
-    /\{\{\s*(name|company|consultation_url|proposal_url|website_url)\s*\}\}/g,
+    /\{\{\s*(name|company|consultation_url|website_url)\s*\}\}/g,
     (_match, key: keyof FollowUpTemplateVariables) => {
       const fallback = key === "name" ? "Bapak/Ibu" : key === "company" ? "organisasi Anda" : "#";
       const resolved = String(variables[key] || fallback).replace(/[\r\n]+/g, " ");
@@ -193,6 +192,26 @@ function commonTemplateUrls() {
   };
 }
 
+function diagnosticFollowUp(locale: "id" | "en", level: FollowUpLevel, name: string) {
+  const en = locale === "en";
+  const body = en ? [
+    "We hope your team has received the diagnostic report. We can help you review the findings and identify what to prioritize.",
+    "If your team is discussing its development priorities, you can book a session with us to review the findings together.",
+    "If you would like to discuss your diagnostic results or decide where to begin, our team is available for a consultation.",
+  ] : [
+    "Semoga laporan diagnosis sudah diterima. Kami bisa membantu meninjau temuan dan menentukan prioritas pengembangan tim Anda.",
+    "Jika tim Anda sedang membahas prioritas pengembangan, kami siap meninjau hasil diagnosis bersama Anda.",
+    "Jika Anda ingin membahas hasil diagnosis atau menentukan langkah awal, tim kami siap membantu melalui sesi konsultasi.",
+  ];
+  const greeting = en ? "Dear" : "Yth. Bapak/Ibu";
+  return {
+    subject: en ? "Discuss your team diagnostic results with BinaHub" : "Bahas hasil Diagnosis Tim/Organisasi bersama BinaHub",
+    html: `<p>${greeting} ${escapeTemplateHtml(name)},</p><p>${body[level - 1]}</p>
+      <p><a href="${diagnosticBookingUrl()}" style="display:inline-block;background:#0B2C6B;color:white;padding:12px 18px;border-radius:6px;text-decoration:none">${en ? "Book a consultation" : "Janji Temu"}</a></p>
+      <p>${en ? "The BinaHub team" : "Tim BinaHub"}</p>`,
+  };
+}
+
 async function resolveFollowUpContent(
   db: ReturnType<typeof createServerSupabase>,
   templateKey: string,
@@ -201,6 +220,11 @@ async function resolveFollowUpContent(
   fallback: () => Promise<{ subject: string; html: string }>,
 ): Promise<FollowUpContent> {
   const template = await loadApprovedOutreachTemplate(db, templateKey, locale);
+  const resultTemplate = /^assessment_result_follow_up_[123]$/.test(templateKey);
+  if (template && resultTemplate && /proposal_url|\/api\/proposal\/request|\bproposal\b|preliminary/i.test(template.subject + " " + template.html)) {
+    const level = Number(templateKey.at(-1)) as FollowUpLevel;
+    return { ...diagnosticFollowUp(locale, level, variables.name), templateVersion: "diagnostic-consultation-v1" };
+  }
   if (template) return {
     subject: applyTemplate(template.subject, variables),
     html: applyTemplate(template.html, variables, true),
@@ -501,15 +525,14 @@ async function sendFollowUpForAssessment(
 
   try {
     const locale = form.locale === "en" ? "en" : "id";
-    const apiUrl = normalizePublicUrl(process.env.NEXT_PUBLIC_BINAHUB_API_URL, "https://api.binahub.id");
-    const proposalUrl = `${apiUrl}/api/proposal/request?assessmentId=${encodeURIComponent(assessment.id)}&token=${encodeURIComponent(createProposalToken(assessment.id))}`;
+    const name = form.name || "Bapak/Ibu";
     const generated = await resolveFollowUpContent(db, `assessment_${channel}_follow_up_${level}`, locale, {
-      name: form.name || "Bapak/Ibu",
+      name,
       company: form.company || "",
       ...commonTemplateUrls(),
-      proposal_url: proposalUrl,
-    }, () => generateAssessmentFollowUp({
-      name: form.name || "Bapak/Ibu",
+      consultation_url: diagnosticBookingUrl(),
+    }, () => channel === "result" ? Promise.resolve(diagnosticFollowUp(locale, level, name)) : generateAssessmentFollowUp({
+      name,
       email,
       company: form.company || "",
       channel,

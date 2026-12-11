@@ -78,22 +78,11 @@ describe("proposal view delivery", () => {
     expect(JSON.stringify(payload)).not.toContain("basePrice");
   });
 
-  it("generates the downloadable PDF from the immutable sent timestamp", async () => {
+  it("keeps already sent indicative proposals available in the browser only", async () => {
     const response = await GET(request("&format=pdf"));
-    expect(response.status).toBe(200);
-    expect(response.headers.get("content-type")).toBe("application/pdf");
-    expect(response.headers.get("content-disposition")).toContain("attachment");
-    expect(mocks.pdf).toHaveBeenCalledWith(
-      storedProposal.form_data,
-      expect.objectContaining({
-        documentKind: "preliminary",
-        selectedSolutions: [expect.objectContaining({ name: "Leadership Essentials" })],
-      }),
-      "id",
-      storedProposal.proposal_sent_at,
-      assessmentId,
-    );
-    expect(mocks.pdf.mock.calls[0][1]).not.toHaveProperty("commercialSnapshot");
+    expect(response.status).toBe(404);
+    expect(mocks.pdf).not.toHaveBeenCalled();
+    expect((await GET(request())).status).toBe(200);
   });
 
   it("does not expose drafts that have not been sent", async () => {

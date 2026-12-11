@@ -36,21 +36,25 @@ beforeAll(async () => {
       ams_status text default 'active',ams_associate_status text default 'active',
       agreement_accepted_at timestamptz default now(),display_name text,email text);
     create table leads(id uuid primary key default gen_random_uuid(),email text unique,name text,source text,
-      created_at timestamptz default now(),opportunity_stage text default 'identified',opportunity_owner text,
+      company text,next_action text,lifecycle_stage text,created_at timestamptz default now(),opportunity_stage text default 'identified',opportunity_owner text,
       outreach_paused bool default false,outreach_pause_reason text,outreach_paused_at timestamptz,pipeline_updated_at timestamptz,
       won_at timestamptz,lost_at timestamptz,opportunity_value numeric,next_action_due_at timestamptz);
     create table consultant_workspaces(lead_id uuid primary key,assignee_id uuid,assignment_revision int default 0,
       version int default 0,handoff jsonb,updated_at timestamptz);
     create table opportunity_activities(lead_id uuid,event_type text,actor text not null,note text);
-    create table pe_participant_attempts(id uuid primary key,retention_until timestamptz);
+    create table pe_participant_attempts(id uuid primary key,retention_until timestamptz,status text);
     create table pe_guest_contacts(attempt_id uuid primary key,email text,name text);
-    create table associate_referral_codes(associate_id uuid primary key,code text,enabled bool default true,email_key text);
+    create table associate_referral_codes(associate_id uuid primary key,code text,enabled bool default true,email_key text,created_at timestamptz default now());
     create table associate_referral_cases(id uuid primary key default gen_random_uuid(),associate_id uuid,lead_id uuid,
-      email_key text,review_status text,review_reason text,created_at timestamptz default now());
+      email_key text,review_status text,review_reason text,created_at timestamptz default now(),updated_at timestamptz default now());
     create table associate_referral_visits(id uuid primary key default gen_random_uuid(),associate_id uuid,
       code text,method text,created_at timestamptz default now(),expires_at timestamptz default now()+interval '30 day');
     create table associate_referral_entries(case_id uuid,claimed_associate_id uuid,can_share_contact boolean,
-      individual_attempt_id uuid,visit_id uuid,source text,created_at timestamptz default now());
+      individual_attempt_id uuid,visit_id uuid,source text,source_ref text,created_at timestamptz default now(), unique(source,source_ref));
+    create table associate_referral_follow_ups(case_id uuid, associate_id uuid, note text, revisit_on date,
+      help_requested boolean, resolved_at timestamptz, created_at timestamptz);
+    create table associate_referral_reviews(case_id uuid, status text, reason text, previous_associate_id uuid,
+      associate_id uuid, created_at timestamptz);
     create function referral_email_key(text) returns text language sql immutable as 'select md5(lower(btrim($1)))';
     create function referral_lookup(uuid,text) returns jsonb language sql as 'select null::jsonb';
     create table email_suppressions(email text primary key);
@@ -94,6 +98,25 @@ it("routes consented referrals once and preserves prior ownership", async () => 
     .toEqual([{ assignee_id: other, assignment_revision: 2 }]);
   expect((await db.query("select actor from opportunity_activities")).rows).toEqual([{ actor: "referral-system" }]);
   await expect(db.query("select consultant_portal_detail($1,$2,0)", [member,lead])).rejects.toThrow("CONSULTANT_NOT_FOUND");
+});
+
+it("routes a valid manually entered code immediately and never replaces a prior assignment", async () => {
+  const migration = readFileSync("supabase/migrations/0116_verify_manual_referrals.sql", "utf8");
+  await db.exec(migration);
+  const manualVisit = "60000000-0000-4000-8000-000000000002";
+  const manualLead = "30000000-0000-4000-8000-000000000002";
+  await db.exec(`
+    insert into associate_referral_visits(id,associate_id,code,method)
+      values ('${manualVisit}','${associate}','${referralCode}','manual');
+    insert into leads(id,email,name) values ('${manualLead}','manual@example.invalid','Manual Client');
+    select referral_record_entry('${manualVisit}','${manualLead}','recommendation','manual-new','manual@example.invalid',null,true,null);
+    select referral_record_entry('${manualVisit}','${lead}','inquiry','manual-existing','client@example.invalid',null,true,null);
+  `);
+  expect((await db.query("select review_status,review_reason from associate_referral_cases where lead_id=$1", [manualLead])).rows)
+    .toEqual([{ review_status: "verified", review_reason: null }]);
+  expect((await db.query("select lead_id,assignee_id,assignment_revision from consultant_workspaces order by lead_id")).rows)
+    .toEqual([{ lead_id: lead, assignee_id: other, assignment_revision: 2 },
+      { lead_id: manualLead, assignee_id: member, assignment_revision: 1 }]);
 });
 
 it("schedules only owned opted-in prospects and does not claim twice", async () => {

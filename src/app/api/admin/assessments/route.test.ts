@@ -61,12 +61,13 @@ describe("admin standard proposal actions", () => {
     draft = { proposal: { subject: "Manual standard draft" } };
     expect((await PATCH(request("PATCH", { id: "assessment-1", assessmentStatus: "Minta Proposal", proposalStatus: "Disetujui" }))).status).toBe(200);
   });
-  it("queues the admin action and actually creates and sends after the response", async () => {
+  it("blocks the legacy admin request without touching the database or sending a proposal", async () => {
     const response = await POST(request("POST", { id: "assessment-1", action: "request_proposal" }));
-    expect(response.status).toBe(202);
-    expect(mocks.request).toHaveBeenCalledWith("assessment-1", true);
+    expect(response.status).toBe(423);
+    expect(await response.json()).toMatchObject({ code: "STANDARD_PROPOSAL_PAUSED" });
+    expect(mocks.db).not.toHaveBeenCalled();
+    expect(mocks.request).not.toHaveBeenCalled();
     expect(mocks.process).not.toHaveBeenCalled();
-    await mocks.after.mock.calls[0][0]();
-    expect(mocks.process).toHaveBeenCalledWith("assessment-1", "2026-10-05T09:00:00.000Z");
+    expect(mocks.after).not.toHaveBeenCalled();
   });
 });

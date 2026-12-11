@@ -1,13 +1,10 @@
-import { after, NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createServerSupabase } from "@/lib/supabase";
 import { sendAssessmentEmail, sendProposalEmail } from "@/lib/email-service";
 import { generatePDFBuffer, AssessmentResult, type ProposalResult } from "@/lib/pdf-service";
 import { requireAdmin } from "@/lib/admin-auth";
 import { adminError, logAdminEvent, parseValidatedBody } from "@/lib/admin-api";
 import { assessmentActionSchema, assessmentStatusUpdateSchema } from "@/lib/admin-mutation-schemas";
-import { requestStandardProposal } from "@/lib/standard-proposal-request";
-import { createAndSendAutomaticPreliminary } from "@/lib/automatic-preliminary";
-import { recordRuntimeError } from "@/lib/runtime-observability";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -98,7 +95,7 @@ export async function PATCH(req: NextRequest) {
   const hasManualDraft = Boolean(currentDraft.proposal && currentDraft.automatic !== true);
   const deliveryManagedStatuses = ["Gagal Otomatis", "Perlu Rekonsiliasi", ...(!hasManualDraft ? ["Sedang Disusun"] : [])];
   if (proposalStatus !== observedStatus && (deliveryManagedStatuses.includes(observedStatus) || deliveryManagedStatuses.includes(proposalStatus))) {
-    return adminError("Status proses otomatis tidak dapat diubah manual. Gunakan tindakan proposal standar atau periksa arsip email untuk rekonsiliasi.", 409, "PROPOSAL_DELIVERY_STATUS_PROTECTED");
+    return adminError("Status proses otomatis tidak dapat diubah manual. Periksa arsip email untuk rekonsiliasi.", 409, "PROPOSAL_DELIVERY_STATUS_PROTECTED");
   }
   let update = db
     .from("assessments")
@@ -128,6 +125,9 @@ export async function POST(req: NextRequest) {
   const parsed = await parseValidatedBody(req, assessmentActionSchema);
   if (parsed.error || !parsed.data) return adminError(parsed.error, 400, "INVALID_ASSESSMENT_ACTION");
   const { id, action } = parsed.data;
+  if (action === "request_proposal") {
+    return adminError("Proposal otomatis dari diagnosis tim sedang dinonaktifkan.", 423, "STANDARD_PROPOSAL_PAUSED");
+  }
 
   const db = createServerSupabase();
 
@@ -161,21 +161,6 @@ export async function POST(req: NextRequest) {
         }
       );
       return NextResponse.json({ success: true });
-    }
-
-    if (action === "request_proposal") {
-      if (row.proposal_sent_at) return adminError("Proposal sudah dikirim. Jangan membuat permintaan duplikat.", 409, "PROPOSAL_ALREADY_SENT");
-      const requested = await requestStandardProposal(id, true);
-      if (requested.outcome === "sent") return adminError("Proposal sudah dikirim.", 409, "PROPOSAL_ALREADY_SENT");
-      if (requested.outcome === "manual_review") return adminError("Periksa draf atau rekonsiliasi pengiriman sebelum menjalankan ulang. Draf manual tidak akan ditimpa.", 409, "PROPOSAL_REVIEW_REQUIRED");
-      if (requested.outcome === "queued") {
-        after(async () => {
-          try { await createAndSendAutomaticPreliminary(id, requested.requestedAt); }
-          catch (error) { await recordRuntimeError({ code: "STANDARD_PROPOSAL_BACKGROUND_FAILED", message: error instanceof Error ? error.message : String(error), route: "/api/admin/assessments" }); }
-        });
-      }
-      await logAdminEvent(db, { eventType: "standard_proposal_requested", targetType: "assessment", targetId: id, actor: admin.email, status: "Queued", message: "Proposal standar dijadwalkan untuk dibuat dan dikirim otomatis." });
-      return NextResponse.json({ success: true, outcome: requested.outcome }, { status: 202 });
     }
 
     if (action === "send_proposal") {

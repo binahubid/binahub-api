@@ -1,5 +1,7 @@
 # Proposal standar: deployment dan pemulihan
 
+> **Status saat ini:** otomatisasi proposal Diagnosis Tim/Organisasi dijeda. Tautan permintaan lama membuka halaman konsultasi. Endpoint retry terjadwal tidak mengambil antrean, dan tindakan otomatis di admin dinonaktifkan. Panduan di bawah mendokumentasikan alur sebelum jeda.
+
 ## Deployment
 
 Deploy API **0.27.9** dan app **0.26.9** bersama. Tidak ada SQL/migrasi baru. Website-prod dan AMS tidak berubah dalam perbaikan ini karena tautan permintaan dari email dan pengiriman proposal ditangani API.

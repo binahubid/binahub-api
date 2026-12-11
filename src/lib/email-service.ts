@@ -247,7 +247,7 @@ export async function sendAssessmentEmail(
     ? `With a score of ${result.scores.overall}, ${formData.company} is at the ${level} level.`
     : `Dengan skor ${result.scores.overall}, ${formData.company} berada di level ${level}.`));
   const crossInsights: string[] = [];
-  const proposalUrl = diagnosticBookingUrl();
+  const consultationUrl = diagnosticBookingUrl();
 
   // Premium Corporate HTML Email
   const htmlBody = `
@@ -356,7 +356,7 @@ export async function sendAssessmentEmail(
       <!-- CTA -->
       <div style="text-align:center;margin:45px 0 10px;">
         <p style="color:#475569;font-size:14px;margin-bottom:20px;">${copy.proposalIntro}</p>
-        <a href="${proposalUrl}" 
+        <a href="${consultationUrl}"
            style="display:inline-block;background-color:${navy};color:#FFFFFF;text-decoration:none;padding:16px 40px;border-radius:6px;font-weight:600;font-size:15px;letter-spacing:0.5px;box-shadow: 0 4px 6px rgba(10,26,58,0.2);">
           ${copy.proposalCta}
         </a>

@@ -29,6 +29,18 @@ describe('SPIN AI adapter (mocked; no provider or email calls)', () => {
     const result = await prepareSpinRecommendation(syntheticSpinNeeds({ summaryStatus }));
     expect(routed).not.toHaveBeenCalled(); expect(result.publicReportDraft.recommendations).toEqual([]);
   });
+  it('can match using challenge and outcome alone without optional details', async () => {
+    const needs = syntheticSpinNeeds({ participantCount: null, spiritualOptIn: 'unknown' });
+    routed.mockImplementation(async input => {
+      const content = JSON.stringify(syntheticSpinSelection());
+      input.validateContent(content);
+      return { content };
+    });
+    const result = await prepareSpinRecommendation(needs);
+    expect(routed).toHaveBeenCalledOnce();
+    expect(result.publicReportDraft.recommendations[0].solutionCode).toBe('SS-29');
+    expect(result.internalConsultant.consultationReasons).toContain('SCOPE_INCOMPLETE');
+  });
   it('does not call AI when the desired outcome is missing', async () => {
     await prepareSpinRecommendation(syntheticSpinNeeds({ evidence: [{ id: 'Q05', text: 'Kebutuhan belum jelas.' }] }));
     expect(routed).not.toHaveBeenCalled();

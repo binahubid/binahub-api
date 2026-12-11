@@ -11,6 +11,7 @@ const admin = randomUUID();
 const legacyAssociate = randomUUID();
 const legacyEmail = email();
 let legacyCode: string;
+let historicalManualCase: string;
 
 type Visit = { visitId: string; expiresAt: string; method: string };
 type Report = {
@@ -83,6 +84,15 @@ beforeAll(async () => {
   legacyCode = (await rpc<{code: string}>('referral_code_settings', legacyAssociate, legacyEmail, 'load', null)).code;
   await db.exec(migration('0115_short_associate_referrals.sql'));
   await db.exec(migration('0115_short_associate_referrals.sql'));
+  const oldVisit = await visit(legacyCode, 'manual');
+  const historicEmail = email();
+  const historicLead = await lead(historicEmail, 'Historical manual referral');
+  await inquiry(historicLead, historicEmail, oldVisit.visitId, true, 'Historical manual referral');
+  const historical = (await report(legacyAssociate)).records[0];
+  historicalManualCase = historical.id;
+  expect(historical.reviewStatus).toBe('pending');
+  await db.exec(migration('0116_verify_manual_referrals.sql'));
+  await db.exec(migration('0116_verify_manual_referrals.sql'));
 }, 30000);
 afterAll(() => db.close());
 
@@ -94,6 +104,8 @@ describe('Associate referrals', () => {
     expect(await rpc('referral_code_settings', legacyAssociate, legacyEmail, 'load', null))
       .toMatchObject({ code: legacyCode, enabled: true });
     expect(await visit(legacyCode)).toMatchObject({ method: 'link' });
+    expect((await report(legacyAssociate)).records.find(row => row.id === historicalManualCase))
+      .toMatchObject({ reviewStatus: 'verified', stage: 'verified', canShareContact: true });
   });
   it('keeps dormant or rotated codes out of new intake and scopes cookies to thirty days', async () => {
     const a = await associate();
@@ -145,23 +157,20 @@ describe('Associate referrals', () => {
     expect((await report(a.id, 'success')).records[0].stage).toBe('completed');
   });
 
-  it('reviews manual codes with reasons, protects private contacts, and handles stale reviews', async () => {
+  it('automatically verifies manually entered codes and keeps contact access tied to the form', async () => {
     const a = await associate(), v = await visit(a.code, 'manual'), address = email();
     const id = await lead(address, 'Manual testing company');
     await inquiry(id, address, v.visitId, false, 'Manual testing company');
     const row = (await report(a.id)).records[0];
-    expect(row).toMatchObject({ reviewStatus: 'pending', contact: null, company: null, canShareContact: false });
+    expect(row).toMatchObject({ reviewStatus: 'verified', contact: null, company: null, canShareContact: false });
     await expect(rpc('referral_add_follow_up', a.id, row.id, randomUUID(), 'Call customer', null, false)).rejects.toThrow('REFERRAL_CONSENT_REQUIRED');
     await rpc('referral_add_follow_up', a.id, row.id, randomUUID(), '', null, true);
     expect((await report(a.id)).records[0].needsHelp).toBe(true);
 
     const queue = await report(null, 'review');
     const target = queue.records.find((item) => item.id === row.id)!;
-    expect(target.reviewReason).toBe('manual');
-    await rpc('referral_review', admin, row.id, 'verified', a.code, 'Client confirmed', target.updatedAt);
-    await expect(rpc('referral_review', admin, row.id, 'verified', a.code, 'Outdated review', target.updatedAt)).rejects.toThrow('REFERRAL_CHANGED');
-    expect((await report(a.id)).records[0]).toMatchObject({ stage: 'verified', contact: null, needsHelp: false });
-    expect((await report(null)).records.find((entry) => entry.id === row.id)?.reviews?.[0].reason).toBe('Client confirmed');
+    expect(target.reviewReason).toBeNull();
+    expect((await report(a.id)).records[0]).toMatchObject({ stage: 'verified', contact: null });
   });
 
   it('flags existing contacts, self-referrals and competing claims without transferring ownership', async () => {
