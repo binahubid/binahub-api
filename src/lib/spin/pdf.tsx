@@ -8,7 +8,7 @@ import { slideDate } from '../pdf-slide';
 import { makeSpinExecutiveSummary, readSpinReport, type SpinReport } from './report';
 
 const navy = '#0B2C6B';
-const catalogPaper = { data: readFileSync('public/brand/product-knowledge-paper.jpg'), format: 'jpg' as const };
+const catalogPaper = { data: readFileSync('public/brand/slide-pdfs/product-knowledge-paper.jpg'), format: 'jpg' as const };
 const art = { data: readFileSync('public/brand/slide-pdfs/r01-gradient-art.jpg'), format: 'jpg' as const };
 const s = StyleSheet.create({
   page: { ...pdfStyles.page, fontFamily: proposalFont, fontSize: 10.5 },
