@@ -30,6 +30,10 @@ export async function GET(req: NextRequest) {
   const locale = data.form_data?.locale === "en" ? "en" : "id";
   // GET must remain read-only: mail scanners cannot request/send a proposal.
   if (data.proposal_sent_at || data.proposal_status === "Terkirim") return html({ locale, state: "sent" });
+  if (data.proposal_status === 'Menunggu Approval') return html({ locale, state: 'received',
+    title: locale === 'en' ? 'Discuss your diagnostic results' : 'Mari bahas hasil diagnosis Anda',
+    message: locale === 'en' ? 'We need more information to recommend a program for your team.' : 'Kami memerlukan informasi tambahan untuk memilih program yang sesuai dengan kebutuhan tim Anda.',
+  });
   if (data.proposal_requested_at || data.proposal_status && data.proposal_status !== "Belum Diminta") return html({ locale, state: "received" });
   const action = `/api/proposal/request?assessmentId=${encodeURIComponent(signed.assessmentId)}&token=${encodeURIComponent(signed.token)}`;
   return html({ locale, state: "confirm", action });

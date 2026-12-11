@@ -2,13 +2,14 @@ import { Resend } from 'resend';
 import { AssessmentData } from './validations';
 import type { AssessmentResult, ProposalResult } from './pdf-service';
 import type { Locale } from '@/i18n/config';
-import { createProposalToken, createProposalViewToken } from '@/lib/secure-token';
+import { createProposalViewToken } from '@/lib/secure-token';
 import { resolvePublicAppUrl } from '@/lib/public-app-url';
 import { createServerSupabase } from '@/lib/supabase';
 import { createUnsubscribeToken, normalizeRecipientEmail } from '@/lib/unsubscribe-token';
 import { emailBrandLogo, renderApprovedOutreachHtml, type EmailLayout } from '@/lib/email-template-renderer';
 import { publicSolutionProposal } from '@/lib/proposal-copy';
 import { assessmentAreaCopy } from './assessment-area-copy';
+import { diagnosticBookingUrl } from './diagnostic-booking';
 import { broadcastEmailSender, diagnosisEmailSender, proposalEmailSender } from './email-identities';
 import { getDevelopmentLevel } from './assessment-development-level';
 
@@ -206,8 +207,8 @@ export async function sendAssessmentEmail(
         noteBody: 'This result is an initial view designed to help identify areas that may require attention as your organization responds to change and evolving work demands.',
         referenceTitle: 'Complete report attached',
         pdfNote: '<strong>The attached PDF report</strong> contains the detailed scores, analysis, insights, and initial priorities. Please use the PDF as the primary reference for this diagnostic result.',
-        proposalIntro: 'Want to explore the next step for your team? Request a <strong>Preliminary Recommendation</strong> to receive a proposal with recommended programs, scope, and investment based on your diagnostic results.',
-        proposalCta: 'Request a Preliminary Recommendation',
+        proposalIntro: 'Discuss your diagnostic results and development priorities with our team.',
+        proposalCta: 'Book a consultation',
         chatCta: 'Learn more about BinaHub',
         closing: 'Warm regards,',
         footer: 'CEO | BinaHub<br><em>People. Learning. Elevated.</em><br><a href="https://www.binahub.id" style="color:#0B2C6B;">www.binahub.id</a>',
@@ -220,7 +221,7 @@ export async function sendAssessmentEmail(
         preheader: 'Hasil Diagnosa BinaHub',
         heading: 'Gambaran Pengembangan SDM di Organisasi Anda',
         greeting: `Yth. <strong>Bapak/Ibu ${safeName}</strong>,`,
-        intro: `Terima kasih telah mengikuti <strong>Diagnosa Efektivitas Tim/Organisasi dari BinaHub</strong>. Ringkasan berikut memberikan gambaran awal kondisi tim Anda, sedangkan analisis lengkap tersedia dalam laporan PDF terlampir.`,
+        intro: `Terima kasih telah mengikuti <strong>Diagnosis Tim/Organisasi dari BinaHub</strong>. Ringkasan berikut memberikan gambaran awal kondisi tim Anda, sedangkan analisis lengkap tersedia dalam laporan PDF terlampir.`,
         overallScore: 'Skor Keseluruhan',
         stage: 'Level Hasil',
         strengthTitle: 'Kekuatan yang terlihat',
@@ -229,8 +230,8 @@ export async function sendAssessmentEmail(
         noteBody: 'Hasil ini merupakan gambaran awal untuk membantu melihat area yang perlu mendapat perhatian dalam menghadapi perubahan dan tuntutan pekerjaan.',
         referenceTitle: 'Laporan lengkap terlampir',
         pdfNote: '<strong>Laporan PDF terlampir</strong> memuat rincian skor, analisis, insight, dan prioritas awal. Gunakan PDF tersebut sebagai rujukan utama hasil diagnosa ini.',
-        proposalIntro: 'Ingin mengetahui langkah berikutnya untuk tim Anda? Minta <strong>Preliminary Recommendation</strong> untuk menerima proposal berisi rekomendasi program, ruang lingkup, dan investasi berdasarkan hasil diagnosa Anda.',
-        proposalCta: 'Minta Preliminary Recommendation',
+        proposalIntro: 'Konsultasikan hasil diagnosis dan prioritas pengembangan dengan tim kami.',
+        proposalCta: 'Janji Temu',
         chatCta: 'Kenali BinaHub lebih jauh',
         closing: 'Salam hangat,',
         footer: 'CEO | BinaHub<br><em>People. Learning. Elevated.</em><br><a href="https://www.binahub.id" style="color:#0B2C6B;">www.binahub.id</a>',
@@ -246,11 +247,7 @@ export async function sendAssessmentEmail(
     ? `With a score of ${result.scores.overall}, ${formData.company} is at the ${level} level.`
     : `Dengan skor ${result.scores.overall}, ${formData.company} berada di level ${level}.`));
   const crossInsights: string[] = [];
-  const appUrl = getAppUrl();
-  const apiUrl = (process.env.NEXT_PUBLIC_BINAHUB_API_URL || '').replace(/\/$/, '');
-  const proposalUrl = assessmentId && apiUrl
-    ? `${apiUrl}/api/proposal/request?assessmentId=${encodeURIComponent(assessmentId)}&token=${encodeURIComponent(createProposalToken(assessmentId))}`
-    : `${appUrl || '#'}?proposal=request`;
+  const proposalUrl = diagnosticBookingUrl();
 
   // Premium Corporate HTML Email
   const htmlBody = `

@@ -1,11 +1,12 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
+import type { PENarrative } from './narrative';
 import type { PEInstrument } from './instrument-contract';
 import type { PEDeliveryAttempt } from './delivery-contracts';
 import { buildPEDevelopmentReport,loadPEPersonalSolutions } from './delivery';
 
 export const PE_REPORT_VERSION = 'pe-development-report-v2';
-export function buildPEReport(attempt: PEDeliveryAttempt, instrument: PEInstrument,solutions?:Awaited<ReturnType<typeof loadPEPersonalSolutions>>,wording:Record<string,string>={}) {
+export function buildPEReport(attempt: PEDeliveryAttempt, instrument: PEInstrument,solutions?:Awaited<ReturnType<typeof loadPEPersonalSolutions>>,wording:Record<string,string>={},narrative?:PENarrative) {
   const base = structuredClone(buildPEDevelopmentReport(attempt, instrument,wording));
   const result = attempt.result!;
   const date = new Date(attempt.submittedAt!);
@@ -30,6 +31,7 @@ export function buildPEReport(attempt: PEDeliveryAttempt, instrument: PEInstrume
   const envelope = {
     ...base, version: PE_REPORT_VERSION, areas, priorities,
     ...(solutions?{solutions}:{}),
+    ...(narrative ? { narrative } : {}),
     metadata: {
       instrumentId: result.instrumentId, instrumentVersion: result.instrumentVersion,
       scoringVersion: result.scoringVersion, reportVersion: PE_REPORT_VERSION,

@@ -8,6 +8,9 @@ const migration = (name: string) => readFileSync('supabase/migrations/' + name, 
 const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 const email = () => 'person-' + randomUUID() + '@example.invalid';
 const admin = randomUUID();
+const legacyAssociate = randomUUID();
+const legacyEmail = email();
+let legacyCode: string;
 
 type Visit = { visitId: string; expiresAt: string; method: string };
 type Report = {
@@ -77,10 +80,21 @@ beforeAll(async () => {
   await db.exec(migration('0071_spin_discovery.sql'));
   await db.exec(migration('0098_associate_referrals.sql'));
   await db.exec(migration('0098_associate_referrals.sql'));
+  legacyCode = (await rpc<{code: string}>('referral_code_settings', legacyAssociate, legacyEmail, 'load', null)).code;
+  await db.exec(migration('0115_short_associate_referrals.sql'));
+  await db.exec(migration('0115_short_associate_referrals.sql'));
 }, 30000);
 afterAll(() => db.close());
 
 describe('Associate referrals', () => {
+  it('issues six-character codes while keeping prior links valid', async () => {
+    const holder = await associate();
+    expect(holder.code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+    expect(legacyCode).toMatch(/^BH-[A-F0-9]{10}$/);
+    expect(await rpc('referral_code_settings', legacyAssociate, legacyEmail, 'load', null))
+      .toMatchObject({ code: legacyCode, enabled: true });
+    expect(await visit(legacyCode)).toMatchObject({ method: 'link' });
+  });
   it('keeps dormant or rotated codes out of new intake and scopes cookies to thirty days', async () => {
     const a = await associate();
     const v = await visit(a.code);
@@ -92,6 +106,8 @@ describe('Associate referrals', () => {
     expect(await visit(a.code)).toBeNull();
 
     const next = await rpc<{ code: string }>('referral_code_settings', a.id, a.email, 'rotate', a.code);
+    expect(next.code).toMatch(/^[2-9A-HJ-NP-Z]{6}$/);
+    expect(next.code).not.toBe(a.code);
     await expect(rpc('referral_code_settings', a.id, a.email, 'enable', a.code)).rejects.toThrow('REFERRAL_CODE_CHANGED');
     await rpc('referral_code_settings', a.id, a.email, 'enable', next.code);
     expect(await rpc('referral_lookup', v.visitId, null)).toBeNull();

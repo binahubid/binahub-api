@@ -1,12 +1,12 @@
 import React from 'react';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { Circle, Document, Image as PDFImage, Line, Link, Page, Polygon, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import { Circle, Document, Image, Line, Link, Page, Polygon, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
 import type { Locale } from '@/i18n/config';
 import type { AssessmentResult } from './pdf-service';
 import { DIMENSIONS, type AssessmentData } from './validations';
 import { PDFBrand, PDFFooter, PDFListItem } from './pdf-brand';
 import { EditorialCover, proposalFont } from './proposal-cover';
+import { diagnosticBookingUrl } from './diagnostic-booking';
 import { ReportBanner } from './report-pdf';
 import { assessmentReportCopy } from './assessment-report-copy';
 import { getDevelopmentLevel, MATURITY_LEVELS } from './assessment-development-level';
@@ -70,8 +70,6 @@ function copyFor(locale: Locale) {
         executiveSummary: 'EXECUTIVE SUMMARY',
         priorityActions: 'PRIORITY ACTIONS',
         strategicDirection: 'STRATEGIC DIRECTION',
-        roadmap: 'Transformation Roadmap',
-        roadmapSub: 'Supporting initiatives and implementation cadence',
         supportingInitiatives: 'SUPPORTING INITIATIVES',
         implementation: '90-DAY IMPLEMENTATION CADENCE',
         nextStep: 'RECOMMENDED NEXT STEP',
@@ -110,8 +108,6 @@ function copyFor(locale: Locale) {
         executiveSummary: 'RINGKASAN EKSEKUTIF',
         priorityActions: 'TINDAKAN PRIORITAS',
         strategicDirection: 'ARAH STRATEGIS',
-        roadmap: 'Rencana Pengembangan',
-        roadmapSub: 'Kegiatan pendukung dan jadwal pelaksanaan',
         supportingInitiatives: 'INISIATIF PENDUKUNG',
         implementation: 'RENCANA KERJA 90 HARI',
         nextStep: 'LANGKAH YANG DIREKOMENDASIKAN',
@@ -282,6 +278,9 @@ export function EnterpriseAssessmentReport({
   const rankedDimensions = [...DIMENSIONS].sort((a, b) => (scores[b] || 0) - (scores[a] || 0));
   const strongest = rankedDimensions[0];
   const priority = rankedDimensions[rankedDimensions.length - 1];
+  const areaColor = (area: typeof strongest) => scores[strongest] === scores[priority] ? NAVY
+    : area === strongest ? '#167048' : area === priority ? '#A85A0B' : NAVY;
+  const consultation = diagnosticBookingUrl();
   const levels = MATURITY_LEVELS;
   const maturity = getDevelopmentLevel(scores.overall);
   const nextMaturity = levels.find((level) => scores.overall < level.min) || null;
@@ -307,10 +306,12 @@ export function EnterpriseAssessmentReport({
 
   return (
     <Document title={`${copy.cover.join(' ')} - ${formData.company}`} author="BinaHub" creationDate={new Date(issuedAt)}>
-      <EditorialCover variant="diagnosis"
+      <EditorialCover
+        variant="diagnosis"
         title={copy.cover}
         client={cleanText(formData.company)}
         contact={cleanText(formData.name)}
+        contactDetail={cleanText(formData.department)}
         issuedAt={issuedAt}
         locale={locale}
         description={copy.titleAccent}
@@ -378,14 +379,16 @@ export function EnterpriseAssessmentReport({
 
           <View style={styles.signalGrid}>
             <View style={styles.signal}>
-              <Text style={styles.signalIndex}>01 / {copy.strongest}</Text>
+              <Text style={styles.signalIndex}>{copy.strongest}</Text>
               <Text style={styles.signalTitle}>{strongest}</Text>
               <Text style={styles.signalText}>{percentageCopy((locale === 'en' ? 'Score ' : 'Skor ') + scores[strongest] + '%. ' + AREA_LEGEND[locale][strongest])}</Text>
+              <Text style={[styles.signalText, { marginTop: 8 }]}>{locale === 'en' ? 'Use the practices in this area as examples when developing other areas.' : 'Tinjau praktik yang sudah berjalan di area ini dan pertimbangkan mana yang bisa diterapkan di area lain.'}</Text>
             </View>
             <View style={styles.signal}>
-              <Text style={styles.signalIndex}>02 / {copy.priority}</Text>
+              <Text style={styles.signalIndex}>{copy.priority}</Text>
               <Text style={styles.signalTitle}>{priority}</Text>
               <Text style={styles.signalText}>{percentageCopy((locale === 'en' ? 'Score ' : 'Skor ') + scores[priority] + '%. ' + AREA_LEGEND[locale][priority])}</Text>
+              <Text style={[styles.signalText, { marginTop: 8 }]}>{locale === 'en' ? 'Review the lowest-rated practices in this area to identify a practical first improvement.' : 'Tinjau praktik dengan skor terendah di area ini untuk menentukan perbaikan yang bisa dimulai lebih dulu.'}</Text>
             </View>
           </View>
         </View>
@@ -416,7 +419,7 @@ export function EnterpriseAssessmentReport({
                 <Polygon points={radarPoints} fill="#DCE4F0" fillOpacity={0.8} stroke={NAVY} strokeWidth="1.3" />
                 {radarAxes.map(axis => {
                   const [x, y] = axis.point(radarRadius * axis.score / 100);
-                  return <Circle key={axis.dimension} cx={x} cy={y} r="2.3" fill={NAVY} />;
+                  return <Circle key={axis.dimension} cx={x} cy={y} r="2.3" fill={areaColor(axis.dimension)} />;
                 })}
                 {radarAxes.map(axis => {
                   const [x, y] = axis.point(70);
@@ -425,7 +428,7 @@ export function EnterpriseAssessmentReport({
                       <Text x={x} y={y - 1} textAnchor={axis.anchor} fill={INK} style={{ fontFamily: proposalFont, fontSize: 8.5 }}>
                         {axis.dimension}
                       </Text>
-                      <Text x={x} y={y + 10} textAnchor={axis.anchor} fill={NAVY} style={{ fontFamily: proposalFont, fontSize: 9, fontWeight: 700 }}>
+                      <Text x={x} y={y + 10} textAnchor={axis.anchor} fill={areaColor(axis.dimension)} style={{ fontFamily: proposalFont, fontSize: 9, fontWeight: 700 }}>
                         {String(axis.score)}
                       </Text>
                     </React.Fragment>
@@ -443,7 +446,7 @@ export function EnterpriseAssessmentReport({
                     <Text style={styles.barValue}>{scores[dimension] || 0}</Text>
                   </View>
                   <View style={styles.barTrack}>
-                    <View style={[styles.barFill, { width: `${scores[dimension] || 0}%`, backgroundColor: dimension === strongest ? GOLD : NAVY }]} />
+                    <View style={[styles.barFill, { width: `${scores[dimension] || 0}%`, backgroundColor: areaColor(dimension) }]} />
                   </View>
                   <Text style={styles.barDescription}>{AREA_LEGEND[locale][dimension]}</Text>
                 </View>
@@ -513,7 +516,7 @@ export function EnterpriseAssessmentReport({
       </Page>
 
       <Page size="A4" style={styles.page}>
-        <ReportHeader section="04" title={copy.roadmap} subtitle={copy.roadmapSub} />
+        <ReportHeader section="03" title={copy.strategicPriorities} subtitle={copy.strategicPrioritiesSub} />
         <View style={styles.content}>
           <View style={styles.sectionTitleRow}>
             <Text style={styles.sectionTitleText}>{copy.supportingInitiatives}</Text>
@@ -549,15 +552,19 @@ export function EnterpriseAssessmentReport({
             </View>
           </View>
 
-          <View style={[styles.nextStepBlock, { marginRight: 65 }]} wrap={false}>
+          <View style={[styles.nextStepBlock, { paddingRight: 85 }]} wrap={false}>
+            <Link src={consultation} style={{ position: 'absolute', top: 14, right: 12 }}>
+              <Image src={{ data: readFileSync('public/brand/diagnosis-consultation-qr.png'), format: 'png' }} style={{ width: 62, height: 62 }} />
+            </Link>
             <Text style={styles.nextStepLabel}>{copy.nextStep}</Text>
             <Text style={styles.nextStepText}>{copy.nextStepText}</Text>
+            <Text style={[styles.nextStepText, { marginTop: 9 }]}>{locale === 'en' ? 'Discuss your results with our team.' : 'Konsultasikan dengan tim kami'}</Text>
+            <Link src={consultation}
+              style={{ alignSelf: 'flex-start', marginTop: 8, paddingHorizontal: 13, paddingVertical: 8, backgroundColor: '#F2D497', color: NAVY, fontSize: 10, fontWeight: 700, textDecoration: 'none', borderRadius: 5 }}>
+              {locale === 'en' ? 'Book a consultation' : 'Janji Temu'}
+            </Link>
           </View>
         </View>
-        <Link src="https://binahub.id/insight" style={{ position: 'absolute', bottom: 57, right: 42, width: 55, alignItems: 'center' }}>
-          <Text style={{ fontSize: 7, marginBottom: 3 }}>{locale === 'en' ? 'BinaHub diagnostics' : 'Diagnosis BinaHub'}</Text>
-          <PDFImage src={{ data: readFileSync(path.join(process.cwd(), 'public/brand/diagnosis-insight-qr.png')), format: 'png' }} style={{ width: 55, height: 55 }} />
-        </Link>
         <PDFFooter label={copy.footer} />
       </Page>
     </Document>

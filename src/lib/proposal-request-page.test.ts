@@ -5,7 +5,9 @@ describe("public proposal request copy", () => {
   it("only confirms receipt without exposing internal pricing or AI gates", () => {
     const page = proposalRequestPage({ state: "received" });
     expect(page).toContain("Permintaan proposal diterima");
-    expect(page).toContain("Proposal akan dikirim ke email Anda");
+    expect(page).toContain("Jika proposal dapat disusun, kami akan mengirim tautannya melalui email.");
+    expect(page).toContain("binahub-wordmark-tagline.png");
+    expect(page).toContain("https://cal.com/binahub/konsultasi-hasil");
     expect(page).not.toMatch(/tervalidasi|lolos validasi|harga dasar|modul standar|persetujuan|katalog resmi/);
     expect(page).not.toContain("<form");
   });

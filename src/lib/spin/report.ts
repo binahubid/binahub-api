@@ -5,10 +5,13 @@ import { SPIN_DEFINITION, SpinError, spinInternalRules } from './intake';
 import { spinLabel, type SpinAnswers } from './form';
 import { buildSpinRecommendationResult } from './recommendation';
 
-const solutionSchema=z.object({code:z.string(),name:z.string(),components:z.array(z.string()),outputs:z.array(z.string()),
+import { signatureDailyPricing } from '@/lib/signature-pricing';
+
+const solutionSchema=z.object({code:z.string(),name:z.string(),descriptor:z.string().optional(),serviceBrand:z.string().optional(),capacity:z.string().optional(),coreCompetencies:z.array(z.string()).optional(),supportingCompetencies:z.array(z.string()).optional(),format:z.string().nullable().optional(),duration:z.string().optional(),audience:z.string().nullable().optional(),objectives:z.array(z.string()).optional(),components:z.array(z.string()),outputs:z.array(z.string()),
  competencies:z.array(z.string()).optional(),evidence:z.array(z.object({need:z.string(),objective:z.string()}).strict())}).strict();
 export const SpinReportSchema=z.object({version:z.literal('spin-report-v3-v1'),reference:z.string(),issuedAt:z.string().datetime({offset:true}).transform(value=>new Date(value).toISOString()),company:z.string().max(150),
   summary:z.object({situation:z.string(),problem:z.string(),impact:z.string(),outcome:z.string()}).strict(),
+  executiveSummary:z.string().max(850).optional(),
   snapshot:z.array(z.object({label:z.string(),value:z.string()}).strict()),
   solutions:z.array(solutionSchema).max(3),
   catalogVersion:z.string().optional(),
@@ -16,13 +19,41 @@ export const SpinReportSchema=z.object({version:z.literal('spin-report-v3-v1'),r
   exploration:z.array(solutionSchema).max(3).optional(),
   advisory:z.object({status:z.enum(['recommended','review_required','clarification_needed','temporarily_unavailable']),
    title:z.string(),description:z.string(),reasons:z.array(z.string())}).strict().optional(),
-  investments:z.array(z.object({name:z.string(),baseAmountIdr:z.number().int().positive().nullable(),duration:z.string(),capacity:z.string(),included:z.array(z.string()),note:z.string()}).strict()).max(3),
+  investments:z.array(z.object({name:z.string(),baseAmountIdr:z.number().int().positive().nullable(),extraParticipantDayIdr:z.number().int().positive().optional(),dayRateCapacity:z.number().int().positive().optional(),duration:z.string(),capacity:z.string(),included:z.array(z.string()),note:z.string()}).strict()).max(3),
   confirmations:z.array(z.string()),nextStep:z.string(),bookingUrl:z.string().url().nullable(),
   taxNote:z.string(),disclaimer:z.string(),
 }).strict();
 export type SpinReport=z.infer<typeof SpinReportSchema>;
+export function makeSpinExecutiveSummary(summary: SpinReport['summary']) {
+  return [summary.problem, summary.impact, summary.outcome].map(section => {
+    const first = section.split(/(?<=[.!?])\s+/)[0]?.trim().replaceAll(';', ',') || '';
+    if (first.length <= 225) return first;
+    return first.slice(0, 224).replace(/\s+\S*$/, '') + '\u2026';
+  }).filter(Boolean).join(' ');
+}
+
+export function makeSpinIndicativeReport(report: SpinReport) {
+  const programs = [...report.solutions, ...(report.exploration ?? [])];
+  return {
+    ...report, investments: programs.map(program => {
+      const item = SPIN_CATALOG.modules.find(item => item.code === program.code);
+      const price = item ? signatureDailyPricing(item) : null;
+      return {
+        name: program.name,
+        baseAmountIdr: price?.dailyRateIdr ?? null,
+        extraParticipantDayIdr: price?.additionalParticipantRateIdr,
+        dayRateCapacity: price?.includedParticipants,
+        duration: item?.duration ?? 'Dibahas bersama konsultan',
+        capacity: item?.capacity ?? 'Dibahas bersama konsultan',
+        included: price ? ['Trainer/fasilitator', 'Modul pelatihan'] : [],
+        note: price ? 'Tarif dasar per hari. Cakupan dan biaya tambahan dibahas saat konsultasi.'
+          : 'Biaya disusun setelah ruang lingkup program dibahas bersama.',
+      };
+    }),
+  };
+}
 export function readSpinReport(value:unknown){const parsed=SpinReportSchema.safeParse(value);if(!parsed.success)throw new SpinError('SPIN_INVALID_REPORT');return parsed.data;}
-export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string}) {
+export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string;executiveSummary?:string}) {
   const {answers:a,selection}=input, rules=spinInternalRules(a,{status:input.status});
   const label=(k:string)=>spinLabel(SPIN_DEFINITION,a,k);
   const detail = (key: string) => a[key] == null ? '' : label(key).replace(/[.]+$/, '');
@@ -67,6 +98,9 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
   if(rules.fitType==='E')reasons.push(a.outcomeHelp==='help'&&!rules.conflicts.length
    ?'Sasaran pengembangan akan dirumuskan bersama. Opsi awal mengacu pada tantangan dan manfaat yang Anda harapkan.'
    :'Tantangan, sasaran, atau beberapa jawaban belum cukup selaras untuk menetapkan program secara pasti.');
+  if (exploration.some(program => program.reviewReason === 'catalog_fallback')) {
+    reasons.push('Katalog menunjukkan opsi awal yang perlu dikonfirmasi bersama konsultan.');
+  }
   if (exploration.some(program => program.reviewReason === 'discovery')) {
     reasons.push('Bahas sasaran, peserta, dan ruang lingkup sebelum menetapkan program.');
   }
@@ -93,9 +127,9 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
   const bookingUrl=input.bookingUrl&&/^https:\/\/(app\.)?cal\.com\//.test(input.bookingUrl)?input.bookingUrl:null;
   const toSolution=(c:typeof allCandidates[number])=>{
    const product=SPIN_CATALOG.modules.find(p=>p.code===c.solutionCode)!;
-   return {code:c.solutionCode,name:c.name,components:product.content,outputs:product.outputs,competencies:[...product.core,...product.secondary],evidence:c.fitEvidence.map(e=>({need:e.answer,objective:e.learningObjective}))};
+   return {code:c.solutionCode,name:c.name,descriptor:product.descriptor,serviceBrand:product.serviceBrand,capacity:product.capacity,coreCompetencies:product.core,supportingCompetencies:product.secondary,format:product.format,duration:product.duration,audience:product.audience,objectives:product.objectives.map(item=>item.text),components:product.content,outputs:product.outputs,competencies:[...product.core,...product.secondary],evidence:c.fitEvidence.map(e=>({need:e.answer,objective:e.learningObjective}))};
   };
-  return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary,
+  return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary,executiveSummary:input.executiveSummary || makeSpinExecutiveSummary(summary),
     snapshot:[['Konteks','role'],['Bidang usaha','industry'],['Kelompok sasaran','audienceGroups'],['Peserta','participantCount'],['Upaya sebelumnya','priorEfforts'],['Hambatan','barriers'],['Konsekuensi yang dikhawatirkan','implications'],['Manfaat prioritas','benefits'],['Ukuran kemajuan','successMeasures']].map(([title,k])=>({label:title,value:label(k)})),
     catalogVersion:SPIN_CATALOG.catalogVersion,dictionaryVersion:SPIN_CATALOG.dictionaryVersion,
     solutions:candidates.map(toSolution),exploration:exploration.map(toSolution),advisory,investments:[],

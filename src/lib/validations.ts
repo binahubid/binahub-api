@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { ReferralCodeSchema } from './referral-code';
 
 export const ASSESSMENT_QUESTION_IDS = Array.from({ length: 49 }, (_, index) => String(index + 1));
 const assessmentQuestionIdSet = new Set(ASSESSMENT_QUESTION_IDS);
@@ -40,6 +41,7 @@ export const AssessmentAnswersSchema = z
 
 export const AssessmentSchema = z.object({
   name: z.string().trim().min(1, 'Nama wajib diisi').max(200),
+  department: z.string().trim().max(150).optional(),
   email: z.string().trim().toLowerCase().email('Format email tidak valid').max(320),
   company: z.string().trim().min(1, 'Nama perusahaan wajib diisi').max(300),
   employees: z.string().trim().max(100).optional(),
@@ -55,7 +57,7 @@ export const AssessmentSchema = z.object({
   nextStepIntent: z.enum(['explore', 'result_review', 'consultation', 'proposal']).optional(),
   businessConsequence: z.string().trim().max(4000).optional(),
   answers: AssessmentAnswersSchema,
-  referralConsentCode: z.string().regex(/^BH-[A-F0-9]{10}$/).optional(),
+  referralConsentCode: ReferralCodeSchema.optional(),
   source: z.literal('insight_assessment').optional().default('insight_assessment'),
   journeyId: z.string().uuid().optional(),
   attribution: AttributionSchema.optional().default({}),

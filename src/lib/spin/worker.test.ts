@@ -57,6 +57,13 @@ beforeEach(()=>{
  vi.stubEnv('EMAIL_FROM','BinaHub <sender@example.invalid>');vi.stubEnv('APP_PUBLIC_URL','https://app.example.invalid');
  mocks.send.mockResolvedValue({data:{id:'synthetic-delivery'},error:null});
  mocks.ai.mockImplementation(async(input)=>{
+  const mainPrompt=input.messages[0].content;
+  if(mainPrompt.includes('satu field paragraph')){
+   const paragraph=mainPrompt.includes('Periksa draf')
+    ? 'Tim ingin memperbaiki koordinasi dalam rapat. Keputusan yang lebih jelas akan membantu tindak lanjut.'
+    : 'Tim ingin memperjelas keputusan rapat dan memperbaiki koordinasi tindak lanjut.';
+   const content=JSON.stringify({paragraph}); input.validateContent(content); return {content};
+  }
   const content=JSON.stringify({matches:[{solutionCode:'SS-29',evidenceLinks:[
    {evidenceId:'Q05',objectiveId:'SS-29.LO01'},{evidenceId:'Q13',objectiveId:'SS-29.LO01'}]}]});
   input.validateContent(content);return {content,provider:'openrouter',model:'synthetic'};
@@ -71,15 +78,18 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   expect(claimed.submitted_at).toMatch(/[+-]\d{2}:\d{2}$/);
   await db.query("update spin_submissions set status='queued',lease=null,lease_until=null,attempts=0 where id=$1",[id]);
   expect(await processSpinWork(id)).toEqual({processed:true,status:'sent'});
-  expect(mocks.ai).toHaveBeenCalledOnce();expect(mocks.send).toHaveBeenCalledOnce();
+  expect(mocks.ai).toHaveBeenCalledTimes(3);expect(mocks.send).toHaveBeenCalledOnce();
   const row=(await db.query<{status:string;report:unknown}>('select status,report from spin_submissions where id=$1',[id])).rows[0];
   const report=SpinReportSchema.parse(row.report);
   expect(row.status).toBe('ready');expect(report.issuedAt).toMatch(/Z$/);
   expect(report.solutions[0].code).toBe('SS-29');
+  expect(report.executiveSummary).toContain('Keputusan yang lebih jelas');
+  expect(mocks.send.mock.calls[0][0].html).toContain('Preliminary Proposal');
+  expect(mocks.send.mock.calls[0][0].html).toContain('https://cal.com/binahub/konsultasi-hasil');
   expect(mocks.send.mock.calls[0][0].attachments[0].content.subarray(0,4).toString()).toBe('%PDF');
   expect(JSON.stringify(mocks.ai.mock.calls[0][0])).not.toMatch(/example.invalid|Synthetic participant|Synthetic organization/);
   expect((await processSpinWork(id)).processed).toBe(false);
-  expect(mocks.ai).toHaveBeenCalledOnce();expect(mocks.send).toHaveBeenCalledOnce();
+  expect(mocks.ai).toHaveBeenCalledTimes(3);expect(mocks.send).toHaveBeenCalledOnce();
  },20000);
  it('matches and sends with only the active sender configuration, omitting unsafe legacy evidence',async()=>{
   vi.stubEnv('EMAIL_FROM','');
@@ -99,7 +109,9 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   const row=(await db.query<{status:string;report:unknown}>('select status,report from spin_submissions where id=$1',[id])).rows[0];
   const report=SpinReportSchema.parse(row.report);
   expect(row.status).toBe('ready');
-  expect(report.advisory?.status).toBe('temporarily_unavailable');
+  expect(report.advisory?.status).toBe('review_required');
+  expect(report.exploration?.[0].evidence.length).toBeGreaterThanOrEqual(2);
+  expect(report.executiveSummary).toBeTruthy();
   expect(report.solutions).toEqual([]);
   expect(report.investments).toEqual([]);
   expect(mocks.send.mock.calls[0][0].attachments[0].content.subarray(0,4).toString()).toBe('%PDF');
@@ -131,7 +143,7 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   const id=await submit();mocks.send.mockResolvedValue({data:null,error:{message:'Synthetic rejection'}});
   expect(await processSpinWork(id)).toEqual({processed:true,status:'pending'});
   expect((await processSpinWork(id)).processed).toBe(false);
-  expect(mocks.ai).toHaveBeenCalledOnce();expect(mocks.send).toHaveBeenCalledOnce();
+  expect(mocks.ai).toHaveBeenCalledTimes(3);expect(mocks.send).toHaveBeenCalledOnce();
   expect((await db.query<{status:string}>('select status from spin_mail_jobs where submission_id=$1',[id])).rows[0].status).toBe('pending');
  },20000);
  it.each(['2026-10-27T04:03:26.014820+00:00','2026-10-27T11:03:26.014820+07:00','2026-10-27T04:03:26.014Z'])('normalizes %s to a canonical UTC report date',async(timestamp)=>{

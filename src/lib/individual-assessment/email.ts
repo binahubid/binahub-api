@@ -1,5 +1,6 @@
 import 'server-only';
 import { Resend } from 'resend';
+import { emailBrandLogo } from '@/lib/email-template-renderer';
 import { diagnosisEmailSender } from '@/lib/email-identities';
 import { createServerSupabase } from '@/lib/supabase';
 import { resolvePublicAppUrl } from '@/lib/public-app-url';
@@ -17,7 +18,7 @@ export function renderPEEmail(name: string, report: PEReportSnapshot, url: strin
    : 'Anda dapat membuka kembali hasil ini selama satu bulan sejak jawaban dikirim.';
   // The emailed link, not scores/raw answers, is the access boundary. No internal CC.
   return `<div style="background:#f7f8fa;padding:32px 16px;font-family:Arial,sans-serif;color:#0b2c6b"><div style="max-width:560px;margin:auto;background:white;border-radius:16px;padding:32px">
-    <p style="font-size:20px;font-weight:bold">BinaHub</p><h1 style="font-size:24px;line-height:1.4">Hasil diagnosis Anda sudah tersedia.</h1>
+    ${emailBrandLogo}<h1 style="font-size:24px;line-height:1.4">Hasil diagnosis Anda sudah tersedia.</h1>
     <p style="line-height:1.7">Halo ${escape(name)}, terima kasih telah meluangkan waktu untuk memahami kebutuhan pengembangan Anda.</p>
     <p style="line-height:1.7">Laporan Anda memuat profil tiga Area, penjelasan hasil, serta langkah latihan yang dapat Anda mulai.</p>
     <p style="margin:28px 0"><a href="${escape(url)}" style="display:inline-block;background:#0b2c6b;color:white;padding:15px 22px;text-decoration:none;border-radius:9px;font-weight:bold">Buka hasil diagnosis</a></p>

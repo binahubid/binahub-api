@@ -1,10 +1,12 @@
 import 'server-only';
+import { ReferralCodeSchema } from '../referral-code';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PEStartSchema, PEDeliveryAttemptSchema } from './delivery-contracts';
 import { PEDeliveryError,loadPEPersonalSolutions } from './delivery';
 import { pePilotRPC } from './pilot';
+import { generatePENarrative } from './narrative';
 import { buildPEReport } from './report';
 import { loadPEInstrument } from './definition';
 import {buildPEPublicWording} from './wording';
@@ -23,7 +25,7 @@ export const PEGuestStartSchema = PEStartSchema.extend({
   attribution: z.object(Object.fromEntries(['utmSource','utmMedium','utmCampaign','utmContent','utmTerm','gclid','fbclid','msclkid'].map(key=>[key,z.string().trim().max(500).optional()]))).strict()
     .transform(values=>Object.fromEntries(Object.entries(values).filter(([,value])=>value&&!/@|[\r\n]|https?:\/\/|bearer\s|(?:access_token|api_key|secret)=/i.test(value)))).default({}),
   journeyId:z.uuid().optional(),
-  referralConsentCode: z.string().regex(/^BH-[A-F0-9]{10}$/).optional(),
+  referralConsentCode: ReferralCodeSchema.optional(),
 }).strict();
 export const hashPEKey = (token: string) => createHash('sha256').update(token).digest('hex');
 export const newPEKey = () => randomBytes(32).toString('hex');
@@ -54,8 +56,13 @@ export async function queuePEGuestReport(db: SupabaseClient, id: string, draftKe
 export async function queuePEReportHash(db: SupabaseClient,id:string,draftHash:string,attempt:z.infer<typeof PEDeliveryAttemptSchema>) {
   const instrument=await loadPEInstrument(db, attempt.result!.instrumentVersion);
   const base=buildPEReport(attempt,instrument);
-  const [solutions,wording]=await Promise.all([loadPEPersonalSolutions(db,base.priorities.map(p=>p.code)),buildPEPublicWording(attempt,instrument)]);
-  const snapshot = buildPEReport(attempt,instrument,solutions,wording);
+  const programs = loadPEPersonalSolutions(db,base.priorities.map(p=>p.code));
+  const [solutions, wording, narrative] = await Promise.all([
+    programs,
+    buildPEPublicWording(attempt,instrument),
+    programs.then(solutions => generatePENarrative({ ...base, solutions })),
+  ]);
+  const snapshot = buildPEReport(attempt,instrument,solutions,wording,narrative);
   const linkId = randomUUID();
   await pePilotRPC(db, 'pe_queue_guest_report', { p_id: id, p_hash: draftHash,
     p_snapshot: snapshot, p_link_id: linkId, p_link_hash: hashPEKey(peEmailLinkToken(linkId)) });

@@ -1,7 +1,7 @@
 import 'server-only';
 import { callRoutedAI } from '@/lib/ai-provider';
 import {
-  buildSpinMatchingRequest, buildSpinRecommendationResult, spinHasRequiredEvidence, validateSpinMatches,
+  buildSpinMatchingRequest, buildSpinRecommendationResult, fallbackSpinMatches, spinHasRequiredEvidence, validateSpinMatches,
 } from './recommendation';
 
 /** Validated provider adapter; persistence and delivery belong to the worker. */
@@ -28,6 +28,8 @@ export async function prepareSpinRecommendation(input: unknown) {
   } catch {
     // Log the outcome without recording the request, model output, or contact data.
     console.warn('[SPIN] AI_MATCH_UNAVAILABLE');
-    return buildSpinRecommendationResult(request.needs, { matches: [] }, 'AI_MATCH_UNAVAILABLE');
+    const fallback = fallbackSpinMatches(request.needs);
+    if (!fallback.matches.length) return buildSpinRecommendationResult(request.needs, fallback, 'AI_MATCH_UNAVAILABLE');
+    return buildSpinRecommendationResult(request.needs, fallback, undefined, true);
   }
 }

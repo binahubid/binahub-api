@@ -114,6 +114,7 @@ const reportThemes = {
 
 type EditorialProps = Omit<Props, "titleSizes"> & {
   variant: keyof typeof reportThemes;
+  contactDetail?: string;
 };
 
 function ReportCoverArt({ variant }: { variant: keyof typeof reportThemes }) {
@@ -162,7 +163,7 @@ function ReportCoverArt({ variant }: { variant: keyof typeof reportThemes }) {
 }
 
 export function EditorialCover({
-  variant, title, client, contact, sender, issuedAt, reference, status, description, locale = "id",
+  variant, title, client, contact, contactDetail, sender, issuedAt, reference, status, description, locale = "id",
 }: EditorialProps) {
   const date = new Intl.DateTimeFormat(locale === "en" ? "en-US" : "id-ID", { dateStyle: "long", timeZone: "Asia/Jakarta" })
     .format(new Date(issuedAt));
@@ -187,6 +188,9 @@ export function EditorialCover({
           <Text style={{ fontSize: 9, fontWeight: 700, marginBottom: 7 }}>{preparedFor}</Text>
           <Text style={{ fontSize: 21, fontWeight: 700, maxLines: 2, textOverflow: "ellipsis" }}>{client}</Text>
           {contact && <Text style={{ fontSize: 11, marginTop: 5, maxLines: 1, textOverflow: "ellipsis" }}>{contact}</Text>}
+          {contactDetail && <Text style={{ fontSize: 10, marginTop: 4, maxLines: 2, textOverflow: "ellipsis" }}>
+            {contactDetail}
+          </Text>}
         </View>
         <View style={{ fontSize: 10, width: 131, paddingLeft: 11 }}>
           <Text style={{ fontSize: 9, fontWeight: 700, marginBottom: 7 }}>{locale === "en" ? "Report date" : "Tanggal laporan"}</Text>

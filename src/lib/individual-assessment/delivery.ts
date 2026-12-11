@@ -159,7 +159,7 @@ export async function loadPEPersonalSolutions(db:SupabaseClient,priorityCodes:st
       priority: fit.priority, isCore: fit.isCore, review,
       item: {
         code, title: program?.name ?? module.name, description: module.description || '',
-        url: 'https://app.binahub.id/catalog?solution=' + encodeURIComponent(code),
+        url: 'https://binahub.id/id/pricing/?solution=' + encodeURIComponent(code),
         reason: review
           ? fit.name + ' termasuk fokus inti program. Bahas sasaran dan kesiapan program bersama konsultan.'
           : fit.name + (fit.isCore ? ' adalah kompetensi inti program ini.' : ' dikembangkan sebagai kompetensi pendukung.'),

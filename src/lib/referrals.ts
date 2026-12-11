@@ -1,9 +1,10 @@
 import type { NextRequest } from "next/server";
+import { ReferralCodeSchema } from './referral-code';
 import { z } from "zod";
 import { callAms } from "@/lib/ams-client";
 import { createServerSupabase } from "@/lib/supabase";
 
-export const referralCode = z.string().trim().toUpperCase().regex(/^BH-[A-F0-9]{10}$/);
+export const referralCode = ReferralCodeSchema;
 export const referralCookie = "bh_referral";
 
 type Visit = {

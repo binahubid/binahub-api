@@ -18,7 +18,7 @@ type Node = { type: string; value?: string; box: { top: number; left: number; he
 const nodes = (n: Node): Node[] => [n, ...(n.children || []).flatMap(nodes)];
 const content = (n: Node): string => [n.value || '', ...(n.children || []).map(content)].join(' ');
 const paragraph = 'Tim menyelaraskan prioritas lintas fungsi, membagi tanggung jawab, dan meninjau bukti penerapan secara berkala. ';
-const form = { name: 'Peserta Sintetis', email: 'sample@example.invalid', company: 'Organisasi Contoh untuk Pengujian PDF', employees: '100 karyawan', challenge: paragraph, answers: {}, locale: 'id' } as AssessmentData;
+const form = { name: 'Peserta Sintetis', department: 'People Operations', email: 'sample@example.invalid', company: 'Organisasi Contoh untuk Pengujian PDF', employees: '100 karyawan', challenge: paragraph, answers: {}, locale: 'id' } as AssessmentData;
 const result: AssessmentResult = { scores: { Insights: 78, Lab: 64, Coach: 72, Play: 58, Academy: 69, Works: 55, Impact: 74, overall: 67 }, category: 'Profesional', aiAnalysis: paragraph.repeat(6) + 'AKHIR ANALISIS', scoreInterpretation: paragraph.repeat(2), recommendations: Array.from({ length: 5 }, (_, i) => ({ title: `Prioritas pengembangan ${i + 1}`, description: paragraph.repeat(2) + `AKHIR REKOMENDASI ${i + 1}`, diagnosis: paragraph, priority: 'Tinggi', service: 'BinaWorks' })) };
 const solution = { code: 'SS-CONTOH', name: 'Program Kolaborasi Tim', competencies: ['Collaboration', 'Communication'], evidence: [{ need: paragraph, objective: paragraph }], outputs: ['Rencana penerapan kerja bersama.'], components: ['Praktik kolaborasi dan refleksi terfasilitasi.'] };
 const spin: SpinReport = { version: 'spin-report-v3-v1', reference: 'SYNTHETIC-REPORT', issuedAt: '2026-11-02T03:00:00Z', company: form.company, summary: { situation: 'Perusahaan manufaktur dengan 100 karyawan. Program ditujukan untuk 30 leader dari tim produksi dan logistik.', problem: 'Pembagian tanggung jawab saat pergantian sif belum jelas. Tim sudah mencoba rapat harian, tetapi kesepakatan tindak lanjut belum tercatat.', impact: 'Pekerjaan sering diulang karena informasi antar-sif berbeda. Perbedaan ini membuat penyelesaian pesanan lebih lambat.', outcome: 'Tim ingin menyepakati cara serah terima pekerjaan dan mencatat tindakan setelah rapat. Kemajuan diukur dari jumlah tugas yang selesai tepat waktu.' }, snapshot: [{ label: 'Konteks', value: paragraph.repeat(2) }], solutions: [solution], investments: [{ name: solution.name, baseAmountIdr: 25000000, duration: '1 hari', capacity: '30 target peserta', included: ['Fasilitasi', 'Bahan pembelajaran'], note: 'Investasi indikatif, dikonfirmasi sebelum pelaksanaan.' }], confirmations: ['Selaraskan sasaran dan jadwal.'], nextStep: 'Diskusi kebutuhan', bookingUrl: null, taxNote: 'Pajak dikonfirmasi terpisah.', disclaimer: 'Rekomendasi awal, bukan penawaran final.' };
@@ -36,10 +36,10 @@ async function check(name: string, document: React.ReactElement, expected: strin
   for (const [i, page] of pages.entries()) {
     expect(nodes(page).some(n => n.type === 'IMAGE'), `${name} page ${i + 1} original logo`).toBe(true);
     if (i === 0) {
-      const presentation = name.startsWith("proposal-") || name.startsWith("rekomendasi");
+      const presentation = name.startsWith("proposal-");
       expect(page.box.width).toBeCloseTo(presentation ? 960 : 595.28, 1);
       expect(page.box.height).toBeCloseTo(presentation ? 540 : 841.89, 1);
-      if (!presentation) expect(content(page)).toContain('People. Learning. Elevated.');
+      if (!presentation && !name.startsWith('rekomendasi')) expect(content(page)).toContain('People. Learning. Elevated.');
       expect(content(page).replace(/\s+/g, ' ')).toContain(recipient);
     } else {
       expect(nodes(page).some(n => n.props?.render && content(n).includes(`${i + 1} / ${pages.length}`)), `${name} page ${i + 1} footer`).toBe(true);
@@ -63,7 +63,8 @@ describe('Shared BinaHub PDF layout', () => {
     const expected = locale === 'id'
       ? ['Laporan Diagnostik Level Pengembangan SDM dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
       : ['Diagnostic Report Development Level in the Organization', 'Executive Review', 'AREA PORTFOLIO', 'Measure development progress and outcomes.'];
-    await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'Strategic Builder', '67%']);
+    const pages = await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'Strategic Builder', '67%', 'People Operations', locale === 'id' ? 'Janji Temu' : 'Book a consultation']);
+    expect(content(pages[0])).not.toMatch(/Fungsi \/ Divisi \/ Departemen|Function \/ Division \/ Department/);
   }, 30000);
   it('keeps the projected risk on the diagnostic map and uses approved copy', async () => {
     const risk = 'PROYEKSI RISIKO 12-18 BULAN';
@@ -79,13 +80,13 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pages.length).toBeGreaterThan(5);
     expect(pages.map(content).join(' ')).not.toMatch(/2[.,]500[.,]000|30[.,]000[.,]000/);
   }, 30000);
-  it('renders five slides with a recommendation and three for consultation only', async () => {
-    const pages = await check('rekomendasi', <SpinPDF report={spin} />, ['Rekomendasi Program', 'Ringkasan kebutuhan', 'Keluaran program', 'Konsultasi bersama BinaHub']);
-    expect(pages).toHaveLength(5);
+  it('renders an A4 report with program objectives or a consultation-only result', async () => {
+    const pages = await check('rekomendasi', <SpinPDF report={spin} />, ['Rekomendasi Program', 'Ringkasan Eksekutif', 'Detail Kebutuhan', 'Sasaran/Tujuan yang Diharapkan', 'Preliminary Proposal']);
+    expect(pages).toHaveLength(4);
     const copy = pages.map(content).join(' ');
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
-    const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Mari perjelas kebutuhan Anda', 'Ringkasan kebutuhan']);
+    const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Konsultasikan dengan tim kami', 'Detail Kebutuhan']);
     expect(noMatch).toHaveLength(3);
   }, 30000);
   it('shows the confirmed offer, its terms, and the optional program appendix', async () => {

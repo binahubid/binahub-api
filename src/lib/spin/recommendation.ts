@@ -105,12 +105,52 @@ export function validateSpinMatches(value: unknown, input: unknown) {
   });
 }
 
+const genericTerms = new Set([
+  'agar', 'akan', 'antara', 'bagi', 'cara', 'dalam', 'dapat', 'dari', 'dengan', 'hasil',
+  'kerja', 'kami', 'lain', 'lebih', 'melalui', 'menjadi', 'mereka', 'mampu', 'membantu',
+  'menerapkan', 'mengenali', 'meningkatkan', 'memahami', 'pada', 'para', 'pelatihan',
+  'pengembangan', 'peserta', 'saat', 'secara', 'sebagai', 'serta', 'setiap', 'teams',
+  'terhadap', 'tidak', 'tindak', 'tim', 'untuk', 'yang',
+]);
+function matchingTerms(text: string) {
+  return new Set(text.toLowerCase().split(/[^a-z]+/g).filter(word => word.length >= 4 && !genericTerms.has(word)));
+}
+
+/** Conservative lookup when model output cannot be used. Each match must share
+ * distinct terms on both the challenge and expected outcome with catalog objectives. */
+export function fallbackSpinMatches(needs: SpinNeeds) {
+  const describe = (kind: RegExp) => needs.evidence.filter(item => kind.test(item.id))
+    .map(item => ({ id: item.id, terms: matchingTerms(item.text) }));
+  const challenges = describe(/^Q(?:05|06)(?:\.|$)/);
+  const outcomes = describe(needs.outcomeBasis === 'benefits' ? /^Q14(?:\.|$)/ : /^Q13(?:\.|$)/);
+  const candidates = spinCatalogCandidates(needs.spiritualOptIn).flatMap(program => {
+    if (program.code === 'SS-10' && !['new_leader', 'manager', 'senior_leader'].includes(needs.audience)) return [];
+    const objectives = program.objectives.map(objective => ({ id: objective.id, terms: matchingTerms(objective.text) }));
+    const best = (answers: typeof challenges) => answers.flatMap(answer => objectives.map(objective => ({
+      evidenceId: answer.id, objectiveId: objective.id,
+      words: [...answer.terms].filter(word => objective.terms.has(word)),
+    }))).sort((left, right) => right.words.length - left.words.length)[0];
+    const challenge = best(challenges), outcome = best(outcomes);
+    if (!challenge?.words.length || !outcome?.words.length) return [];
+    const score = new Set([...challenge.words, ...outcome.words]).size;
+    if (score < 3) return [];
+    const evidenceLinks = [challenge, outcome].map(({ evidenceId, objectiveId }) => ({ evidenceId, objectiveId }));
+    return [{ solutionCode: program.code, evidenceLinks, score }];
+  }).sort((left, right) => right.score - left.score);
+  const best = candidates[0];
+  if (!best || candidates[1]?.score === best.score) return { matches: [] };
+  return { matches: [{ solutionCode: best.solutionCode, evidenceLinks: best.evidenceLinks }] };
+}
+
 export type SpinRecommendation = ReturnType<typeof validateSpinMatches>[number];
 
-export function buildSpinRecommendationResult(input: unknown, value: unknown, failureCode?: 'AI_MATCH_UNAVAILABLE') {
+export function buildSpinRecommendationResult(input: unknown, value: unknown, failureCode?: 'AI_MATCH_UNAVAILABLE', viaCatalog = false) {
   const needs = SpinNeedsSchema.parse(input);
-  const recommendations = validateSpinMatches(value, needs);
+  const recommendations = validateSpinMatches(value, needs).map(program => ({ ...program,
+    reviewReason: program.reviewReason ?? (viaCatalog ? 'catalog_fallback' as const : null),
+  }));
   const reasons = spinConsultationReasons(needs);
+  if (viaCatalog) reasons.push('CATALOG_FALLBACK');
   if (!recommendations.length) reasons.push(failureCode || 'NO_VERIFIED_CANDIDATE');
   return {
     // Never spread model output or the internal object into public report data.
