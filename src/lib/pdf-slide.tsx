@@ -24,6 +24,7 @@ const artFiles = {
   indicative: 'solution.jpg',
   consultation: 'i05-consultation-faceless.png',
   delivery: 'p01-architectural-art.jpg',
+  deliveryCover: 'delivery-proposal-cover.jpg',
   summary: 'p02-decision-art.jpg',
   design: 'p03-program-art.jpg',
   schedule: 'p04-timeline-art.jpg',
@@ -35,7 +36,7 @@ const artFiles = {
 type Art = keyof typeof artFiles;
 const assets = new Map<Art, { data: Buffer; format: 'png' | 'jpg' }>();
 
-function getArt(key: Art) {
+export function getArt(key: Art) {
   const cached = assets.get(key);
   if (cached) return cached;
   const file = artFiles[key];

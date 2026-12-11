@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import { EnterpriseAssessmentReport } from './assessment-report-enterprise';
 import { SignatureProposalReport } from './signature-proposal-report';
 import { SpinPDF } from './spin/pdf';
-import { buildDeliverySlides } from './delivery-slides';
+import { consultantProposalDocument } from './consultant/pdf';
+import type { ProposalSnapshot } from './consultant/proposal';
 import { buildSpinReport, readSpinReport, type SpinReport } from './spin/report';
 import { SPIN_CATALOG } from './spin/catalog';
 import { buildSpinRecommendationResult } from './spin/recommendation';
@@ -26,6 +27,19 @@ const result: AssessmentResult = { scores: { Insights: 78, Lab: 64, Coach: 72, P
 const solution = { code: 'SS-CONTOH', name: 'Program Kolaborasi Tim', competencies: ['Collaboration', 'Communication'], evidence: [{ need: paragraph, objective: paragraph }], outputs: ['Rencana penerapan kerja bersama.'], components: ['Praktik kolaborasi dan refleksi terfasilitasi.'] };
 const spin: SpinReport = { version: 'spin-report-v3-v1', reference: 'SYNTHETIC-REPORT', issuedAt: '2026-11-02T03:00:00Z', company: form.company, summary: { situation: 'Perusahaan manufaktur dengan 100 karyawan. Program ditujukan untuk 30 leader dari tim produksi dan logistik.', problem: 'Pembagian tanggung jawab saat pergantian sif belum jelas. Tim sudah mencoba rapat harian, tetapi kesepakatan tindak lanjut belum tercatat.', impact: 'Pekerjaan sering diulang karena informasi antar-sif berbeda. Perbedaan ini membuat penyelesaian pesanan lebih lambat.', outcome: 'Tim ingin menyepakati cara serah terima pekerjaan dan mencatat tindakan setelah rapat. Kemajuan diukur dari jumlah tugas yang selesai tepat waktu.' }, snapshot: [{ label: 'Konteks', value: paragraph.repeat(2) }], solutions: [solution], investments: [{ name: solution.name, baseAmountIdr: 25000000, duration: '1 hari', capacity: '30 target peserta', included: ['Fasilitasi', 'Bahan pembelajaran'], note: 'Investasi indikatif, dikonfirmasi sebelum pelaksanaan.' }], confirmations: ['Selaraskan sasaran dan jadwal.'], nextStep: 'Diskusi kebutuhan', bookingUrl: null, taxNote: 'Pajak dikonfirmasi terpisah.', disclaimer: 'Rekomendasi awal, bukan penawaran final.' };
 const proposal: ProposalResult = { opening: paragraph.repeat(3), proposedProgram: 'Program Pengembangan Kolaborasi', documentKind: 'commercial', scope: [paragraph, paragraph], selectedSolutions: [{ code: 'SS-CONTOH', name: solution.name, focus: paragraph }], learningObjectives: [paragraph], deliverables: ['Rencana penerapan tim'], nextStep: 'Konfirmasi ruang lingkup bersama BinaHub.', commercialSnapshot: { items: Array.from({ length: 12 }, (_, i) => ({ name: `Komponen program ${i + 1}`, quantity: 1, pricingUnit: 'program', basePrice: 2500000, lineTotal: 2500000 })), subtotal: 30000000, discountPercent: 0, discountAmount: 0, totalBeforeTax: 30000000, currency: 'IDR', validityDays: 14 } };
+const deliveryFixture: ProposalSnapshot = {
+  company: 'Organisasi Contoh untuk Pengujian PDF', name: 'Peserta Sintetis', consultant: 'Konsultan Contoh',
+  email: 'sample@example.invalid', issuedAt: spin.issuedAt,
+  summary: { ...spin.summary, problem: 'Koordinasi dan kepercayaan antardivisi perlu diperkuat.' },
+  days: 3, participants: 50, venue: 'hybrid', location: 'Jakarta', intendedSchedule: '15–20 Desember',
+  scopeNote: 'Simulasi, refleksi dan komitmen tindak lanjut.',
+  programs: [{ code: 'SS-11', name: 'Team Building', objectives: ['Bekerja lintas divisi.'],
+    capacity: '30 peserta dalam tarif dasar', dailyRate: 25000000, total: 105000000,
+    priceBasis: 'Setelah penyesuaian penawaran.' }],
+  additionalComponents: [{ name: 'Kaos', amountIdr: 2500000 }, { name: 'Makan siang', amountIdr: 4000000 }],
+  total: 111500000, priceNote: '',
+};
+const deliveryId = 'c2a49fb8-5f55-45a8-b8c7-826f99f9aed2';
 const teams = Array.from({ length: 16 }, (_, i) => ({ id: `t-${i}`, name: `Tim Sintetis ${i + 1}`, batch: 'Batch Contoh', members: Array.from({ length: 16 }, (_, j) => ({ name: `Anggota contoh dengan nama panjang ${j + 1}`, isCaptain: j === 0 })) }));
 const tbos = buildTbosProgramReport({ program: { id: 'synthetic', code: 'QA-PDF', title: 'Program Pengujian Tata Letak', startDate: null, endDate: null }, teams, observations: teams.map(t => ({ id: t.id, teamId: t.id, missionCode: 'contoh', missionName: 'Observasi kerja sama', facilitatorName: 'Pendamping Contoh', status: 'submitted', observedAt: '2026-11-02T03:00:00Z', submittedAt: '2026-11-02T03:00:00Z', notes: paragraph.repeat(12) + 'AKHIR CATATAN', scores: TBOS_REPORT_DIMENSIONS.map(d => ({ dimensionCode: d.code, dimensionName: d.name, levelValue: 3 })) })), generatedAt: '2026-11-02T03:00:00Z' });
 
@@ -122,24 +136,58 @@ describe('Shared BinaHub PDF layout', () => {
       expect(text).not.toMatch(/Rp\s*\d|Tarif Harian Standar/);
     }
   }, 30000);
-  it('shows the confirmed offer, its terms, and the optional program appendix', async () => {
-    const report = () => buildDeliverySlides({
-      company: form.company, contact: form.name, consultant: 'Konsultan Contoh',
-      issuedAt: spin.issuedAt, reference: 'BH/202611/EXAMPLE',
-      context: spin.summary.problem, summary: spin.summary.outcome,
-      program: solution.name, solutions: [{ name: solution.name, focus: [paragraph], capacity: '30 peserta' }],
-      objectives: ['Kolaborasi lintas fungsi'], outputs: ['Rencana penerapan tim'],
-      logistics: ['1 hari · 30 peserta'], scope: ['Lokakarya'], nextStep: 'Konfirmasi jadwal',
-      costs: [{ name: solution.name, detail: '1 hari', amount: 'Rp25.000.000' }],
-      total: 'Rp25.000.000', terms: ['Termin pembayaran dikonfirmasi bersama.'],
-    });
+  it('renders the six reviewed slides for a stored consultant offer', async () => {
+    const report = () => consultantProposalDocument(deliveryFixture, deliveryId);
     const pages = await check('proposal-penawaran', React.createElement(report), [
-      'Penawaran Pelaksanaan', 'Pengukuran Keberhasilan', 'Investasi dan Ketentuan', 'Rp25.000.000',
-      'Termin pembayaran dikonfirmasi bersama.', 'Lampiran Rincian Program',
+      'Penawaran Pelaksanaan', 'Disiapkan untuk', 'Disiapkan oleh',
+      'Ringkasan Eksekutif', 'Desain Program', 'Ruang Lingkup dan Jadwal',
+      'Durasi program', 'Rentang tanggal usulan', '15–20 Desember',
+      'Pengukuran Keberhasilan', 'Waktu tinjau usulan', 'Kondisi awal', 'Target keberhasilan',
+      'Investasi dan Langkah Berikutnya', 'Rp105.000.000', 'Rp2.500.000', 'Rp4.000.000',
+      'Rp111.500.000', 'Pajak', 'Termin pembayaran', 'menyiapkan SKP.',
     ]);
-    expect(pages).toHaveLength(7);
-    expect(content(pages[4])).toContain('Dikonfirmasi bersama.');
+    expect(pages).toHaveLength(6);
+    expect(content(pages[4])).toContain('Belum disepakati');
+    expect(pages.map(content).join(' ')).not.toContain('30 peserta dalam tarif dasar');
   }, 30000);
+  it('fits a long consultant offer while retaining all catalog options, scope and line items', async () => {
+    const company = 'Perusahaan Contoh Pengembangan Organisasi ' + 'Nusantara Mandiri '.repeat(5).trim();
+    const report = () => consultantProposalDocument({
+      ...deliveryFixture, company,
+      consultant: 'Konsultan Contoh ' + 'Nama Panjang '.repeat(6).trim(),
+      name: 'Penerima Contoh ' + 'Nama Panjang '.repeat(7).trim(),
+      scopeNote: (paragraph + '\n').repeat(25) + 'AKHIR RUANG LINGKUP',
+      nextStep: paragraph.repeat(3) + 'AKHIR LANGKAH BERIKUTNYA',
+      summary: { ...spin.summary, problem: 'Konsistensi pengalaman pelanggan masih perlu diperkuat.', outcome: 'Layanan konsisten.' },
+      clientNeeds: { challenge: 'Konsistensi pengalaman pelanggan perlu diperkuat.', example: 'Contoh kebutuhan yang telah dicatat.',
+        goal: 'Koordinasi dan kualitas layanan lebih konsisten.', measures: ['M2','M5'], measureDetail: 'Penyelesaian keluhan pelanggan' },
+      programs: SPIN_CATALOG.modules.map(program => ({ name: program.name, code: program.code,
+        objectives: program.objectives.map(objective => objective.text), components: program.content,
+        outputs: program.outputs, capacity: program.capacity, dailyRate: null, total: 123450000,
+        priceBasis: 'Nilai penawaran sesuai ruang lingkup program.' })),
+      additionalComponents: Array.from({ length: 6 }, (_, index) => ({
+        name: 'Komponen tambahan ' + index + ' ' + 'Deskripsi perangkat dan layanan '.repeat(3).trim(), amountIdr: 1500000,
+      })),
+      total: 3_959_400_000,
+    }, deliveryId);
+    const pages = await check('proposal-penawaran-panjang', React.createElement(report), [
+      'Desain Program', 'Ruang Lingkup dan Jadwal', 'Pengukuran Keberhasilan',
+      'Penyelesaian keluhan pelanggan', 'Rincian Investasi (lanjutan)',
+      'AKHIR RUANG LINGKUP', 'Komponen tambahan 5', 'AKHIR LANGKAH BERIKUTNYA',
+      'Rp3.959.400.000',
+    ], company);
+    expect(pages.length).toBeGreaterThan(6);
+    expect(content(pages[1])).toContain('Ringkasan Eksekutif');
+    expect(content(pages[0])).toContain('Penerima Contoh');
+    const text = pages.map(content).join(' ').replace(/\s+/g, ' ');
+    for (const program of SPIN_CATALOG.modules) expect(text).toContain(program.name);
+    for (const [i,page] of pages.entries()) {
+      const fixedFooter=nodes(page).find(node => node.props?.render && content(node).includes(`${i+1} / ${pages.length}`));
+      expect(fixedFooter).toBeDefined();
+      expect(page.box.height).toBeCloseTo(540, 1);
+      expect(content(page).trim().length).toBeGreaterThan(45);
+    }
+  }, 60000);
   it('preserves a long questionnaire answer across pages', async () => {
     const questions = [{ id: 'q1', position: 1, question_type: 'long_text', prompt: 'Apa yang akan Anda terapkan?', required: true, options: null, correct_answer: null, points: 0, scale_min: null, scale_max: null }];
     await check('kuesioner', <ProgramQuestionnaireReportDocument program={{ code: 'QA-PDF', title: 'Program Contoh' }} questionnaire={{ title: 'Refleksi Pembelajaran', kind: 'binainsight', passing_score: null }} questions={questions} submissions={[{ id: 's1', participantName: 'Peserta Contoh', participantEmail: null, attemptNumber: 1, submittedAt: '2026-11-02T03:00:00Z', score: null, maximumScore: null, percentage: null, answers: [{ questionId: 'q1', value: paragraph.repeat(60) + 'AKHIR JAWABAN' }], evaluations: [] }]} />, ['AKHIR JAWABAN'], 'Program Contoh');

@@ -2,6 +2,7 @@ import { buildDeliverySlides } from "../delivery-slides";
 import { createHash } from "node:crypto";
 import { renderToBuffer } from "@react-pdf/renderer";
 import type { ProposalSnapshot } from "./proposal";
+import { deliveryProposalContent } from "./proposal-content";
 
 const month = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
 const venueLabels: Record<string, string> = { indoor: "Indoor", outdoor: "Outdoor", hybrid: "Kombinasi", online: "Online" };
@@ -18,35 +19,45 @@ export function consultantProposalCode(issuedAt: string, proposalId: string) {
 export const consultantProposalFilename = (issuedAt: string, proposalId: string) =>
   "Proposal-BinaHub-" + consultantProposalCode(issuedAt, proposalId).replaceAll("/", "-") + ".pdf";
 
-export async function consultantProposalPDF(proposal: ProposalSnapshot, proposalId: string) {
-  const { company, name, consultant, issuedAt, summary, days, participants, venue, location, scopeNote, programs, total, priceNote } = proposal;
-  const amount = (value: number | null) => value === null ? "Perlu konfirmasi" : rupiah(value);
+export function consultantProposalDocument(proposal: ProposalSnapshot, proposalId: string) {
+  const { company, name, consultant, issuedAt, days, participants, venue, location, scopeNote, programs, total, priceNote } = proposal;
+  const amount = (value: number | null) => value == null ? "Perlu konfirmasi" : rupiah(value);
+  const duration = days.toLocaleString("id-ID") + " hari";
+  const participantCount = participants.toLocaleString("id-ID");
+  const additional = proposal.additionalComponents ?? [];
   const costs = [
-    ...programs.map(item => ({ name: item.name, detail: item.priceBasis || "", amount: amount(item.total) })),
-    ...(proposal.additionalComponents ?? []).map(item => ({ name: item.name, detail: "", amount: amount(item.amountIdr) })),
+    ...programs.map(item => ({
+      name: item.name,
+      detail: [duration + " · " + participantCount + " peserta", item.priceBasis].filter(Boolean).join(" · "),
+      amount: amount(item.total),
+    })),
+    ...additional.map(item => ({ name: item.name, detail: "", amount: amount(item.amountIdr) })),
   ];
-  if (total === null && proposal.pricedSubtotal != null && proposal.pricedSubtotal > 0) {
+  if (total == null && proposal.pricedSubtotal != null && proposal.pricedSubtotal > 0) {
     costs.push({ name: "Subtotal yang sudah terhitung", detail: "", amount: amount(proposal.pricedSubtotal) });
   }
-  return renderToBuffer(buildDeliverySlides({
+  const defaultStep = "Mohon konfirmasi ruang lingkup, tanggal pelaksanaan, dan nilai investasi agar BinaHub dapat menyiapkan SKP.";
+  const storedDefault = "Mohon konfirmasi ruang lingkup dan pilihan jadwal agar kami dapat menyiapkan kesepakatan pelaksanaan.";
+  return buildDeliverySlides({
     company: company || name, consultant, contact: name, issuedAt,
     reference: consultantProposalCode(issuedAt, proposalId),
-    context: summary.problem,
-    summary: [summary.situation, summary.impact, summary.outcome].filter(Boolean).join("\n\n"),
-    program: programs.map(program => program.name).join(" · "),
-    solutions: programs.map(program => ({ ...program, focus: program.objectives })),
-    objectives: programs.flatMap(program => program.objectives),
-    outputs: programs.flatMap(program => program.outputs ?? []),
-    logistics: [
-      `${days.toLocaleString("id-ID")} hari per program · ${participants.toLocaleString("id-ID")} peserta`,
-      venueLabels[venue] || venue,
-      location || "Lokasi dikonfirmasi bersama",
-      ...(proposal.intendedSchedule ? [proposal.intendedSchedule] : []),
-    ],
-    scope: scopeNote ? [scopeNote] : [],
-    nextStep: proposal.nextStep || "Konfirmasi ruang lingkup dan pilihan jadwal bersama konsultan BinaHub.",
+    ...deliveryProposalContent(proposal),
+    programs: programs.map(program => program.name),
+    participants: participantCount,
+    duration,
+    format: venueLabels[venue] || venue,
+    location,
+    schedule: proposal.intendedSchedule,
+    scope: scopeNote,
+    components: additional.map(item => item.name),
+    nextStep: !proposal.nextStep || proposal.nextStep === storedDefault ? defaultStep : proposal.nextStep,
     costs,
-    total: total === null ? undefined : amount(total),
-    terms: [priceNote, "Pajak dan termin pembayaran dikonfirmasi bersama."],
-  }));
+    total: total == null ? undefined : amount(total),
+    commercialNote: priceNote === "Total mencakup program dan komponen yang tercantum. Pajak dan perubahan cakupan dibahas bersama."
+      ? undefined : priceNote,
+  });
+}
+
+export async function consultantProposalPDF(proposal: ProposalSnapshot, proposalId: string) {
+  return renderToBuffer(consultantProposalDocument(proposal, proposalId));
 }

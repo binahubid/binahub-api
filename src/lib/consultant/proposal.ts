@@ -6,6 +6,7 @@ import { spinSummary } from "@/lib/spin/form";
 import { consultantProgramCapacity, estimateConsultantProgram } from "./pricing";
 import { ConsultantError, consultantRPC } from "./http";
 import { proposalInput, type ConsultantDetail } from "./schemas";
+import { proposalClientNeeds } from "./proposal-content";
 
 export type ProposalSnapshot = {
   documentKind?: "formal";
@@ -15,6 +16,7 @@ export type ProposalSnapshot = {
   consultant: string;
   issuedAt: string;
   summary: ReturnType<typeof spinSummary>;
+  clientNeeds?: ReturnType<typeof proposalClientNeeds>;
   days: number;
   participants: number;
   venue: string;
@@ -110,6 +112,7 @@ export function buildConsultantProposal(
     consultant,
     issuedAt: new Date().toISOString(),
     summary: spinSummary(SPIN_DEFINITION, answers),
+    clientNeeds: proposalClientNeeds(answers),
     days: input.days,
     participants: input.participants,
     venue: input.venue,
