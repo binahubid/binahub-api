@@ -5,7 +5,7 @@ import {
 } from './recommendation';
 
 /** Validated provider adapter; persistence and delivery belong to the worker. */
-export async function prepareSpinRecommendation(input: unknown) {
+export async function prepareSpinRecommendation(input: unknown, fallbackOnEmpty = false) {
   const request = buildSpinMatchingRequest(input);
   if (request.needs.summaryStatus !== 'confirmed' || !spinHasRequiredEvidence(request.needs)) {
     return buildSpinRecommendationResult(request.needs, { matches: [] });
@@ -24,7 +24,10 @@ export async function prepareSpinRecommendation(input: unknown) {
       validateContent: content => { parse(content); },
       budget: { maxTokens: 2400, perAttemptTimeoutMs: 20_000, totalTimeoutMs: 40_000 },
     });
-    return buildSpinRecommendationResult(request.needs, parse(response.content));
+    const result = buildSpinRecommendationResult(request.needs, parse(response.content));
+    if (!fallbackOnEmpty || result.publicReportDraft.recommendations.length) return result;
+    const fallback = fallbackSpinMatches(request.needs);
+    return fallback.matches.length ? buildSpinRecommendationResult(request.needs, fallback, undefined, true) : result;
   } catch {
     console.warn('[SPIN] AI_MATCH_UNAVAILABLE');
     const fallback = fallbackSpinMatches(request.needs);

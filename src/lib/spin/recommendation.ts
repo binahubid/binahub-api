@@ -121,7 +121,7 @@ function matchingTerms(text: string) {
 export function fallbackSpinMatches(needs: SpinNeeds) {
   const describe = (kind: RegExp) => needs.evidence.filter(item => kind.test(item.id))
     .map(item => ({ id: item.id, terms: matchingTerms(item.text) }));
-  const challenges = describe(/^Q(?:05|06)(?:\.|$)/);
+  const challenges = describe(/^Q(?:04\.other|05|06)(?:\.|$)/);
   const outcomes = describe(needs.outcomeBasis === 'benefits' ? /^Q14(?:\.|$)/ : /^Q13(?:\.|$)/);
   const candidates = spinCatalogCandidates(needs.spiritualOptIn).flatMap(program => {
     if (program.code === 'SS-10' && !['new_leader', 'manager', 'senior_leader'].includes(needs.audience)) return [];

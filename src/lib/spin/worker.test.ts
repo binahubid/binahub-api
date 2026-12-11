@@ -128,15 +128,29 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   expect(report.exploration?.[0].code).toBe('SS-29');
   expect(mocks.send).toHaveBeenCalledOnce();
  },20000);
- it('delivers concrete development options if the information cannot support a program',async()=>{
+ it('includes a program when the challenge is unclear but the benefit is specific',async()=>{
+  const id=await submit('confirmed',{problemCluster:'C0',symptoms:['unknown'],outcomeHelp:'help',
+   implications:['I6'],benefits:['I6']});
+  mocks.ai.mockRejectedValue(new Error('Synthetic provider failure'));
+  expect(await processSpinWork(id)).toEqual({processed:true,status:'sent'});
+  const report=SpinReportSchema.parse((await db.query<{report:unknown}>('select report from spin_submissions where id=$1',[id])).rows[0].report);
+  expect(report.solutions).toEqual([]);
+  expect(report.exploration?.[0]).toMatchObject({code:'SS-31',consultationFocus:'Risiko dan insiden lebih terkendali.'});
+  expect(mocks.send.mock.calls[0][0].html).toContain('Preliminary Proposal');
+ },20000);
+ it('uses direct booking in the email when the information cannot support a program',async()=>{
   const id=await submit('confirmed',{problemCluster:'C0',symptoms:['unknown'],outcomeHelp:'help',benefits:['unknown']});
   mocks.ai.mockRejectedValue(new Error('Synthetic provider failure'));
   expect(await processSpinWork(id)).toEqual({processed:true,status:'sent'});
   const report=SpinReportSchema.parse((await db.query<{report:unknown}>('select report from spin_submissions where id=$1',[id])).rows[0].report);
   expect(report.solutions).toEqual([]);
   expect(report.exploration).toEqual([]);
-  expect(report.developmentOptions).toHaveLength(2);
-  expect(mocks.send.mock.calls[0][0].html).toContain('dua langkah awal');
+  expect(report.developmentOptions).toBeUndefined();
+  const {html,text}=mocks.send.mock.calls[0][0];
+  expect(html).toContain('https://cal.com/binahub/konsultasi-hasil');
+  expect(html).toContain('Janji Temu');
+  expect(html).not.toMatch(/Preliminary Proposal|Diagnosis Tim\/Organisasi/);
+  expect(text).not.toContain('Preliminary Proposal');
   expect(mocks.send.mock.calls[0][0].attachments[0].content.subarray(0,4).toString()).toBe('%PDF');
  },20000);
  it.each(['edited','supplemented'] as const)('analyses a client-confirmed %s summary using the corrections and retains conservative public review rules',async(mode)=>{

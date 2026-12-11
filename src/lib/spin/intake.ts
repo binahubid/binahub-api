@@ -70,7 +70,7 @@ export function spinInternalRules(a:SpinAnswers,confirmation:{status:string}) {
 export function spinNeeds(a:SpinAnswers,status:'confirmed'|'edited'|'supplemented') {
   const label=(k:string)=>spinLabel(SPIN_DEFINITION,a,k);
   const evidence: {id:string;text:string}[]=[];
-  for(const [key,id] of [['problemCluster','Q04'],['symptoms','Q05'],['example','Q06'],['desiredOutcome','Q13'],['effects','Q07'],['barriers','Q09'],['benefits','Q14'],['benefitOther','Q14.other'],['successMeasures','Q15']] as const) {
+  for(const [key,id] of [['problemCluster','Q04'],['problemOther','Q04.other'],['symptoms','Q05'],['symptomOther','Q05.other'],['example','Q06'],['desiredOutcome','Q13'],['effects','Q07'],['barriers','Q09'],['benefits','Q14'],['benefitOther','Q14.other'],['successMeasures','Q15']] as const) {
     if (a[key] === undefined || (key === 'desiredOutcome' && a.outcomeHelp === 'help')) continue;
     const text = label(key);
     // Check the full answer before shortening it so a partial token cannot reach the model.
@@ -102,7 +102,8 @@ export function spinConfirmedNeeds(answers:SpinAnswers,confirmation:unknown,summ
  const refs={situation:'Q02',problem:'Q05',impact:'Q07',outcome:'Q13'} as const;
  for(const [key,id] of Object.entries(refs) as Array<[keyof typeof refs,string]>) {
   if(!checked.confirmation.corrections[key]?.trim())continue;
-  needs.evidence=needs.evidence.filter(item=>item.id!==id);
+  const replaced = key === 'problem' ? /^Q(?:04|05|06)(?:\.|$)/ : new RegExp('^'+id+'(?:\\.|$)');
+  needs.evidence=needs.evidence.filter(item=>!replaced.test(item.id));
   const text = checked.summary[key];
   if (isSpinEvidenceSafe(text)) needs.evidence.push({ id, text: text.slice(0, 500) });
  }

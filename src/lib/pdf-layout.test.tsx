@@ -59,10 +59,11 @@ async function check(name: string, document: React.ReactElement, expected: strin
   return pages;
 }
 describe('Shared BinaHub PDF layout', () => {
-  it('renders actionable development options in a report without a program match', async () => {
+  it('renders direct consultation in a report without a supported program', async () => {
     const report=readSpinReport({ ...spin, solutions: [], investments: [] });
-    await check('rekomendasi-pemetaan', <SpinPDF report={report} />,
-      ['Opsi Pengembangan', 'Diagnosis Tim/Organisasi', 'Pemetaan kebutuhan bersama konsultan', 'Janji Temu']);
+    const pages=await check('rekomendasi-konsultasi', <SpinPDF report={report} />,
+      ['Ringkasan Kebutuhan', 'Konsultasikan dengan tim kami', 'Janji Temu']);
+    expect(pages.map(content).join(' ')).not.toMatch(/Preliminary Proposal|Diagnosis Tim\/Organisasi/);
   }, 30000);
   it.each(['id', 'en'] as const)('uses stable organization report wording in %s', async locale => {
     const expected = locale === 'id'

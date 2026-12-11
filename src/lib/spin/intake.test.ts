@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 vi.mock('server-only',()=>({}));
 import { SPIN_DEFINITION,summaryHash,validateSpinAnswers,validateSpinWrite,spinInternalRules,spinNeeds } from './intake';
 import { spinOptions,spinVisible,spinSummary,spinSanitize,SPIN_NOTICE_VERSION,type SpinAnswers } from './form';
-import { buildSpinReport, readSpinReport } from './report';
+import { buildSpinReport, readSpinReport, SPIN_CONSULTATION_TITLE } from './report';
+import { spinQuestionnairePrograms } from './symptom-programs';
 import { buildSpinRecommendationResult } from './recommendation';
 import { renderSpinPDF } from './pdf';
 export function completeAnswers():SpinAnswers {
@@ -116,14 +117,36 @@ describe('SPIN public question and report contract',()=>{
  })]);
  expect(r.investments).toEqual([]);
  });
- it('offers concrete development options for ambiguous needs and for existing empty reports',()=>{
+ it('offers catalog options for every named challenge when the symptom is unknown',()=>{
+  const clusters=SPIN_DEFINITION.fields.find(field=>field.key==='problemCluster')!.options!;
+  for(const {value} of clusters.filter(option=>/^C(?:[1-9]|1[01])$/.test(option.value))){
+   const options=spinQuestionnairePrograms({...completeAnswers(),problemCluster:value,symptoms:['unknown'],benefits:['unknown']});
+   expect(options[0]).toMatchObject({field:'problemCluster',program:{code:expect.stringMatching(/^SS-\d{2}$/)}});
+  }
+ });
+ it('uses a concrete benefit or impact when the client cannot name the challenge',()=>{
+  const a={...completeAnswers(),problemCluster:'C0',symptoms:['unknown']};
+  expect(spinQuestionnairePrograms({...a,benefits:['I6']})[0]).toMatchObject({field:'benefits',program:{code:'SS-31'}});
+  expect(spinQuestionnairePrograms({...a,benefits:['unknown'],effects:['E6']})[0]).toMatchObject({field:'effects',program:{code:'SS-05'}});
+  expect(spinQuestionnairePrograms({...a,problemCluster:'C8',symptoms:['S3'],benefits:['I6']},{problem:'Edited challenge'})[0].program.code).toBe('SS-31');
+ });
+ it('preserves written descriptions for other challenges as match evidence',()=>{
+  const a={...completeAnswers(),problemCluster:'other',problemOther:'Risiko operasional perlu dipetakan.',symptoms:['other'],symptomOther:'Insiden berulang belum dianalisis.'};
+  expect(spinNeeds(a,'confirmed').evidence).toEqual(expect.arrayContaining([
+   {id:'Q04.other',text:a.problemOther}, {id:'Q05.other',text:a.symptomOther},
+  ]));
+ });
+ it('directs a report with no supported program to consultation, including legacy reports',()=>{
  const a={...completeAnswers(),problemCluster:'C0',symptoms:['unknown'],outcomeHelp:'help',benefits:['unknown']};
  const selection=buildSpinRecommendationResult(spinNeeds(a,'confirmed'),{matches:[]});
  const {publicReport:r}=buildSpinReport({id:'11111111-1111-4111-8111-111111111111',submittedAt:'2026-10-27T04:00:00Z',company:'Synthetic',answers:a,summary:spinSummary(SPIN_DEFINITION,a),status:'confirmed',selection});
  expect(r.advisory?.status).toBe('clarification_needed');
  expect(r.solutions).toEqual([]);
  expect(r.exploration).toEqual([]);
- expect(r.developmentOptions?.map(option=>option.title)).toEqual(['Diagnosis Tim/Organisasi','Pemetaan kebutuhan bersama konsultan']);
- expect(readSpinReport({...r,developmentOptions:undefined}).developmentOptions).toEqual(r.developmentOptions);
+ expect(r.advisory?.title).toBe(SPIN_CONSULTATION_TITLE);
+ expect(r.developmentOptions).toBeUndefined();
+ const legacy=readSpinReport({...r,advisory:undefined,developmentOptions:[{title:'Diagnosis Tim/Organisasi',description:'Old option'}]});
+ expect(legacy.developmentOptions).toBeUndefined();
+ expect(legacy.advisory?.title).toBe(SPIN_CONSULTATION_TITLE);
  });
 });

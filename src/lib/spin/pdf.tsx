@@ -40,6 +40,7 @@ export function SpinPDF({ report }: { report: SpinReport }) {
   const { advisory, company, summary, issuedAt } = report;
   const review = report.solutions.length === 0;
   const programs = [...report.solutions, ...(report.exploration ?? [])];
+  const title = programs.length ? 'Rekomendasi Program' : 'Ringkasan Kebutuhan';
   const reviewCodes = new Set((report.exploration ?? []).map(item => item.code));
   const booking = diagnosticBookingUrl();
   const indicative = 'https://app.binahub.id/discovery/result?id=' + encodeURIComponent(report.reference) + '&view=indicative';
@@ -49,10 +50,10 @@ export function SpinPDF({ report }: { report: SpinReport }) {
   ];
   const executiveSummary = report.executiveSummary || makeSpinExecutiveSummary(summary);
 
-  return <Document title="Rekomendasi Program" author="BinaHub" creationDate={new Date(issuedAt)} modificationDate={new Date(issuedAt)}>
+  return <Document title={title} author="BinaHub" creationDate={new Date(issuedAt)} modificationDate={new Date(issuedAt)}>
     <Page size="A4" style={s.page}>
       <PDFBrand />
-      <Text style={s.title}>{'Rekomendasi\nProgram'}</Text>
+      <Text style={s.title}>{title.replace(' ', '\n')}</Text>
       <Text style={{ fontSize: 18, color: navy, marginBottom: 9 }}>{company}</Text>
       <Text style={[s.meta, { marginBottom: 30 }]}>{slideDate(issuedAt)}</Text>
       <Image {...{ alt: '' }} src={art} style={s.coverImage} />
@@ -115,7 +116,7 @@ export function SpinPDF({ report }: { report: SpinReport }) {
         </View>
       </View>
       {program.consultationFocus && <View style={s.section} wrap={false}>
-        <Text style={s.subheading}>Tantangan yang Anda Pilih</Text>
+        <Text style={s.subheading}>Dasar Opsi Pengembangan</Text>
         <Text>{program.consultationFocus}</Text>
       </View>}
       {!!program.evidence.length && <View style={s.section}>
@@ -128,19 +129,12 @@ export function SpinPDF({ report }: { report: SpinReport }) {
       <PDFBrand />
       <Text style={s.heading}>Konsultasikan dengan tim kami</Text>
       {review && <Text style={s.section}>{advisory?.description ?? 'Kecocokan program dapat dibahas berdasarkan kebutuhan Anda.'}</Text>}
-      {!!report.developmentOptions?.length && <View style={s.section} wrap={false}>
-        <Text style={s.subheading}>Opsi Pengembangan</Text>
-        {report.developmentOptions.map(option => <View key={option.title} style={{ marginBottom: 9 }}>
-          <Text style={{ fontWeight: 700, marginBottom: 3 }}>{option.title}</Text>
-          <Text>{option.description}</Text>
-        </View>)}
-      </View>}
       {!!report.confirmations.length && <View style={s.section}>
         <Text style={s.subheading} minPresenceAhead={25}>Hal yang Perlu Dibahas</Text>
         {[...new Set([...(advisory?.reasons ?? []), ...report.confirmations])].map(text => <PDFListItem key={text}>{text}</PDFListItem>)}
       </View>}
       <View style={{ flexDirection: 'row', gap: 10, marginTop: 8, marginBottom: 18 }} wrap={false}>
-        <Link style={s.action} src={indicative}>Preliminary Proposal</Link>
+        {!!programs.length && <Link style={s.action} src={indicative}>Preliminary Proposal</Link>}
         <Link style={s.action} src={booking}>Janji Temu</Link>
       </View>
       <Text style={pdfStyles.note}>{report.disclaimer}</Text>

@@ -4,7 +4,7 @@ import { SPIN_PRICE_VERSION } from './commercial';
 import { SPIN_DEFINITION, SpinError, spinInternalRules } from './intake';
 import { spinLabel, type SpinAnswers } from './form';
 import { buildSpinRecommendationResult } from './recommendation';
-import { spinSymptomPrograms } from './symptom-programs';
+import { spinQuestionnairePrograms } from './symptom-programs';
 
 import { signatureDailyPricing } from '@/lib/signature-pricing';
 
@@ -54,22 +54,13 @@ export function makeSpinIndicativeReport(report: SpinReport) {
     }),
   };
 }
-const developmentOptions = [
-  {
-    title: 'Diagnosis Tim/Organisasi',
-    description: 'Petakan kekuatan dan kesenjangan di tujuh area pengembangan SDM untuk menentukan prioritas tim.',
-  },
-  {
-    title: 'Pemetaan kebutuhan bersama konsultan',
-    description: 'Bahas satu tantangan utama, tentukan perubahan yang ingin dicapai, dan sepakati cara melihat kemajuannya.',
-  },
-];
+export const SPIN_CONSULTATION_TITLE = 'Konsultasikan kebutuhan Anda dengan tim BinaHub';
 
-function developmentAdvisory(reasons: string[] = []) {
+function consultationAdvisory(reasons: string[] = []) {
   return {
     status: 'clarification_needed' as const,
-    title: 'Mulai dengan pemetaan kebutuhan',
-    description: 'Pilih langkah awal yang paling sesuai untuk memperjelas prioritas pengembangan tim Anda.',
+    title: SPIN_CONSULTATION_TITLE,
+    description: 'Dalam konsultasi, kita akan menyepakati prioritas tim dan memilih langkah pengembangan yang sesuai.',
     reasons,
   };
 }
@@ -78,8 +69,8 @@ export function readSpinReport(value: unknown): SpinReport {
   const parsed = SpinReportSchema.safeParse(value);
   if (!parsed.success) throw new SpinError('SPIN_INVALID_REPORT');
   const report = parsed.data;
-  if (report.solutions.length || report.exploration?.length || report.developmentOptions?.length) return report;
-  return { ...report, developmentOptions, advisory: developmentAdvisory(report.advisory?.reasons) };
+  if (report.solutions.length || report.exploration?.length) return report;
+  return { ...report, developmentOptions: undefined, advisory: consultationAdvisory(report.advisory?.reasons) };
 }
 
 function catalogSolution(product: SpinCatalogModule) {
@@ -91,7 +82,7 @@ function catalogSolution(product: SpinCatalogModule) {
     competencies: [...product.core, ...product.secondary],
   };
 }
-export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string;executiveSummary?:string}) {
+export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string;executiveSummary?:string;corrections?:Parameters<typeof spinQuestionnairePrograms>[1]}) {
   const {answers:a,selection}=input, rules=spinInternalRules(a,{status:input.status});
   const label=(k:string)=>spinLabel(SPIN_DEFINITION,a,k);
   const detail = (key: string) => a[key] == null ? '' : label(key).replace(/[.]+$/, '');
@@ -129,17 +120,15 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
   const blocked=!['A','B'].includes(rules.fitType)||rules.confidence==='low';
   const matches = selection.publicReportDraft.recommendations;
   const viaCatalog = selection.internalConsultant.consultationReasons.includes('CATALOG_FALLBACK');
-  // Prefer exact questionnaire mappings to keyword matches when the original summary was confirmed.
-  const symptomOptions = (!matches.length || viaCatalog) && input.status === 'confirmed'
-    ? spinSymptomPrograms(a).map(({ program, symptom }) => ({
-      ...catalogSolution(program),
-      consultationFocus: spinLabel(SPIN_DEFINITION, { ...a, symptoms: [symptom] }, 'symptoms'),
-      evidence: [],
-    })) : [];
-  const allCandidates = symptomOptions.length ? [] : matches;
+  const structured = !matches.length || viaCatalog
+    ? spinQuestionnairePrograms(a, input.status === 'edited' ? input.corrections : undefined) : [];
+  // Specific symptoms take precedence over keyword overlap. A broader choice can fill in when neither finds an option.
+  const questionnaireOptions = structured.filter(option => !matches.length || option.field === 'symptoms')
+    .map(({ program, focus }) => ({ ...catalogSolution(program), consultationFocus: focus, evidence: [] }));
+  const allCandidates = questionnaireOptions.length ? [] : matches;
   const candidates=blocked?[]:allCandidates.filter(program => !program.reviewReason);
   const exploration=blocked?allCandidates:allCandidates.filter(program => program.reviewReason);
-  const hasPrograms = allCandidates.length > 0 || symptomOptions.length > 0;
+  const hasPrograms = allCandidates.length > 0 || questionnaireOptions.length > 0;
   const reasons:string[]=[];
   if(rules.fitType==='C')reasons.push('Hambatan proses, peran, alat, atau dukungan kerja perlu ditangani bersama pengembangan kompetensi. Pelatihan saja belum cukup.');
   if(rules.fitType==='D')reasons.push('Kebutuhan mencakup arah strategis, cakupan organisasi, atau kelompok peserta yang luas; penerapan program perlu dirancang bersama.');
@@ -161,7 +150,7 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
     status:candidates.length?'recommended' as const:'review_required' as const,
     title:candidates.length?'Arah pengembangan yang direkomendasikan':'Opsi program untuk dibahas bersama',
     description:!candidates.length?'Program berikut memiliki kaitan dengan kebutuhan yang Anda sampaikan. Bahas kecocokan program dan urutan pelaksanaannya bersama konsultan.':'Program dipilih dengan menghubungkan kebutuhan dan hasil yang Anda harapkan dengan sasaran pembelajaran serta kompetensi yang dikembangkan.',reasons,
-  }:developmentAdvisory(reasons);
+  }:consultationAdvisory(reasons);
   const confirmations:string[]=[];
   if(blocked||!candidates.length)confirmations.push('Perjelas kebutuhan dan ruang lingkup bersama konsultan sebelum menentukan program.');
   if(rules.fitType==='B')confirmations.push('Dukungan atasan dan kesempatan menerapkan pembelajaran perlu dibahas; pelatihan saja belum tentu mencukupi.');
@@ -177,13 +166,12 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
   return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary,executiveSummary:input.executiveSummary || makeSpinExecutiveSummary(summary),
     snapshot:[['Konteks','role'],['Bidang usaha','industry'],['Kelompok sasaran','audienceGroups'],['Peserta','participantCount'],['Upaya sebelumnya','priorEfforts'],['Hambatan','barriers'],['Konsekuensi yang dikhawatirkan','implications'],['Manfaat prioritas','benefits'],['Ukuran kemajuan','successMeasures']].map(([title,k])=>({label:title,value:label(k)})),
     catalogVersion:SPIN_CATALOG.catalogVersion,dictionaryVersion:SPIN_CATALOG.dictionaryVersion,
-    solutions:candidates.map(toSolution),exploration:[...exploration.map(toSolution), ...symptomOptions],advisory,investments:[],
-    developmentOptions: hasPrograms ? undefined : developmentOptions,
+    solutions:candidates.map(toSolution),exploration:[...exploration.map(toSolution), ...questionnaireOptions],advisory,investments:[],
     confirmations:[...new Set(confirmations)],nextStep:label('nextStep'),bookingUrl,taxNote:'',
     disclaimer:'Dokumen ini adalah rekomendasi awal berdasarkan informasi responden, bukan diagnosis organisasi, asesmen psikometrik, jaminan hasil, atau penawaran final. Indikator, ruang lingkup, perlu divalidasi bersama. Hasil program juga dipengaruhi penerapan di pekerjaan, dukungan atasan, dan sistem kerja.'}),
     internal:{...selection.internalConsultant,...rules,
       // Candidate matches remain visible to consultants when public rules require review.
       aiCandidates:matches,
-      catalogConsultationProgramCodes:symptomOptions.map(option => option.code),
+      catalogConsultationProgramCodes:questionnaireOptions.map(option => option.code),
       catalogVersion:SPIN_CATALOG.catalogVersion,pricingVersion:SPIN_PRICE_VERSION}};
 }
