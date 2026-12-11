@@ -24,7 +24,7 @@ export const SpinNeedsSchema = z.object({
   evidence: z.array(z.object({
     id: z.string().regex(/^Q(?:02|04|05|06|07|08|09|10|11|12|13|14|15)(?:\.[a-z0-9_]{1,30})?$/),
     text: safeText,
-  }).strict()).min(1).max(25).refine(value => new Set(value.map(item => item.id)).size === value.length),
+  }).strict()).max(25).refine(value => new Set(value.map(item => item.id)).size === value.length),
 }).strict();
 export type SpinNeeds = z.infer<typeof SpinNeedsSchema>;
 
@@ -151,7 +151,8 @@ export function buildSpinRecommendationResult(input: unknown, value: unknown, fa
   }));
   const reasons = spinConsultationReasons(needs);
   if (viaCatalog) reasons.push('CATALOG_FALLBACK');
-  if (!recommendations.length) reasons.push(failureCode || 'NO_VERIFIED_CANDIDATE');
+  if (failureCode) reasons.push(failureCode);
+  else if (!recommendations.length) reasons.push('NO_VERIFIED_CANDIDATE');
   return {
     // Never spread model output or the internal object into public report data.
     publicReportDraft: { recommendations },

@@ -101,7 +101,7 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   expect(mocks.send).toHaveBeenCalledWith(expect.objectContaining({from:'BinaHub Solutions <solutions@binahub.id>'}),expect.anything());
  },20000);
 
- it.each([new Error('Synthetic provider failure'), 'not JSON'])('delivers a summary without invented matches when AI returns %s',async failure=>{
+ it.each([new Error('Synthetic provider failure'), 'not JSON'])('delivers catalog options and a readable summary when AI returns %s',async failure=>{
   const id=await submit();
   if(failure instanceof Error)mocks.ai.mockRejectedValue(failure);
   else mocks.ai.mockResolvedValue({content:failure});
@@ -110,7 +110,9 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   const report=SpinReportSchema.parse(row.report);
   expect(row.status).toBe('ready');
   expect(report.advisory?.status).toBe('review_required');
-  expect(report.exploration?.[0].evidence.length).toBeGreaterThanOrEqual(2);
+  expect(report.exploration?.[0]).toMatchObject({
+   code:'SS-29', consultationFocus:expect.any(String), evidence:[],
+  });
   expect(report.executiveSummary).toBeTruthy();
   expect(report.solutions).toEqual([]);
   expect(report.investments).toEqual([]);
@@ -118,11 +120,24 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   expect((await processSpinWork(id)).processed).toBe(false);
   expect(mocks.send).toHaveBeenCalledOnce();
  },20000);
- it('still sends a consultation report for a valid analysis with no supported catalog match',async()=>{
+ it('still sends a report with catalog options if the AI returns an empty match list',async()=>{
   const id=await submit();mocks.ai.mockResolvedValue({content:JSON.stringify({matches:[]})});
   expect(await processSpinWork(id)).toEqual({processed:true,status:'sent'});
-  const report=(await db.query<{report:{solutions:unknown[]}}>('select report from spin_submissions where id=$1',[id])).rows[0].report;
-  expect(report.solutions).toEqual([]);expect(mocks.send).toHaveBeenCalledOnce();
+  const report=SpinReportSchema.parse((await db.query<{report:unknown}>('select report from spin_submissions where id=$1',[id])).rows[0].report);
+  expect(report.solutions).toEqual([]);
+  expect(report.exploration?.[0].code).toBe('SS-29');
+  expect(mocks.send).toHaveBeenCalledOnce();
+ },20000);
+ it('delivers concrete development options if the information cannot support a program',async()=>{
+  const id=await submit('confirmed',{problemCluster:'C0',symptoms:['unknown'],outcomeHelp:'help',benefits:['unknown']});
+  mocks.ai.mockRejectedValue(new Error('Synthetic provider failure'));
+  expect(await processSpinWork(id)).toEqual({processed:true,status:'sent'});
+  const report=SpinReportSchema.parse((await db.query<{report:unknown}>('select report from spin_submissions where id=$1',[id])).rows[0].report);
+  expect(report.solutions).toEqual([]);
+  expect(report.exploration).toEqual([]);
+  expect(report.developmentOptions).toHaveLength(2);
+  expect(mocks.send.mock.calls[0][0].html).toContain('dua langkah awal');
+  expect(mocks.send.mock.calls[0][0].attachments[0].content.subarray(0,4).toString()).toBe('%PDF');
  },20000);
  it.each(['edited','supplemented'] as const)('analyses a client-confirmed %s summary using the corrections and retains conservative public review rules',async(mode)=>{
   const id=await submit(mode);

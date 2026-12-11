@@ -26,10 +26,8 @@ export async function prepareSpinRecommendation(input: unknown) {
     });
     return buildSpinRecommendationResult(request.needs, parse(response.content));
   } catch {
-    // Log the outcome without recording the request, model output, or contact data.
     console.warn('[SPIN] AI_MATCH_UNAVAILABLE');
     const fallback = fallbackSpinMatches(request.needs);
-    if (!fallback.matches.length) return buildSpinRecommendationResult(request.needs, fallback, 'AI_MATCH_UNAVAILABLE');
-    return buildSpinRecommendationResult(request.needs, fallback, undefined, true);
+    return buildSpinRecommendationResult(request.needs, fallback, 'AI_MATCH_UNAVAILABLE', fallback.matches.length > 0);
   }
 }

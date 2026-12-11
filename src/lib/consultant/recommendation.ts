@@ -1,10 +1,11 @@
 import "server-only";
 import { createServerSupabase } from "@/lib/supabase";
 import { SPIN_CATALOG, spinCatalogCandidates } from "@/lib/spin/catalog";
-import { spinArray, spinSanitize, type SpinAnswers } from "@/lib/spin/form";
+import { spinSanitize, type SpinAnswers } from "@/lib/spin/form";
 import { SpinNeedsSchema, spinHasRequiredEvidence, type SpinNeeds } from "@/lib/spin/recommendation";
 import { SPIN_DEFINITION, SpinAnswerSchema, validateSpinAnswers, spinInternalRules, spinNeeds } from "@/lib/spin/intake";
 import { SpinReportSchema } from "@/lib/spin/report";
+import { spinSymptomPrograms } from "@/lib/spin/symptom-programs";
 import { ConsultantError } from "./http";
 import type { ConsultantDetail } from "./schemas";
 
@@ -67,31 +68,11 @@ export function recommendationCard(detail: ConsultantDetail, initial: InitialRec
   };
 }
 
-// Q05 codes are scoped to the Q04 problem cluster. Each mapping describes a
-// specific catalog focus and is used only to surface options for human review.
-const symptomPrograms: Record<string, Record<string, string>> = {
-  C1: { S1: "SS-17", S2: "SS-17", S3: "SS-10", S4: "SS-07" },
-  C2: { S1: "SS-04", S2: "SS-13", S3: "SS-12", S4: "SS-13" },
-  C3: { S1: "SS-03", S2: "SS-03", S3: "SS-02", S4: "SS-03" },
-  C4: { S1: "SS-05", S2: "SS-05", S3: "SS-05", S4: "SS-05" },
-  C5: { S1: "SS-28", S2: "SS-28" },
-  C6: { S1: "SS-06", S2: "SS-06", S3: "SS-06", S4: "SS-06" },
-  C7: { S1: "SS-09", S2: "SS-24", S3: "SS-09", S4: "SS-09" },
-  C8: { S1: "SS-22", S2: "SS-22", S3: "SS-29", S4: "SS-22" },
-  C9: { S1: "SS-18", S2: "SS-19", S3: "SS-23", S4: "SS-23" },
-  C10: { S1: "SS-31", S2: "SS-31", S3: "SS-31" },
-  C11: { S1: "SS-26", S2: "SS-26", S3: "SS-26", S4: "SS-26" },
-};
-
 function catalogSuggestions(answers: SpinAnswers, needs: SpinNeeds) {
-  const options = symptomPrograms[needs.problemCluster];
-  if (!options || !spinHasRequiredEvidence(needs)) return [];
-  const codes = [...new Set(spinArray(answers, "symptoms").map(symptom => options[symptom]))];
-  const candidates = spinCatalogCandidates(needs.spiritualOptIn);
-  return codes.flatMap(code => {
-    const program = candidates.find(item => item.code === code);
-    return program ? [{ code: program.code, reason: program.objectives[0]?.text ?? "" }] : [];
-  }).slice(0, 3);
+  if (!spinHasRequiredEvidence(needs)) return [];
+  return spinSymptomPrograms(answers).map(({ program }) => ({
+    code: program.code, reason: program.objectives[0]?.text ?? "",
+  }));
 }
 
 // Reuse a recommendation when only delivery details change. Preserve the
@@ -130,7 +111,7 @@ export async function suggestConsultantPrograms(detail: ConsultantDetail, versio
       const candidates = spinCatalogCandidates(parsed.data.spiritualOptIn);
       const programs = [...report.solutions, ...(report.exploration ?? [])]
         .filter(({ code }) => candidates.some(program => program.code === code))
-        .map(program => ({ code: program.code, reason: program.evidence[0]?.objective ?? "" }));
+        .map(program => ({ code: program.code, reason: program.evidence[0]?.objective ?? program.consultationFocus ?? "" }));
       if (programs.length) return { source: "initial", status: recommended && !report.exploration?.length ? "suggested" : "review", programs };
     }
   }

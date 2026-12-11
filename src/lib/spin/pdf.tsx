@@ -5,7 +5,7 @@ import { PDFBrand, PDFFooter, PDFListItem, pdfStyles } from '../pdf-brand';
 import { proposalFont } from '../proposal-cover';
 import { diagnosticBookingUrl } from '../diagnostic-booking';
 import { slideDate } from '../pdf-slide';
-import { makeSpinExecutiveSummary, type SpinReport, SpinReportSchema } from './report';
+import { makeSpinExecutiveSummary, readSpinReport, type SpinReport } from './report';
 
 const navy = '#0B2C6B';
 const art = { data: readFileSync('public/brand/slide-pdfs/r01-gradient-art.jpg'), format: 'jpg' as const };
@@ -114,6 +114,10 @@ export function SpinPDF({ report }: { report: SpinReport }) {
           </View>)}
         </View>
       </View>
+      {program.consultationFocus && <View style={s.section} wrap={false}>
+        <Text style={s.subheading}>Tantangan yang Anda Pilih</Text>
+        <Text>{program.consultationFocus}</Text>
+      </View>}
       {!!program.evidence.length && <View style={s.section}>
         <Text style={s.subheading} minPresenceAhead={25}>Kebutuhan yang Terkait</Text>
         {[...new Set(program.evidence.map(item => item.need))].map(text => <PDFListItem key={text}>{text}</PDFListItem>)}
@@ -124,6 +128,13 @@ export function SpinPDF({ report }: { report: SpinReport }) {
       <PDFBrand />
       <Text style={s.heading}>Konsultasikan dengan tim kami</Text>
       {review && <Text style={s.section}>{advisory?.description ?? 'Kecocokan program dapat dibahas berdasarkan kebutuhan Anda.'}</Text>}
+      {!!report.developmentOptions?.length && <View style={s.section} wrap={false}>
+        <Text style={s.subheading}>Opsi Pengembangan</Text>
+        {report.developmentOptions.map(option => <View key={option.title} style={{ marginBottom: 9 }}>
+          <Text style={{ fontWeight: 700, marginBottom: 3 }}>{option.title}</Text>
+          <Text>{option.description}</Text>
+        </View>)}
+      </View>}
       {!!report.confirmations.length && <View style={s.section}>
         <Text style={s.subheading} minPresenceAhead={25}>Hal yang Perlu Dibahas</Text>
         {[...new Set([...(advisory?.reasons ?? []), ...report.confirmations])].map(text => <PDFListItem key={text}>{text}</PDFListItem>)}
@@ -140,5 +151,5 @@ export function SpinPDF({ report }: { report: SpinReport }) {
 }
 
 export async function renderSpinPDF(input: unknown) {
-  return renderToBuffer(<SpinPDF report={SpinReportSchema.parse(input)} />);
+  return renderToBuffer(<SpinPDF report={readSpinReport(input)} />);
 }

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 vi.mock('server-only',()=>({}));
 import { SPIN_DEFINITION,summaryHash,validateSpinAnswers,validateSpinWrite,spinInternalRules,spinNeeds } from './intake';
 import { spinOptions,spinVisible,spinSummary,spinSanitize,SPIN_NOTICE_VERSION,type SpinAnswers } from './form';
-import { buildSpinReport } from './report';
+import { buildSpinReport, readSpinReport } from './report';
 import { buildSpinRecommendationResult } from './recommendation';
 import { renderSpinPDF } from './pdf';
 export function completeAnswers():SpinAnswers {
@@ -105,10 +105,25 @@ describe('SPIN public question and report contract',()=>{
  const buffer=await renderSpinPDF(r);expect(buffer.subarray(0,4).toString()).toBe('%PDF');
  if(process.env.SPIN_RENDER_SAMPLE==='true'){mkdirSync('.codex_tmp',{recursive:true});writeFileSync('.codex_tmp/spin-review-sample.pdf',buffer);}
  },20000);
- it('distinguishes an unavailable analysis from a verified match and never fabricates a fallback program',()=>{
+ it('uses selected symptoms for catalog consultation when no AI match is available',()=>{
  const a=completeAnswers(),needs=spinNeeds(a,'confirmed');
  const selection=buildSpinRecommendationResult(needs,{matches:[]},'AI_MATCH_UNAVAILABLE');
  const {publicReport:r}=buildSpinReport({id:'11111111-1111-4111-8111-111111111111',submittedAt:'2026-10-27T04:00:00Z',company:'Synthetic',answers:a,summary:spinSummary(SPIN_DEFINITION,a),status:'confirmed',selection});
- expect(r.advisory?.status).toBe('temporarily_unavailable');expect(r.solutions).toEqual([]);expect(r.exploration).toEqual([]);expect(r.investments).toEqual([]);
+ expect(r.advisory?.status).toBe('review_required');
+ expect(r.solutions).toEqual([]);
+ expect(r.exploration).toEqual([expect.objectContaining({
+   code:'SS-29', consultationFocus:expect.any(String), evidence:[],
+ })]);
+ expect(r.investments).toEqual([]);
+ });
+ it('offers concrete development options for ambiguous needs and for existing empty reports',()=>{
+ const a={...completeAnswers(),problemCluster:'C0',symptoms:['unknown'],outcomeHelp:'help',benefits:['unknown']};
+ const selection=buildSpinRecommendationResult(spinNeeds(a,'confirmed'),{matches:[]});
+ const {publicReport:r}=buildSpinReport({id:'11111111-1111-4111-8111-111111111111',submittedAt:'2026-10-27T04:00:00Z',company:'Synthetic',answers:a,summary:spinSummary(SPIN_DEFINITION,a),status:'confirmed',selection});
+ expect(r.advisory?.status).toBe('clarification_needed');
+ expect(r.solutions).toEqual([]);
+ expect(r.exploration).toEqual([]);
+ expect(r.developmentOptions?.map(option=>option.title)).toEqual(['Diagnosis Tim/Organisasi','Pemetaan kebutuhan bersama konsultan']);
+ expect(readSpinReport({...r,developmentOptions:undefined}).developmentOptions).toEqual(r.developmentOptions);
  });
 });

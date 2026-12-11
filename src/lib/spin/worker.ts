@@ -24,13 +24,17 @@ export function spinLinkKey(job:string) {
  return createHmac('sha256',process.env.PROPOSAL_LINK_SECRET).update('spin/report-link/v1/'+job).digest('hex');
 }
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-export function spinEmail(name: string, url: string, bookingUrl = diagnosticBookingUrl()) {
+export function spinEmail(name: string, url: string, bookingUrl = diagnosticBookingUrl(), needsMapping = false) {
  const preliminary = url.replace('#', '&view=indicative#');
  const discussion = bookingUrl;
  return renderApprovedOutreachHtml(
   '<h1 style="font-size:25px;color:#0B2C6B;margin:0 0 16px">Rekomendasi program pengembangan</h1>' +
   '<p>Yth. Bapak/Ibu ' + escape(name) + ',</p>' +
-  '<p>Terima kasih telah menjelaskan kebutuhan tim Anda. Rekomendasi awal terlampir merangkum kebutuhan, program yang relevan, dan hal yang perlu dibahas sebelum pelaksanaan.</p>' +
+  '<p>Terima kasih telah menjelaskan kebutuhan tim Anda. ' +
+  (needsMapping
+    ? 'Laporan terlampir merangkum kebutuhan tim dan menawarkan dua langkah awal untuk menentukan prioritas pengembangan.'
+    : 'Rekomendasi awal terlampir merangkum kebutuhan, program yang relevan, dan hal yang perlu dibahas sebelum pelaksanaan.') +
+  '</p>' +
   '<p><a style="display:inline-block;margin:6px 12px 6px 0;padding:11px 16px;background:#0B2C6B;color:white;border-radius:5px;text-decoration:none;font-weight:700" href="' + escape(url) + '">Baca rekomendasi</a>' +
   '<a style="display:inline-block;margin:6px 0;padding:11px 16px;border:1px solid #0B2C6B;border-radius:5px;text-decoration:none;color:#0B2C6B;font-weight:700" href="' + escape(preliminary) + '">Preliminary Proposal</a>' +
   '<a style="display:inline-block;margin:6px 8px;padding:11px 16px;border:1px solid #0B2C6B;border-radius:5px;text-decoration:none;color:#0B2C6B;font-weight:700" href="' + escape(discussion) + '">' + 'Janji Temu</a></p>' +
@@ -50,7 +54,7 @@ export async function processSpinWork(id?:string) {
      prepareSpinRecommendation(needs),
      row.confirmation.status === 'confirmed' ? generateSpinExecutiveSummary(answers) : Promise.resolve(undefined),
    ]);
-   // The report distinguishes a validated match from a temporarily unavailable match.
+   // Report options may come from validated matches, selected symptoms, or needs mapping.
    stage='report';
    const report=buildSpinReport({id:row.id,submittedAt:row.submitted_at,company:row.contact.company,answers,summary:row.summary,status:row.confirmation.status,selection,executiveSummary,bookingUrl:diagnosticBookingUrl()});
    stage='persist';
@@ -78,7 +82,7 @@ export async function processSpinMail(id?:string) {
   const pdf=Buffer.from(frozenPDF,'base64');
   const response=await new Resend(process.env.RESEND_API_KEY).emails.send({
    from:mail.from_address,to:mail.recipient,subject:'Rekomendasi pengembangan organisasi Anda — BinaHub',
-   html:spinEmail(mail.name,url),text:'Yth. Bapak/Ibu '+mail.name+', rekomendasi awal Anda terlampir. Baca rekomendasi: '+url+'\nPreliminary Proposal: '+url.replace('#','&view=indicative#')+'\nJanji Temu: '+diagnosticBookingUrl(),
+   html:spinEmail(mail.name,url,diagnosticBookingUrl(),Boolean(report.developmentOptions?.length)),text:'Yth. Bapak/Ibu '+mail.name+', rekomendasi awal Anda terlampir. Baca rekomendasi: '+url+'\nPreliminary Proposal: '+url.replace('#','&view=indicative#')+'\nJanji Temu: '+diagnosticBookingUrl(),
    attachments:[{filename:'BinaHub-Rekomendasi-Pengembangan.pdf',content:pdf}],tags:[{name:'category',value:'spin_discovery'}],
   },{idempotencyKey:'spin-report-'+mail.id});
   if(response.error||!response.data?.id)throw new Error('SEND_FAILED');

@@ -7,7 +7,7 @@ import { EnterpriseAssessmentReport } from './assessment-report-enterprise';
 import { SignatureProposalReport } from './signature-proposal-report';
 import { SpinPDF } from './spin/pdf';
 import { buildDeliverySlides } from './delivery-slides';
-import type { SpinReport } from './spin/report';
+import { readSpinReport, type SpinReport } from './spin/report';
 import { ProgramQuestionnaireReportDocument } from './program-questionnaire-report-document';
 import { TbosTeamReportDocument, TbosGroupReportDocument } from './tbos-report-document';
 import { buildTbosProgramReport, TBOS_REPORT_DIMENSIONS } from './tbos-report-data';
@@ -59,6 +59,11 @@ async function check(name: string, document: React.ReactElement, expected: strin
   return pages;
 }
 describe('Shared BinaHub PDF layout', () => {
+  it('renders actionable development options in a report without a program match', async () => {
+    const report=readSpinReport({ ...spin, solutions: [], investments: [] });
+    await check('rekomendasi-pemetaan', <SpinPDF report={report} />,
+      ['Opsi Pengembangan', 'Diagnosis Tim/Organisasi', 'Pemetaan kebutuhan bersama konsultan', 'Janji Temu']);
+  }, 30000);
   it.each(['id', 'en'] as const)('uses stable organization report wording in %s', async locale => {
     const expected = locale === 'id'
       ? ['Laporan Diagnostik Level Pengembangan SDM dalam Organisasi', 'Tinjauan Eksekutif', 'PORTOFOLIO AREA', 'Mengukur kemajuan dan dampak pengembangan.']
