@@ -1,6 +1,6 @@
 import type { ProposalSnapshot } from "./proposal";
 import { SPIN_DEFINITION } from "../spin/intake";
-import { spinArray, spinLabel, type SpinAnswers } from "../spin/form";
+import { spinArray, spinLabel, spinOptions, type SpinAnswers } from "../spin/form";
 
 const pending = "Belum disepakati";
 const measureLabels = SPIN_DEFINITION.fields.find(field => field.key === "successMeasures")?.options ?? [];
@@ -20,6 +20,26 @@ export function proposalClientNeeds(answers: SpinAnswers) {
 
 const displayText = (value: string) => value.trim().replace(/(?:\.\s*)?;\s*/g, ". ").replace(/\s*·\s*/g, " ").trim();
 const sentence = (value: string) => /[.!?]$/.test(value) ? value : value + ".";
+
+export function proposalMeasurementDefaults(answers: SpinAnswers) {
+  const { challenge, example, goal } = proposalClientNeeds(answers);
+  const selectedText = (key: "symptoms" | "benefits", otherKey: "symptomOther" | "benefitOther") => {
+    const field = SPIN_DEFINITION.fields.find(field => field.key === key);
+    if (!field) return "";
+    const selected = spinArray(answers, key);
+    return spinOptions(field, answers)
+      .filter(option => selected.includes(option.value) && option.value !== "unknown")
+      .map(option => option.value === "other" ? String(answers[otherKey] ?? "") : option.label)
+      .map(displayText)
+      .filter(Boolean)
+      .map(sentence)
+      .join(" ");
+  };
+  return {
+    baseline: displayText(example || selectedText("symptoms", "symptomOther") || challenge).slice(0, 500).trimEnd(),
+    successTarget: displayText(goal || selectedText("benefits", "benefitOther")).slice(0, 500).trimEnd(),
+  };
+}
 
 type TableRow = [string, string, string];
 
@@ -62,7 +82,7 @@ export function deliveryProposalContent(proposal: ProposalSnapshot) {
   const oldProblem = summary.problem.split(" · ");
   const challenge = displayText(clientNeeds?.challenge || oldProblem[0] || "");
   const example = displayText(clientNeeds?.example || "");
-  const goal = displayText(clientNeeds?.goal || (clientNeeds ? "" : summary.outcome.split(" · ")[0] || ""));
+  const goal = displayText(proposal.successTarget || clientNeeds?.goal || (clientNeeds ? "" : summary.outcome.split(" · ")[0] || ""));
   const selectedMeasures = clientNeeds?.measures ?? measureLabels.filter(option =>
     summary.outcome.includes(option.label)).map(option => option.value);
   const clientProblem = [summary.problem, challenge, example].join(" ");

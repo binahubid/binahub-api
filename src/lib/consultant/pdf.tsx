@@ -20,7 +20,7 @@ export const consultantProposalFilename = (issuedAt: string, proposalId: string)
   "Proposal-BinaHub-" + consultantProposalCode(issuedAt, proposalId).replaceAll("/", "-") + ".pdf";
 
 export function consultantProposalDocument(proposal: ProposalSnapshot, proposalId: string) {
-  const { company, name, consultant, issuedAt, days, participants, venue, location, scopeNote, programs, total, priceNote } = proposal;
+  const { company, name, consultant, issuedAt, days, participants, venue, location, scopeNote, programs, total } = proposal;
   const amount = (value: number | null) => value == null ? "Perlu konfirmasi" : rupiah(value);
   const duration = days.toLocaleString("id-ID") + " hari";
   const participantCount = participants.toLocaleString("id-ID");
@@ -42,6 +42,8 @@ export function consultantProposalDocument(proposal: ProposalSnapshot, proposalI
     company: company || name, consultant, contact: name, issuedAt,
     reference: consultantProposalCode(issuedAt, proposalId),
     ...deliveryProposalContent(proposal),
+    baseline: proposal.baseline ?? proposal.clientNeeds?.example ?? "",
+    successTarget: proposal.successTarget ?? proposal.clientNeeds?.goal ?? "",
     programs: programs.map(program => program.name),
     participants: participantCount,
     duration,
@@ -53,8 +55,6 @@ export function consultantProposalDocument(proposal: ProposalSnapshot, proposalI
     nextStep: !proposal.nextStep || proposal.nextStep === storedDefault ? defaultStep : proposal.nextStep,
     costs,
     total: total == null ? undefined : amount(total),
-    commercialNote: priceNote === "Total mencakup program dan komponen yang tercantum. Pajak dan perubahan cakupan dibahas bersama."
-      ? undefined : priceNote,
   });
 }
 

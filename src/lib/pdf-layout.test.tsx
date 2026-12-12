@@ -137,18 +137,23 @@ describe('Shared BinaHub PDF layout', () => {
     }
   }, 30000);
   it('renders the six reviewed slides for a stored consultant offer', async () => {
-    const report = () => consultantProposalDocument(deliveryFixture, deliveryId);
+    const baseline = 'Kesepakatan rapat lintas divisi sering belum memiliki penanggung jawab.';
+    const successTarget = 'Minimal 80% keputusan lintas divisi memiliki penanggung jawab dan tenggat dalam 60 hari.';
+    const report = () => consultantProposalDocument({
+      ...deliveryFixture, baseline, successTarget, priceNote: 'Pajak dan termin pembayaran dibahas bersama.',
+    }, deliveryId);
     const pages = await check('proposal-penawaran', React.createElement(report), [
       'Penawaran Pelaksanaan', 'Disiapkan untuk', 'Disiapkan oleh',
       'Ringkasan Eksekutif', 'Desain Program', 'Ruang Lingkup dan Jadwal',
       'Durasi program', 'Rentang tanggal usulan', '15–20 Desember',
       'Pengukuran Keberhasilan', 'Waktu tinjau usulan', 'Kondisi awal', 'Target keberhasilan',
       'Investasi dan Langkah Berikutnya', 'Rp105.000.000', 'Rp2.500.000', 'Rp4.000.000',
-      'Rp111.500.000', 'Pajak', 'Termin pembayaran', 'menyiapkan SKP.',
+      'Rp111.500.000', 'menyiapkan SKP.',
     ]);
     expect(pages).toHaveLength(6);
-    expect(content(pages[4])).toContain('Belum disepakati');
-    expect(pages.map(content).join(' ')).not.toContain('30 peserta dalam tarif dasar');
+    expect(content(pages[4])).toContain(baseline);
+    expect(content(pages[4])).toContain(successTarget);
+    expect(pages.map(content).join(' ')).not.toMatch(/30 peserta dalam tarif dasar|pajak|termin pembayaran/i);
   }, 30000);
   it('fits a long consultant offer while retaining all catalog options, scope and line items', async () => {
     const company = 'Perusahaan Contoh Pengembangan Organisasi ' + 'Nusantara Mandiri '.repeat(5).trim();
@@ -156,6 +161,8 @@ describe('Shared BinaHub PDF layout', () => {
       ...deliveryFixture, company,
       consultant: 'Konsultan Contoh ' + 'Nama Panjang '.repeat(6).trim(),
       name: 'Penerima Contoh ' + 'Nama Panjang '.repeat(7).trim(),
+      baseline: paragraph.repeat(5).slice(0, 479) + ' AKHIR KONDISI AWAL',
+      successTarget: paragraph.repeat(5).slice(0, 479) + ' AKHIR TARGET',
       scopeNote: (paragraph + '\n').repeat(25) + 'AKHIR RUANG LINGKUP',
       nextStep: paragraph.repeat(3) + 'AKHIR LANGKAH BERIKUTNYA',
       summary: { ...spin.summary, problem: 'Konsistensi pengalaman pelanggan masih perlu diperkuat.', outcome: 'Layanan konsisten.' },
@@ -173,7 +180,7 @@ describe('Shared BinaHub PDF layout', () => {
     const pages = await check('proposal-penawaran-panjang', React.createElement(report), [
       'Desain Program', 'Ruang Lingkup dan Jadwal', 'Pengukuran Keberhasilan',
       'Penyelesaian keluhan pelanggan', 'Rincian Investasi (lanjutan)',
-      'AKHIR RUANG LINGKUP', 'Komponen tambahan 5', 'AKHIR LANGKAH BERIKUTNYA',
+      'AKHIR KONDISI AWAL', 'AKHIR TARGET', 'AKHIR RUANG LINGKUP', 'Komponen tambahan 5', 'AKHIR LANGKAH BERIKUTNYA',
       'Rp3.959.400.000',
     ], company);
     expect(pages.length).toBeGreaterThan(6);

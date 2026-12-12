@@ -38,6 +38,7 @@ vi.mock("@/lib/email-service", () => ({
 }));
 
 import { buildConsultantProposal } from "./proposal";
+import { proposalMeasurementDefaults } from "./proposal-content";
 import { consultantProposalCode, consultantProposalFilename, consultantProposalPDF } from "./pdf";
 import { proposalDesign } from "../proposal-template";
 import { readConsultantRecommendation, recommendationCard, suggestConsultantPrograms } from "./recommendation";
@@ -159,6 +160,38 @@ describe("Consultant proposal and email workflow", () => {
     const unknown = await readConsultation(userId, lead);
     expect(unknown.proposalDefaults.participants).toBeUndefined();
     expect(unknown.proposalDefaults.days).toBeUndefined();
+  });
+
+  it("prefills measurement fields from client answers and preserves consultant edits in the stored snapshot", async () => {
+    const baseline = "40% sesi coaching memiliki tindak lanjut tertulis.";
+    const successTarget = "80% sesi coaching memiliki tindak lanjut tertulis dalam 60 hari.";
+    const { detail, input } = sample({ example: baseline, outcomeHelp: "own", desiredOutcome: successTarget });
+    const workspace = detail.workspace!;
+    workspace.original_answers = workspace.answers;
+    workspace.answers = {};
+    db.rpc.mockResolvedValue({ data: detail, error: null });
+    const current = await readConsultation(userId, lead);
+    expect(current.proposalDefaults).toMatchObject({ baseline, successTarget });
+    const initial = buildConsultantProposal(detail, input, member.display_name);
+    expect(initial.snapshot).toMatchObject({ baseline, successTarget });
+
+    const updated = buildConsultantProposal(detail, {
+      ...input, baseline: "  Data awal dikumpulkan dari dua tim.  ", successTarget: "",
+    }, member.display_name);
+    expect(updated.snapshot).toMatchObject({ baseline: "Data awal dikumpulkan dari dua tim.", successTarget: "" });
+    expect(updated.hash).not.toBe(initial.hash);
+  });
+
+  it("uses concrete selections when narrative answers are absent and leaves unknowns empty", () => {
+    expect(proposalMeasurementDefaults({
+      problemCluster: "C2", symptoms: ["S2"], implications: ["I2"], outcomeHelp: "help", benefits: ["I2"],
+    })).toEqual({
+      baseline: "Koordinasi antar bagian tersendat.",
+      successTarget: "Pelaksanaan kerja lebih lancar dan efisien.",
+    });
+    expect(proposalMeasurementDefaults({
+      problemCluster: "C0", symptoms: ["unknown"], outcomeHelp: "help", benefits: ["unknown"],
+    })).toEqual({ baseline: "", successTarget: "" });
   });
 
   it("applies the per-participant surcharge and keeps indoor and outdoor prices equal", () => {

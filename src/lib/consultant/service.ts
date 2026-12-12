@@ -5,6 +5,7 @@ import { spinSanitize } from "@/lib/spin/form";
 import { ConsultantError, consultantRPC } from "./http";
 import { consultantAction, type ConsultantDetail } from "./schemas";
 import { canUseClientAnswers, readConsultantRecommendation } from "./recommendation";
+import { proposalMeasurementDefaults } from "./proposal-content";
 
 export async function readConsultation(actor: string, lead: string, page = 0) {
   const detail = await consultantRPC<ConsultantDetail>(
@@ -39,6 +40,7 @@ export async function readConsultation(actor: string, lead: string, page = 0) {
   return {
     ...detail,
     proposalDefaults: {
+      ...proposalMeasurementDefaults(answers),
       participants:
         typeof answers.participantCount === "number"
           ? answers.participantCount

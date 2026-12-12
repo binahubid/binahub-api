@@ -6,7 +6,7 @@ import { spinSummary } from "@/lib/spin/form";
 import { consultantProgramCapacity, estimateConsultantProgram } from "./pricing";
 import { ConsultantError, consultantRPC } from "./http";
 import { proposalInput, type ConsultantDetail } from "./schemas";
-import { proposalClientNeeds } from "./proposal-content";
+import { proposalClientNeeds, proposalMeasurementDefaults } from "./proposal-content";
 
 export type ProposalSnapshot = {
   documentKind?: "formal";
@@ -22,6 +22,8 @@ export type ProposalSnapshot = {
   venue: string;
   location: string;
   scopeNote: string;
+  baseline?: string;
+  successTarget?: string;
   intendedSchedule?: string;
   nextStep?: string;
   pricedSubtotal?: number | null;
@@ -104,6 +106,7 @@ export function buildConsultantProposal(
   });
   const total = programs.reduce((sum, program) => sum + program.total, 0)
     + components.reduce((sum, item) => sum + item.amountIdr, 0);
+  const measurementDefaults = proposalMeasurementDefaults(answers);
   const snapshot: ProposalSnapshot = {
     documentKind: "formal",
     company: detail.record.company,
@@ -118,14 +121,15 @@ export function buildConsultantProposal(
     venue: input.venue,
     location: input.location,
     scopeNote: input.scopeNote,
+    baseline: input.baseline ?? measurementDefaults.baseline,
+    successTarget: input.successTarget ?? measurementDefaults.successTarget,
     intendedSchedule: typeof answers.dates === "string" ? answers.dates : "",
     nextStep: input.nextStep || "Mohon konfirmasi ruang lingkup dan pilihan jadwal agar kami dapat menyiapkan kesepakatan pelaksanaan.",
     programs,
     pricedSubtotal: total,
     ...(components.length > 0 ? { additionalComponents: components } : {}),
     total,
-    priceNote:
-      "Total mencakup program dan komponen yang tercantum. Pajak dan perubahan cakupan dibahas bersama.",
+    priceNote: "Total mencakup program dan komponen yang tercantum.",
   };
   const hash = createHash("sha256")
     .update(

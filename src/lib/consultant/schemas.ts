@@ -125,6 +125,8 @@ export const proposalInput = z
     venue: z.enum(["indoor", "outdoor", "hybrid", "online"]),
     location: z.string().trim().max(300),
     scopeNote: note,
+    baseline: note.max(500).optional(),
+    successTarget: note.max(500).optional(),
     nextStep: note.max(500).optional(),
     additionalComponents: z.array(z.object({
       name: z.string().trim().min(1).max(140),

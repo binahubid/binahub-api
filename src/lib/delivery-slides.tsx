@@ -16,6 +16,8 @@ type DeliveryData = {
   outcome: string;
   design: Row[];
   measurement: Row[];
+  baseline: string;
+  successTarget: string;
   duration: string;
   participants: string;
   format: string;
@@ -26,7 +28,6 @@ type DeliveryData = {
   components: string[];
   costs: { name: string; detail: string; amount: string }[];
   total?: string;
-  commercialNote?: string;
   nextStep: string;
 };
 
@@ -37,7 +38,6 @@ const gold = '#8B6125';
 const line = '#D2DEEB';
 const paper = '#F7FAFD';
 const wash = '#E8EFF7';
-const statusWash = '#F3ECDF';
 const margin = 65;
 const pending = 'Belum disepakati';
 const s = StyleSheet.create({
@@ -77,9 +77,8 @@ const s = StyleSheet.create({
   matrixText: { fontSize: 12.25 },
   matrixStrong: { fontSize: 12.25, fontWeight: 700, color: navy },
   matrixOutcome: { backgroundColor: '#EDF3F9' },
-  status: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, backgroundColor: statusWash, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 5, marginTop: 8 },
+  measurementNote: { flex: 1, backgroundColor: wash, paddingVertical: 11, paddingHorizontal: 13, borderRadius: 5 },
   statusLabel: { color: navy, fontSize: 11, fontWeight: 700 },
-  statusValue: { color: gold, fontSize: 11, fontWeight: 600 },
   costHeader: { flexDirection: 'row', backgroundColor: wash, borderRadius: 5, padding: 9, justifyContent: 'space-between' },
   cost: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 9, paddingHorizontal: 9, borderBottomWidth: .7, borderBottomColor: line },
   costName: { fontWeight: 600, color: navy, fontSize: 13.5 },
@@ -119,8 +118,11 @@ function Art({ art, children }: { art: 'summary' | 'schedule' | 'investment'; ch
   return <View style={s.artCard} wrap={false}><Image {...{ alt: '' }} src={getArt(art)} style={s.art} />{children}</View>;
 }
 
-function Status({ title }: { title: string }) {
-  return <View style={s.status} wrap={false}><Text style={s.statusLabel}>{title}</Text><Text style={s.statusValue}>{pending}</Text></View>;
+function MeasurementNote({ title, value }: { title: string; value: string }) {
+  return <View style={s.measurementNote}>
+    <Text style={s.stripTitle}>{title}</Text>
+    <Text style={value ? s.stripText : [s.stripText, { color: gold }]}>{value.replace(/\s+/g, ' ').trim() || pending}</Text>
+  </View>;
 }
 
 function Strip({ title, text }: { title: string; text: string }) {
@@ -255,9 +257,9 @@ export function buildDeliverySlides(data: DeliveryData) {
 
     <Section data={data} title="Pengukuran Keberhasilan" table={measurementTable}>
       <MatrixRows rows={data.measurement} widths={measurementTable.widths} />
-      <View style={{ ...s.statRow, marginTop: 6 }} wrap={false}>
-        <View style={s.stat}><Status title="Kondisi awal" /></View>
-        <View style={s.stat}><Status title="Target keberhasilan" /></View>
+      <View style={{ ...s.statRow, marginTop: 13 }} wrap={false}>
+        <MeasurementNote title="Kondisi awal" value={data.baseline} />
+        <MeasurementNote title="Target keberhasilan" value={data.successTarget} />
       </View>
     </Section>
 
@@ -275,13 +277,9 @@ export function buildDeliverySlides(data: DeliveryData) {
           <Art art="investment"><Text style={s.artLabel}>Total investasi</Text>
             <Text style={{ fontSize: data.total && data.total.length > 16 ? 28 : 35, fontWeight: 700, paddingVertical: 10 }}>{data.total || pending}</Text>
           </Art>
-          <Status title="Pajak" /><Status title="Termin pembayaran" />
         </View>}
       </View>
-      {page === costs.length - 1 && <>
-        {data.commercialNote && <Strip title="Catatan penawaran" text={data.commercialNote} />}
-        <Strip title="Langkah berikutnya" text={data.nextStep} />
-      </>}
+      {page === costs.length - 1 && <Strip title="Langkah berikutnya" text={data.nextStep} />}
     </Section>)}
   </Document>;
 }
