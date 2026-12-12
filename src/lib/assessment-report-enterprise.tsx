@@ -8,7 +8,7 @@ import { PDFBrand, PDFFooter, PDFListItem } from './pdf-brand';
 import { EditorialCover, proposalFont } from './proposal-cover';
 import { diagnosticBookingUrl } from './diagnostic-booking';
 import { ReportBanner } from './report-pdf';
-import { assessmentReportCopy } from './assessment-report-copy';
+import { assessmentAreaExplanation, assessmentReportCopy } from './assessment-report-copy';
 import { getDevelopmentLevel, MATURITY_LEVELS } from './assessment-development-level';
 
 const NAVY = '#0A285F';
@@ -170,7 +170,8 @@ const styles = StyleSheet.create({
   signal: { flex: 1, borderTopWidth: 0.7, borderTopColor: LINE_COLOR, paddingTop: 11 },
   signalIndex: { fontSize: 8.5, color: GOLD, fontWeight: 700, letterSpacing: 1 },
   signalTitle: { marginTop: 6, fontSize: 13, color: NAVY, fontWeight: 600 },
-  signalText: { marginTop: 5, fontSize: 8.5, color: SLATE },
+  signalText: { marginTop: 5, fontSize: 9.5, color: SLATE },
+  signalBody: { marginTop: 9, fontSize: 10, color: INK },
   header: { padding: '38 42 12 42', borderBottomWidth: .8, borderBottomColor: LINE_COLOR, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   headerLeft: { width: '88%' },
   headerTitle: { marginTop: 4, fontSize: 16, color: NAVY, fontWeight: 600 },
@@ -377,18 +378,18 @@ export function EnterpriseAssessmentReport({
             </View>
           </View>
 
-          <View style={styles.signalGrid}>
+          <View style={styles.signalGrid} wrap={false}>
             <View style={styles.signal}>
               <Text style={styles.signalIndex}>{copy.strongest}</Text>
               <Text style={styles.signalTitle}>{strongest}</Text>
               <Text style={styles.signalText}>{percentageCopy((locale === 'en' ? 'Score ' : 'Skor ') + scores[strongest] + '%. ' + AREA_LEGEND[locale][strongest])}</Text>
-              <Text style={[styles.signalText, { marginTop: 8 }]}>{locale === 'en' ? 'Use the practices in this area as examples when developing other areas.' : 'Tinjau praktik yang sudah berjalan di area ini dan pertimbangkan mana yang bisa diterapkan di area lain.'}</Text>
+              <Text style={styles.signalBody}>{assessmentAreaExplanation(strongest, 'strength', locale)}</Text>
             </View>
             <View style={styles.signal}>
               <Text style={styles.signalIndex}>{copy.priority}</Text>
               <Text style={styles.signalTitle}>{priority}</Text>
               <Text style={styles.signalText}>{percentageCopy((locale === 'en' ? 'Score ' : 'Skor ') + scores[priority] + '%. ' + AREA_LEGEND[locale][priority])}</Text>
-              <Text style={[styles.signalText, { marginTop: 8 }]}>{locale === 'en' ? 'Review the lowest-rated practices in this area to identify a practical first improvement.' : 'Tinjau praktik dengan skor terendah di area ini untuk menentukan perbaikan yang bisa dimulai lebih dulu.'}</Text>
+              <Text style={styles.signalBody}>{assessmentAreaExplanation(priority, 'opportunity', locale)}</Text>
             </View>
           </View>
         </View>

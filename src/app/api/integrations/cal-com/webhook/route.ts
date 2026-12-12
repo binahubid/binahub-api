@@ -60,14 +60,25 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    let leadId: string | null = null;
+    const { data: previous, error: bookingReadError } = await db.from("calendar_bookings")
+      .select("lead_id, assessment_id, provider_series_uid, event_type_slug, title, attendee_name, attendee_email, organizer_email, start_time, end_time, time_zone, meeting_url, provider_payload, provider_created_at")
+      .eq("provider", "cal.com")
+      .eq("provider_uid", event.providerUid)
+      .maybeSingle();
+    if (bookingReadError) throw bookingReadError;
+
+    // Completion and cancellation webhooks may omit the attendee or other booking details.
+    // Keep the linked client so the update remains visible in their consultant's agenda.
+    let leadId: string | null = previous?.lead_id ?? null;
     let leadOpportunityStage = "identified";
-    if (event.attendeeEmail && EMAIL_PATTERN.test(event.attendeeEmail)) {
-      const { data: existingLead, error: leadReadError } = await db
-        .from("leads")
-        .select("id, opportunity_stage")
-        .eq("email", event.attendeeEmail)
-        .maybeSingle();
+    const attendeeEmail = event.attendeeEmail ?? previous?.attendee_email ?? null;
+    const assessmentId = previous?.assessment_id
+      ?? (event.assessmentId && UUID_PATTERN.test(event.assessmentId) ? event.assessmentId : null);
+    if (leadId || (attendeeEmail && EMAIL_PATTERN.test(attendeeEmail))) {
+      const lookup = db.from("leads").select("id, opportunity_stage");
+      const { data: existingLead, error: leadReadError } = await (leadId
+        ? lookup.eq("id", leadId)
+        : lookup.eq("email", attendeeEmail!)).maybeSingle();
       if (leadReadError) throw leadReadError;
 
       if (existingLead) {
@@ -86,10 +97,10 @@ export async function POST(req: NextRequest) {
         }
         const { error: updateError } = await db.from("leads").update(leadUpdate).eq("id", leadId);
         if (updateError) throw updateError;
-      } else {
+      } else if (attendeeEmail && EMAIL_PATTERN.test(attendeeEmail)) {
         const { data: insertedLead, error: insertError } = await db.from("leads").insert({
-          name: event.attendeeName || event.attendeeEmail,
-          email: event.attendeeEmail,
+          name: event.attendeeName || previous?.attendee_name || attendeeEmail,
+          email: attendeeEmail,
           source: "cal.com",
           lifecycle_stage: "lead",
           opportunity_stage: "consultation",
@@ -102,35 +113,38 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const seriesUid = event.seriesUid && event.seriesUid !== event.providerUid
+      ? event.seriesUid
+      : previous?.provider_series_uid ?? event.providerUid;
     const bookingPayload = {
       provider: "cal.com",
       provider_uid: event.providerUid,
-      provider_series_uid: event.seriesUid || event.providerUid,
+      provider_series_uid: seriesUid,
       lead_id: leadId,
-      assessment_id: event.assessmentId && UUID_PATTERN.test(event.assessmentId) ? event.assessmentId : null,
-      event_type_slug: event.eventTypeSlug,
-      title: event.title,
+      assessment_id: assessmentId,
+      event_type_slug: event.eventTypeSlug ?? previous?.event_type_slug ?? null,
+      title: event.title ?? previous?.title ?? null,
       status: event.status,
-      attendee_name: event.attendeeName,
-      attendee_email: event.attendeeEmail,
-      organizer_email: event.organizerEmail,
-      start_time: event.startTime,
-      end_time: event.endTime,
-      time_zone: event.timeZone,
-      meeting_url: event.meetingUrl,
+      attendee_name: event.attendeeName ?? previous?.attendee_name ?? null,
+      attendee_email: attendeeEmail,
+      organizer_email: event.organizerEmail ?? previous?.organizer_email ?? null,
+      start_time: event.startTime ?? previous?.start_time ?? null,
+      end_time: event.endTime ?? previous?.end_time ?? null,
+      time_zone: event.timeZone ?? previous?.time_zone ?? null,
+      meeting_url: event.meetingUrl ?? previous?.meeting_url ?? null,
       cancellation_reason: event.cancellationReason,
-      provider_payload: event.payload,
-      provider_created_at: event.createdAt,
+      provider_payload: { ...previous?.provider_payload, ...event.payload },
+      provider_created_at: previous?.provider_created_at ?? event.createdAt,
     };
 
     // Cal.com changes the booking UID when a meeting is rescheduled, while
     // iCalUID remains stable for the series. Close previous active slots so a
     // reschedule/cancellation cannot leave a phantom confirmed consultation.
-    if (event.seriesUid) {
+    if (event.status === "rescheduled" && seriesUid) {
       const { error: lineageError } = await db.from("calendar_bookings")
         .update({ status: "rescheduled" })
         .eq("provider", "cal.com")
-        .eq("provider_series_uid", event.seriesUid)
+        .eq("provider_series_uid", seriesUid)
         .neq("provider_uid", event.providerUid)
         .in("status", ["requested", "confirmed"]);
       if (lineageError) throw lineageError;
@@ -152,11 +166,11 @@ export async function POST(req: NextRequest) {
         if (assessmentPauseError) throw assessmentPauseError;
         if (inquiryPauseError) throw inquiryPauseError;
       }
-      if (event.assessmentId && UUID_PATTERN.test(event.assessmentId)) {
+      if (assessmentId) {
         const { error: assessmentPauseError } = await db
           .from("assessments")
           .update({ follow_up_paused: true })
-          .eq("id", event.assessmentId);
+          .eq("id", assessmentId);
         if (assessmentPauseError) throw assessmentPauseError;
       }
     }
@@ -164,7 +178,7 @@ export async function POST(req: NextRequest) {
     if (leadId) {
       const { error: activityError } = await db.from("opportunity_activities").insert({
         lead_id: leadId,
-        assessment_id: event.assessmentId && UUID_PATTERN.test(event.assessmentId) ? event.assessmentId : null,
+        assessment_id: assessmentId,
         event_type: `calendar_booking_${event.status.replace(/[^a-z0-9_]/g, "_")}`,
         from_stage: leadOpportunityStage,
         to_stage: leadOpportunityStage,

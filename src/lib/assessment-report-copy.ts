@@ -13,6 +13,83 @@ const guidance = {
   Impact: ['Ukur perubahan setelah kegiatan', 'Tentukan satu ukuran keberhasilan dan bandingkan hasil sebelum dan sesudah penerapan.', 'Measure the change after delivery', 'Choose one measure of success and compare results before and after implementation.'],
 } satisfies Record<Area, [string, string, string, string]>;
 
+const areaDetail = {
+  Insights: {
+    id: [
+      "Jawaban menunjukkan bahwa tim relatif kuat dalam mengenali kebutuhan pengembangan. Tinjau bagaimana masukan dari tim dan hasil penilaian digunakan untuk memilih prioritas. Cara yang sudah membantu pengambilan keputusan bisa dijadikan contoh bagi unit lain.",
+      "Tinjau bagaimana tim membedakan kebutuhan pengembangan dari kendala proses atau alat kerja. Mulai dari satu peran yang terdampak, lalu bandingkan masukan atasan dengan contoh pekerjaan sehari-hari. Gunakan hasilnya untuk memilih satu kebutuhan yang perlu ditangani lebih dulu.",
+    ],
+    en: [
+      "The responses suggest a relative strength in identifying development needs. Review how team feedback and assessment findings inform priorities. Share practices that have helped teams make decisions with other units.",
+      "Review how the team separates development needs from problems with processes or tools. Start with one role and compare managers’ feedback with examples from daily work. Use the findings to agree which need to address first.",
+    ],
+  },
+  Lab: {
+    id: [
+      "Latihan dan simulasi menjadi salah satu area yang dinilai paling baik. Identifikasi latihan yang paling dekat dengan pekerjaan peserta dan cara fasilitator memberi umpan balik. Gunakan temuan itu saat merancang latihan untuk kebutuhan lain.",
+      "Ada peluang untuk membuat latihan lebih dekat dengan situasi kerja yang dihadapi peserta. Pilih satu tugas yang sering menimbulkan kendala, lalu latih cara menanganinya melalui simulasi singkat dan umpan balik. Amati apakah peserta bisa menerapkan cara baru saat kembali bekerja.",
+    ],
+    en: [
+      "Practice and simulation were among the highest-rated areas. Identify which exercises best reflect participants’ work and how facilitators give feedback. Use those examples when designing practice for other skills.",
+      "Exercises could better reflect the situations participants face at work. Pick one task that often causes problems, then practise it through a short simulation with feedback. Check whether participants use the new approach back at work.",
+    ],
+  },
+  Coach: {
+    id: [
+      "Pendampingan menjadi salah satu area yang dinilai paling baik. Cari contoh percakapan yang membantu anggota tim memahami kendala dan menyepakati tindakan. Gunakan contoh itu untuk melatih pimpinan lain memberi umpan balik yang lebih spesifik.",
+      "Tinjau apakah percakapan pengembangan berujung pada tindakan yang jelas. Mulai dari pertemuan singkat antara atasan dan anggota tim, lalu catat satu tindakan dan tanggal peninjauan. Gunakan pertemuan berikutnya untuk membahas kemajuan dan kendala.",
+    ],
+    en: [
+      "Coaching was among the highest-rated areas. Look for conversations that helped team members clarify obstacles and agree on actions. Use those examples to help other leaders give more specific feedback.",
+      "Check whether development conversations lead to clear actions. Start with a short check-in between a manager and a team member, then record one action and its review date. Use the next check-in to discuss progress and obstacles.",
+    ],
+  },
+  Play: {
+    id: [
+      "Pengalaman belajar bersama menjadi salah satu area yang dinilai paling baik. Tinjau kegiatan yang membantu peserta memahami peran rekan dan memperbaiki koordinasi. Pertahankan kegiatan yang menghasilkan kesepakatan kerja yang bisa dipakai setelah sesi.",
+      "Ada peluang untuk menghubungkan pengalaman tim dengan kendala kerja sehari-hari. Gunakan satu latihan kolaboratif untuk membahas pembagian peran atau serah terima pekerjaan. Akhiri dengan satu kesepakatan yang dapat diterapkan dan ditinjau bersama.",
+    ],
+    en: [
+      "Learning through shared experiences was among the highest-rated areas. Review activities that helped participants understand colleagues’ roles and improve coordination. Retain the activities that lead to practical agreements the team can use afterwards.",
+      "Connect team experiences to a difficulty people face in daily work. Use one collaborative exercise to discuss roles or work handovers. Finish with one agreement that the team can put into practice and review together.",
+    ],
+  },
+  Academy: {
+    id: [
+      "Program belajar terstruktur menjadi salah satu area yang dinilai paling baik. Tinjau cara tim menyusun urutan materi dan memilih latihan untuk setiap tahap. Pola yang membantu peserta menerapkan keterampilan dapat digunakan untuk program lain.",
+      "Periksa apakah urutan belajar sudah sesuai dengan kemampuan yang dibutuhkan di pekerjaan. Pilih satu keterampilan dasar, susun latihan bertahap, dan gunakan tugas kerja untuk mengecek penerapannya. Perbarui urutan belajar berdasarkan hasil latihan tersebut.",
+    ],
+    en: [
+      "Structured learning was among the highest-rated areas. Review how the team sequences content and chooses exercises for each stage. Reuse the approach where it helps participants apply skills at work.",
+      "Check whether the learning sequence reflects the skills people need at work. Pick one foundational skill, design practice in stages, and use a work task to check how it is applied. Adjust the sequence using what participants demonstrate.",
+    ],
+  },
+  Works: {
+    id: [
+      "Penerapan hasil pengembangan dalam cara kerja menjadi salah satu area yang dinilai paling baik. Cari contoh perubahan yang bertahan setelah kegiatan berakhir, seperti tindak lanjut rapat yang tercatat. Pelajari bagaimana penanggung jawab dan waktu peninjauan membantu menjaga perubahan itu.",
+      "Periksa bagaimana hasil pengembangan diterapkan setelah kegiatan selesai. Pilih satu kebiasaan kerja yang perlu diperbaiki, lalu tetapkan penanggung jawab, tenggat, dan waktu peninjauan. Cek penerapannya dari contoh kerja atau catatan tim.",
+    ],
+    en: [
+      "Applying development in daily work was among the highest-rated areas. Look for changes that lasted after an activity ended, such as documented meeting follow-up. Review how clear responsibility and review dates helped sustain the change.",
+      "Review what happens after development activities end. Pick one habit to improve, assign responsibility, and agree on a deadline and a review date. Check adoption using work examples or team records.",
+    ],
+  },
+  Impact: {
+    id: [
+      "Pengukuran dampak menjadi salah satu area yang dinilai paling baik. Tinjau indikator yang membantu tim melihat perubahan setelah pengembangan, termasuk sumber data dan jadwal pengukuran. Gunakan cara ukur yang paling mudah dipahami sebagai contoh bagi tim lain.",
+      "Tetapkan satu perubahan yang ingin terlihat setelah program dan cara memeriksanya. Catat kondisi awal dari data kerja atau pengamatan yang sudah tersedia. Gunakan ukuran yang sama saat meninjau hasil agar perbandingannya jelas.",
+    ],
+    en: [
+      "Measuring outcomes was among the highest-rated areas. Review the measures that help the team see changes after development, including where the data comes from and when it is collected. Share measures that are easy to understand with other teams.",
+      "Agree on one change you want to see after the programme and how to check it. Record a baseline using existing work data or observations. Use the same measure at follow-up so that the comparison is clear.",
+    ],
+  },
+} satisfies Record<Area, Record<'id' | 'en', [string, string]>>;
+
+export function assessmentAreaExplanation(area: Area, kind: 'strength' | 'opportunity', locale: 'id' | 'en') {
+  return areaDetail[area][locale][kind === 'strength' ? 0 : 1];
+}
+
 const profiles = {
   Beginner: ['Early Builder', 'Tim dapat mulai dengan menyepakati kebutuhan pengembangan dan menetapkan satu langkah yang bisa segera dilakukan.', 'The team can start by agreeing on development needs and identifying one action it can take now.'],
   Intermediate: ['Developing Operator', 'Tim sudah memulai kegiatan pengembangan. Tentukan sasaran dan pantau penerapannya dalam pekerjaan sehari-hari.', 'The team has started development activities. Set objectives and track how learning is applied at work.'],

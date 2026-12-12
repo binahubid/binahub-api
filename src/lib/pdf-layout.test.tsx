@@ -88,6 +88,8 @@ describe('Shared BinaHub PDF layout', () => {
       : ['Diagnostic Report Development Level in the Organization', 'Executive Review', 'AREA PORTFOLIO', 'Measure development progress and outcomes.'];
     const pages = await check(`diagnosis-${locale}`, <EnterpriseAssessmentReport formData={form} result={result} locale={locale} issuedAt="2026-11-02T03:00:00Z" />, [...expected, 'Strategic Builder', '67%', 'People Operations', locale === 'id' ? 'Janji Temu' : 'Book a consultation']);
     expect(content(pages[0])).not.toMatch(/Fungsi \/ Divisi \/ Departemen|Function \/ Division \/ Department/);
+    expect(content(pages[1])).toContain(locale === 'id' ? 'memilih prioritas' : 'inform priorities');
+    expect(content(pages[1])).toContain(locale === 'id' ? 'penanggung jawab, tenggat' : 'a deadline and a review date');
   }, 30000);
   it('keeps the projected risk on the diagnostic map and uses approved copy', async () => {
     const risk = 'PROYEKSI RISIKO 12-18 BULAN';
