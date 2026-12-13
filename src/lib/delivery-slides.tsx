@@ -1,10 +1,11 @@
 import React from 'react';
-import { Document, Image, Link, Page, Path, StyleSheet, Svg, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { PDFBrand } from './pdf-brand';
 import { getArt, slideDate } from './pdf-slide';
 import { proposalFont } from './proposal-cover';
 
 type Row = [string, string, string];
+type ProgramDesign = { need: string; program: string; activities: string[]; outcomes: string[] };
 type DeliveryData = {
   company: string;
   contact: string;
@@ -14,7 +15,7 @@ type DeliveryData = {
   programs: string[];
   executive: string;
   outcome: string;
-  design: Row[];
+  design: ProgramDesign[];
   measurement: Row[];
   baseline: string;
   successTarget: string;
@@ -77,7 +78,23 @@ const s = StyleSheet.create({
   matrixText: { fontSize: 12.25 },
   matrixStrong: { fontSize: 12.25, fontWeight: 700, color: navy },
   matrixOutcome: { backgroundColor: '#EDF3F9' },
-  measurementNote: { flex: 1, backgroundColor: wash, paddingVertical: 11, paddingHorizontal: 13, borderRadius: 5 },
+  designNeed: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#E4EDF7',
+    borderRadius: 5, paddingHorizontal: 12, paddingVertical: 5 },
+  designNeedLabel: { width: 90, color: '#365F85', fontWeight: 700, fontSize: 11 },
+  designNeedText: { flex: 1, color: navy, fontWeight: 600, fontSize: 12.25 },
+  designRow: { borderBottomWidth: .65, borderBottomColor: line, paddingTop: 5, paddingBottom: 3 },
+  designProgram: { color: navy, fontWeight: 700, fontSize: 15, marginLeft: 12, marginBottom: 2 },
+  designColumns: { flexDirection: 'row' },
+  designColumn: { flex: 1, paddingHorizontal: 12, paddingTop: 3, paddingBottom: 2 },
+  designColumnLabel: { color: navy, fontWeight: 700, fontSize: 10.75, marginBottom: 2 },
+  designPoint: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 1.5 },
+  designMarker: { width: 10, flexShrink: 0, color: '#496681', fontSize: 12.25 },
+  designPointText: { flex: 1, fontSize: 12.25 },
+  measurementNote: { flex: 1, paddingVertical: 11, paddingHorizontal: 13, borderRadius: 5, borderWidth: .6 },
+  baselineNote: { backgroundColor: '#F7EDDE', borderColor: '#E7D7BD' },
+  baselineTitle: { color: '#714E20' },
+  targetNote: { backgroundColor: '#E0EDF9', borderColor: '#C7DDF1' },
+  targetTitle: { color: '#174777' },
   statusLabel: { color: navy, fontSize: 11, fontWeight: 700 },
   costHeader: { flexDirection: 'row', backgroundColor: wash, borderRadius: 5, padding: 9, justifyContent: 'space-between' },
   cost: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 9, paddingHorizontal: 9, borderBottomWidth: .7, borderBottomColor: line },
@@ -97,15 +114,13 @@ function Section({ data, title, table, program, children }: {
   data: DeliveryData; title: string; table?: { labels: Row; widths: number[] }; program?: string; children: React.ReactNode;
 }) {
   const headerName = data.company.length > 115 ? data.company.slice(0, 112) + '…' : data.company;
-  return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: program ? 194 : 169 } : {}]}>
+  return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: 169 } : program ? { paddingTop: 164 } : {}]}>
     <View fixed style={s.header}><PDFBrand /><Text style={s.headerName}>{headerName}</Text></View>
     <Text fixed style={s.heading}>{title}</Text>
     {program && <Text fixed style={{ position: 'absolute', top: 134, left: margin, color: '#365F85',
       fontSize: 16, fontWeight: 600 }}>{program}</Text>}
-    {table && <View fixed style={[s.matrixHeader, program
-      ? { top: 163, borderRadius: 0, borderBottomWidth: .7, borderBottomColor: line, backgroundColor: paper, color: navy }
-      : { overflow: 'hidden' }]}>
-      {!program && <Image {...{ alt: '' }} src={getArt('measurement')} style={s.art} />}
+    {table && <View fixed style={[s.matrixHeader, { overflow: 'hidden' }]}>
+      <Image {...{ alt: '' }} src={getArt('measurement')} style={s.art} />
       {table.labels.map((label,index) => <Text key={label} style={{ width: table.widths[index],
         paddingHorizontal: 12, fontSize: 12, fontWeight: 700 }}>{label}</Text>)}
     </View>}
@@ -118,9 +133,9 @@ function Art({ art, children }: { art: 'summary' | 'schedule' | 'investment'; ch
   return <View style={s.artCard} wrap={false}><Image {...{ alt: '' }} src={getArt(art)} style={s.art} />{children}</View>;
 }
 
-function MeasurementNote({ title, value }: { title: string; value: string }) {
-  return <View style={s.measurementNote}>
-    <Text style={s.stripTitle}>{title}</Text>
+function MeasurementNote({ title, value, target = false }: { title: string; value: string; target?: boolean }) {
+  return <View style={[s.measurementNote, target ? s.targetNote : s.baselineNote]}>
+    <Text style={[s.stripTitle, target ? s.targetTitle : s.baselineTitle]}>{title}</Text>
     <Text style={value ? s.stripText : [s.stripText, { color: gold }]}>{value.replace(/\s+/g, ' ').trim() || pending}</Text>
   </View>;
 }
@@ -129,29 +144,57 @@ function Strip({ title, text }: { title: string; text: string }) {
   return <View style={s.strip}><Text style={s.stripTitle} minPresenceAhead={15}>{title}</Text><Text style={s.stripText}>{text}</Text></View>;
 }
 
-function MatrixRows({ rows, widths, design }: { rows: Row[]; widths: number[]; design?: boolean }) {
+function MeasurementRows({ rows, widths }: { rows: Row[]; widths: number[] }) {
   return <>{rows.map((row, index) =>
-    <View key={index} style={[s.matrixRow, { backgroundColor: design ? paper : index % 2 ? '#F0F5FA' : '#fff' }]}
+    <View key={index} style={[s.matrixRow, { backgroundColor: index % 2 ? '#F0F5FA' : '#fff' }]}
       wrap={row.some(text => text.length > 650 || text.split('\n').length > 11)}>
       {row.map((text, column) => <View key={column} style={[
-        s.matrixCell, { width: widths[column], borderLeftWidth: column && !design ? .55 : 0, borderLeftColor: line,
-          paddingRight: design ? 20 : 13, paddingVertical: design ? 7 : 9 },
+        s.matrixCell, { width: widths[column], borderLeftWidth: column ? .55 : 0, borderLeftColor: line },
         column === 2 ? s.matrixOutcome : {},
       ]}>
-        {text.split('\n').map((part, i) =>
-          <Text key={i} style={[column === 0 || (column === 1 && text.includes('\n') && i === 0) ? s.matrixStrong : s.matrixText,
-            { marginTop: i ? (design ? 2 : 3) : 0 }]}>{i > 0 && column !== 0 ? '• ' : ''}{part}</Text>
-        )}
+        <Text style={column === 0 ? s.matrixStrong : s.matrixText}>{text}</Text>
       </View>)}
-      {design && [widths[0], widths[0] + widths[1]].map(offset =>
-        <Svg key={offset} width={14} height={12} viewBox="0 0 14 12" style={{ position: 'absolute', left: offset - 8, top: 17 }}>
-          <Path d="M1 6h11m-4-4 4 4-4 4" fill="none" stroke="#64809E" strokeWidth={1} />
-        </Svg>)}
     </View>
   )}</>;
 }
 
-const designTable = { labels: ['Kebutuhan klien', 'Aktivitas program', 'Hasil yang dituju'] as [string, string, string], widths: [205, 326, 299] };
+function ProgramPoints({ label, items, result = false }: { label: string; items: string[]; result?: boolean }) {
+  return <View style={result ? [s.designColumn, s.matrixOutcome] : s.designColumn}>
+    <Text style={s.designColumnLabel} minPresenceAhead={16}>{label}</Text>
+    {items.length ? items.map((item, index) => <View key={index} style={s.designPoint} wrap={false}>
+      <Text style={s.designMarker}>•</Text>
+      <Text style={s.designPointText}>{item}</Text>
+    </View>) : <Text style={s.matrixText}>{pending}</Text>}
+  </View>;
+}
+
+function ProgramDesignRows({ rows }: { rows: ProgramDesign[] }) {
+  const groups = new Map<string, ProgramDesign[]>();
+  for (const row of rows) {
+    const need = row.need.trim().replace(/\s+/g, ' ');
+    const related = groups.get(need) ?? [];
+    related.push(row);
+    groups.set(need, related);
+  }
+  return <>{Array.from(groups, ([need, related]) => related.map((row, index) => {
+    const longestColumn = Math.max(...[row.activities, row.outcomes]
+      .map(items => items.reduce((lines, item) => lines + Math.max(1, Math.ceil(item.length / 48)), 0)));
+    return <View key={need + '-' + index} wrap={longestColumn > 13 || (index === 0 && need.length > 280)}>
+      {index === 0 && <View style={s.designNeed} wrap={false} minPresenceAhead={45}>
+        <Text style={s.designNeedLabel}>Kebutuhan klien</Text>
+        <Text style={s.designNeedText}>{need}</Text>
+      </View>}
+      <View style={s.designRow}>
+        <Text style={s.designProgram} minPresenceAhead={42}>{row.program}</Text>
+        <View style={s.designColumns}>
+          <ProgramPoints label="Aktivitas program" items={row.activities} />
+          <ProgramPoints label="Hasil yang dituju" items={row.outcomes} result />
+        </View>
+      </View>
+    </View>;
+  }))}</>;
+}
+
 const measurementTable = { labels: ['Indikator', 'Cara ukur', 'Waktu tinjau usulan'] as [string, string, string], widths: [224, 377, 229] };
 
 export function buildDeliverySlides(data: DeliveryData) {
@@ -209,8 +252,8 @@ export function buildDeliverySlides(data: DeliveryData) {
       </View>
     </Section>
 
-    <Section data={data} title="Desain Program" program={program} table={designTable}>
-      <MatrixRows rows={data.design} widths={designTable.widths} design />
+    <Section data={data} title="Desain Program" program={program}>
+      <ProgramDesignRows rows={data.design} />
     </Section>
 
     <Section data={data} title="Ruang Lingkup dan Jadwal">
@@ -255,10 +298,10 @@ export function buildDeliverySlides(data: DeliveryData) {
     </Section>
 
     <Section data={data} title="Pengukuran Keberhasilan" table={measurementTable}>
-      <MatrixRows rows={data.measurement} widths={measurementTable.widths} />
+      <MeasurementRows rows={data.measurement} widths={measurementTable.widths} />
       <View style={{ ...s.statRow, marginTop: 13 }} wrap={false}>
         <MeasurementNote title="Kondisi awal" value={data.baseline} />
-        <MeasurementNote title="Target keberhasilan" value={data.successTarget} />
+        <MeasurementNote title="Target keberhasilan" value={data.successTarget} target />
       </View>
     </Section>
 

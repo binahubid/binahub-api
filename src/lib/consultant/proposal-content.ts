@@ -96,10 +96,17 @@ export function deliveryProposalContent(proposal: ProposalSnapshot) {
   const firstOutput = programs[0]?.outputs?.[0] || programs[0]?.objectives?.[0];
   const agreedGoal = goal && !/^(?:belum ditentukan|sasaran awal perlu dibahas)/i.test(goal) ? sentence(goal) : "";
   const design = programs.flatMap(program => {
-    if (teamCase && program.code === "SS-11") return teamRows.map(row => row.design);
-    const activity = (program.components?.length ? program.components : program.objectives).map(displayText);
-    return [[displayChallenge, [program.name, ...activity].join("\n"),
-      (program.outputs?.length ? program.outputs.map(displayText).join("\n") : pending)] satisfies TableRow];
+    if (teamCase && program.code === "SS-11") {
+      return teamRows.map(({ design: [need, activity, outcome] }) => ({
+        need, program: program.name, activities: [activity], outcomes: [outcome],
+      }));
+    }
+    return [{
+      need: displayChallenge,
+      program: program.name,
+      activities: (program.components?.length ? program.components : program.objectives).map(displayText).filter(Boolean),
+      outcomes: (program.outputs ?? []).map(displayText).filter(Boolean),
+    }];
   });
   const measurement = teamCase ? teamRows.map(row => row.measure) : selectedMeasures.flatMap(code => {
     const row = measures[code];

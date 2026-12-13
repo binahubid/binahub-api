@@ -18,7 +18,7 @@ import { buildTbosProgramReport, TBOS_REPORT_DIMENSIONS } from './tbos-report-da
 import type { AssessmentResult, ProposalResult } from './pdf-service';
 import type { AssessmentData } from './validations';
 
-type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number }; props?: { render?: unknown; fixed?: boolean }; children?: Node[]; lines?: { string?: string; box: { height: number } }[] };
+type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number; backgroundColor?: string }; props?: { render?: unknown; fixed?: boolean }; children?: Node[]; lines?: { string?: string; box: { height: number } }[] };
 const nodes = (n: Node): Node[] => [n, ...(n.children || []).flatMap(nodes)];
 const bufferLinks = (pages: Node[]) => pages.flatMap(nodes).filter(n => n.type === 'LINK').map(n => (n.props as { src?: string })?.src);
 const content = (n: Node): string => [n.value || '', ...(n.children || []).map(content)].join(' ');
@@ -197,6 +197,9 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pages).toHaveLength(6);
     expect(content(pages[4])).toContain(baseline);
     expect(content(pages[4])).toContain(successTarget);
+    const cards = nodes(pages[4]).filter(node => node.type === 'VIEW' && node.children?.[0]?.type === 'TEXT'
+      && ['Kondisi awal', 'Target keberhasilan'].includes(content(node.children[0]).trim()));
+    expect(new Set(cards.map(card => card.style?.backgroundColor)).size).toBe(2);
     expect(pages.map(content).join(' ')).not.toMatch(/30 peserta dalam tarif dasar|pajak|termin pembayaran/i);
   }, 30000);
   it('keeps a three-program offer readable with real-length form fields', async () => {
@@ -226,6 +229,7 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pageText.filter(text => text.includes('Pengukuran Keberhasilan'))).toHaveLength(1);
     expect(pageText.filter(text => text.includes('Investasi dan Langkah Berikutnya'))).toHaveLength(1);
     const design = pageText.filter(text => text.includes('Desain Program'));
+    expect(design.join(' ').split('Tim perlu memperkuat komunikasi dengan pelanggan.')).toHaveLength(2);
     for (const program of programs) {
       const page = design.find(text => text.includes(program.name));
       for (const item of [...program.components, ...program.outputs]) expect(page).toContain(item);
