@@ -22,7 +22,7 @@ const schema = z.object({
   confirmation: z.enum(["SEND_TEST_TO_MY_EMAIL", "SEND_SELECTED_RECIPIENTS", "PROCESS_APPROVED_QUEUE"]),
 }).strict();
 const querySchema = z.object({ campaignId: z.string().uuid(), locale: z.enum(["id", "en"]).default("id") });
-const sampleRecipientName = (locale: "id" | "en") => locale === "en" ? "[Recipient name]" : "[Nama Penerima]";
+const sampleRecipientName = (locale: "id" | "en") => locale === "en" ? "Alex Example" : "Rina Contoh";
 
 function startQueue(jobId?: string) {
   after(async () => {
@@ -108,7 +108,17 @@ export async function POST(req: NextRequest) {
     let recipients: Array<{ prospectId: string | null; name: string; email: string; company: string | null }>;
     if (input.action === "test") {
       // The explicit test is always limited to the authenticated admin, not an arbitrary address.
-      recipients = [{ prospectId: null, name: sampleRecipientName(input.locale), email: admin.email, company: "BinaHub" }];
+      const { data, error } = await db.from("acquisition_prospects").select("name,company")
+        .eq("campaign_id", input.campaignId).eq("email", admin.email)
+        .order("created_at", { ascending: false }).limit(1);
+      if (error) throw new Error("Data penerima uji belum dapat dibaca.");
+      const contact = data?.[0];
+      recipients = [{
+        prospectId: null,
+        name: contact?.name?.trim() || sampleRecipientName(input.locale),
+        email: admin.email,
+        company: contact ? contact.company : "BinaHub",
+      }];
     } else {
       if (!input.prospectIds.length || new Set(input.prospectIds).size !== input.prospectIds.length) throw new OutboundBlockedError("Pilih 1–50 target yang berbeda.");
       // Preview and explicit recipient confirmation are mandatory; a test to the admin is optional.

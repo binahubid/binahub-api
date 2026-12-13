@@ -13,10 +13,11 @@ import { outboundTemplateHash } from "@/lib/outbound-email";
 const campaignId = "11111111-1111-4111-8111-111111111111", prospectId = "22222222-2222-4222-8222-222222222222";
 const requestKey = "33333333-3333-4333-8333-333333333333";
 const template = { version: "approved-v1", subject: "Halo {{company}}", html: '<p>{{name}}</p><a href="https://binahub.id/diagnosa">Diagnosa</a>' };
-let hasTest: boolean, duplicate: boolean, optedOut: boolean;
+let hasTest: boolean, duplicate: boolean, optedOut: boolean, testContact: { name: string; company: string } | null;
+const testContactFilters = vi.fn();
 const rpc = vi.fn();
 beforeEach(() => {
-  vi.resetAllMocks(); hasTest = true; duplicate = false; optedOut = false;
+  vi.resetAllMocks(); hasTest = true; duplicate = false; optedOut = false; testContact = null;
   mocks.auth.mockResolvedValue({ email: "admin@example.com" });
   mocks.context.mockResolvedValue({ ready: true, blockers: [], setupBlockers: [], template, source: { id: "source", lawful_basis: "legitimate_interest", retention_days: 365 }, audience: new Set(["target@example.com"]), settings: { enabled: true, recipientMode: "restricted", allowedEmails: ["target@example.com"], businessHoursOnly: false, version: 1 } });
   rpc.mockImplementation(async () => ({ data: { jobId: "job", queued: duplicate ? 0 : 1, duplicate }, error: null }));
@@ -27,8 +28,15 @@ beforeEach(() => {
       prospect_import_batches: [{ id: "batch", status: "approved", approved_by: "admin", approved_at: new Date().toISOString(), created_at: new Date().toISOString() }],
       outbound_email_deliveries: [], email_suppressions: [],
     })[table] || [];
-    const query = { select: () => query, eq: () => query, gte: () => query, order: () => query, limit: () => query, in: () => query, maybeSingle: async () => ({ data: { id: campaignId, channel: "email" }, error: null }),
-      then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => Promise.resolve({ data: rows(), error: null }).then(resolve) };
+    let testContactQuery = false;
+    const query = { select: (columns: string) => {
+      testContactQuery = table === "acquisition_prospects" && columns === "name,company";
+      return query;
+    }, eq: (column: string, value: string) => {
+      if (testContactQuery) testContactFilters(column, value);
+      return query;
+    }, gte: () => query, order: () => query, limit: () => query, in: () => query, maybeSingle: async () => ({ data: { id: campaignId, channel: "email" }, error: null }),
+      then: (resolve: (value: { data: unknown[]; error: null }) => unknown) => Promise.resolve({ data: testContactQuery ? (testContact ? [testContact] : []) : rows(), error: null }).then(resolve) };
     return query;
   } });
 });
@@ -88,7 +96,16 @@ describe("admin initial outreach endpoint", () => {
   it("queues tests only to the requesting admin and rejects client-supplied addresses", async () => {
     expect((await POST(request({ action: "test", confirmation: "SEND_TEST_TO_MY_EMAIL", prospectIds: [], email: "other@example.com" }))).status).toBe(400);
     expect((await POST(request({ action: "test", confirmation: "SEND_TEST_TO_MY_EMAIL", prospectIds: [] }))).status).toBe(202);
-    expect(rpc.mock.calls[0][1].p_recipients).toEqual([{ prospectId: null, name: "[Nama Penerima]", email: "admin@example.com", company: "BinaHub" }]);
+    expect(rpc.mock.calls[0][1].p_recipients).toEqual([{ prospectId: null, name: "Rina Contoh", email: "admin@example.com", company: "BinaHub" }]);
+  });
+  it("uses the admin's matching campaign contact for personalization without linking the test to the prospect", async () => {
+    testContact = { name: "Salma Uji", company: "PT Contoh" };
+    expect((await POST(request({ action: "test", confirmation: "SEND_TEST_TO_MY_EMAIL" }))).status).toBe(202);
+    expect(testContactFilters.mock.calls).toEqual([["campaign_id", campaignId], ["email", "admin@example.com"]]);
+    expect(rpc.mock.calls[0][1]).toMatchObject({
+      p_kind: "test",
+      p_recipients: [{ prospectId: null, name: "Salma Uji", email: "admin@example.com", company: "PT Contoh" }],
+    });
   });
   it("blocks revoked recipient permission and changed operational readiness", async () => {
     optedOut = true; expect((await POST(request())).status).toBe(409);
