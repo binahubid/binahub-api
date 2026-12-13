@@ -406,12 +406,13 @@ describe("Consultant proposal and email workflow", () => {
       .find(key => proposalDesign("delivery", key) === design)!;
     const code = consultantProposalCode(snapshot.issuedAt, proposalId);
     expect(code).toMatch(/^BH\/\d{6}\/[A-F0-9]{10}$/);
-    expect(consultantProposalFilename(snapshot.issuedAt, proposalId)).toContain(code.replaceAll("/", "-"));
+    expect(consultantProposalFilename).toBe("Penawaran-Pelaksanaan-BinaHub.pdf");
     expect(consultantProposalCode(snapshot.issuedAt, "81cb7fa4-34b0-4483-b7cd-e86907e59d4a")).not.toBe(code);
-    const bytes = await consultantProposalPDF(snapshot, proposalId);
+    const bytes = await consultantProposalPDF(snapshot);
     expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
     expect(bytes.length).toBeGreaterThan(10000);
     const records = bytes.toString("latin1");
+    expect(records).not.toContain(code);
     const pageSizes = [...records.matchAll(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/g)];
     expect(pageSizes.length).toBeGreaterThanOrEqual(5);
     for (const [, width, height] of pageSizes) {
@@ -608,7 +609,7 @@ describe("Consultant proposal and email workflow", () => {
         replyTo: member.email,
         attachments: [
           expect.objectContaining({
-            filename: expect.stringMatching(/^Proposal-BinaHub-BH-\d{6}-[A-F0-9]{10}\.pdf$/),
+            filename: "Penawaran-Pelaksanaan-BinaHub.pdf",
             content: expect.any(Buffer),
           }),
         ],

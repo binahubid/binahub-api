@@ -7,7 +7,7 @@ import {
   ConsultantError,
 } from "@/lib/consultant/http";
 import { readConsultation } from "@/lib/consultant/service";
-import { consultantProposalFilename, consultantProposalPDF } from "@/lib/consultant/pdf";
+import { consultantProposalCode, consultantProposalFilename, consultantProposalPDF } from "@/lib/consultant/pdf";
 import { assertDiscountApproved } from "@/lib/consultant/discount";
 import type { ProposalSnapshot } from "@/lib/consultant/proposal";
 export const runtime = "nodejs";
@@ -24,17 +24,13 @@ export async function GET(
     await assertDiscountApproved(proposal.id, proposal.snapshot);
     const snapshot = proposal.snapshot as ProposalSnapshot;
     return new NextResponse(
-      new Uint8Array(
-        await consultantProposalPDF(
-          snapshot,
-          proposal.id,
-        ),
-      ),
+      new Uint8Array(await consultantProposalPDF(snapshot)),
       {
         headers: {
           ...consultantHeaders,
           "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename="${consultantProposalFilename(snapshot.issuedAt, proposal.id)}"`,
+          "Content-Disposition": `attachment; filename="${consultantProposalFilename}"`,
+          "X-BinaHub-Proposal-Reference": consultantProposalCode(snapshot.issuedAt, proposal.id),
           "Access-Control-Expose-Headers": "Content-Disposition",
         },
       },

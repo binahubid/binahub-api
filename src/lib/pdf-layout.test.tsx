@@ -41,7 +41,6 @@ const deliveryFixture: ProposalSnapshot = {
   additionalComponents: [{ name: 'Kaos', amountIdr: 2500000 }, { name: 'Makan siang', amountIdr: 4000000 }],
   total: 111500000, priceNote: '',
 };
-const deliveryId = 'c2a49fb8-5f55-45a8-b8c7-826f99f9aed2';
 const teams = Array.from({ length: 16 }, (_, i) => ({ id: `t-${i}`, name: `Tim Sintetis ${i + 1}`, batch: 'Batch Contoh', members: Array.from({ length: 16 }, (_, j) => ({ name: `Anggota contoh dengan nama panjang ${j + 1}`, isCaptain: j === 0 })) }));
 const tbos = buildTbosProgramReport({ program: { id: 'synthetic', code: 'QA-PDF', title: 'Program Pengujian Tata Letak', startDate: null, endDate: null }, teams, observations: teams.map(t => ({ id: t.id, teamId: t.id, missionCode: 'contoh', missionName: 'Observasi kerja sama', facilitatorName: 'Pendamping Contoh', status: 'submitted', observedAt: '2026-11-02T03:00:00Z', submittedAt: '2026-11-02T03:00:00Z', notes: paragraph.repeat(12) + 'AKHIR CATATAN', scores: TBOS_REPORT_DIMENSIONS.map(d => ({ dimensionCode: d.code, dimensionName: d.name, levelValue: 3 })) })), generatedAt: '2026-11-02T03:00:00Z' });
 
@@ -186,7 +185,7 @@ describe('Shared BinaHub PDF layout', () => {
     const report = () => consultantProposalDocument({
       ...deliveryFixture, baseline, successTarget, priceNote: 'Pajak dan termin pembayaran dibahas bersama.',
       nextStep: 'Mohon konfirmasi ruang lingkup dan pilihan jadwal agar kami dapat menyiapkan kesepakatan pelaksanaan.',
-    }, deliveryId);
+    });
     const pages = await check('proposal-penawaran', React.createElement(report), [
       'Penawaran Pelaksanaan', 'Disiapkan untuk', 'Disiapkan oleh',
       'Ringkasan Eksekutif', 'Desain Program', 'Ruang Lingkup dan Jadwal',
@@ -196,6 +195,8 @@ describe('Shared BinaHub PDF layout', () => {
       'Rp111.500.000', 'agar kami dapat melanjutkan persiapan program.',
     ]);
     expect(pages).toHaveLength(6);
+    expect(content(pages[0])).toContain('2 November 2026');
+    expect(content(pages[0])).not.toMatch(/BH\/\d{6}\//);
     expect(content(pages[4])).toContain(baseline);
     expect(content(pages[4])).toContain(successTarget);
     const cards = nodes(pages[4]).filter(node => node.type === 'VIEW' && node.children?.[0]?.type === 'TEXT'
@@ -220,7 +221,7 @@ describe('Shared BinaHub PDF layout', () => {
         measures: ['M2','M5'], measureDetail: 'Rasio tindak lanjut, penyelesaian keluhan, konsistensi kualitas layanan, dan umpan balik pelanggan.' },
       additionalComponents: [{ name: 'Konsumsi makan siang', amountIdr: 7500000 }],
       total: 817500000,
-    }, deliveryId);
+    });
     const pages = await check('proposal-penawaran-tiga-program', React.createElement(report), [
       'Ringkasan Eksekutif', 'Kondisi awal', 'Target keberhasilan', 'Konsumsi makan siang', 'Rp817.500.000', 'agar kami dapat melanjutkan persiapan program.',
     ]);
@@ -250,7 +251,7 @@ describe('Shared BinaHub PDF layout', () => {
       ...deliveryFixture,
       summary: { ...deliveryFixture.summary, problem: 'Kepercayaan dan koordinasi lintas divisi perlu diperkuat.' },
       programs: [...deliveryFixture.programs, ...programs],
-    }, deliveryId);
+    });
     const mixedPages = await check('proposal-penawaran-kebutuhan-berbeda', React.createElement(mixed),
       ['Kebutuhan 1', 'Kebutuhan 4', 'Lanjutan kebutuhan 4']);
     const mixedDesign = mixedPages.filter(page => content(page).includes('Desain Program'));
@@ -286,7 +287,7 @@ describe('Shared BinaHub PDF layout', () => {
         name: 'Komponen tambahan ' + index + ' ' + 'Deskripsi perangkat dan layanan '.repeat(3).trim(), amountIdr: 1500000,
       })),
       total: 3_959_400_000,
-    }, deliveryId);
+    });
     const pages = await check('proposal-penawaran-panjang', React.createElement(report), [
       'Desain Program', 'Ruang Lingkup dan Jadwal', 'Pengukuran Keberhasilan',
       'Penyelesaian keluhan pelanggan', 'Rincian Investasi (lanjutan)',

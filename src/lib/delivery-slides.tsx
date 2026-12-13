@@ -12,7 +12,6 @@ type DeliveryData = {
   contact: string;
   consultant: string;
   issuedAt: string;
-  reference: string;
   programs: string[];
   executive: string;
   outcome: string;
@@ -273,13 +272,13 @@ export function buildDeliverySlides(data: DeliveryData) {
     ? Array.from({ length: end - start + 1 }, (_, index) => start + index) : [];
   const costs = Array.from({ length: Math.max(1, Math.ceil(data.costs.length / 4)) },
     (_, i) => data.costs.slice(i * 4, i * 4 + 4));
-  return <Document title={`${title} - ${data.company}`} author="BinaHub" subject={data.reference}
+  return <Document title={`${title} - ${data.company}`} author="BinaHub"
     creationDate={new Date(data.issuedAt)} modificationDate={new Date(data.issuedAt)}>
     <Page size={[960, 540]} style={[s.page, s.cover]}>
       <Image {...{ alt: '' }} fixed src={getArt('deliveryCover')} style={{ position: 'absolute', width: 960, height: 540, top: 0, left: 0 }} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <PDFBrand /><View><Text style={s.coverMeta}>{data.reference}</Text>
-          <Text style={[s.coverMeta, { marginTop: 5 }]}>{slideDate(data.issuedAt)}</Text></View>
+        <PDFBrand />
+        <Text style={s.coverMeta}>{slideDate(data.issuedAt)}</Text>
       </View>
       <View style={{ marginTop: 48 }}>
         <Text style={s.coverTitle}>Penawaran</Text>

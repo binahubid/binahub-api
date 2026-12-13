@@ -185,8 +185,8 @@ export async function processConsultantMessage(
     }
     const attachments = m.proposal_id && snapshot
       ? [{
-        filename: consultantProposalFilename(snapshot.issuedAt, m.proposal_id),
-        content: await consultantProposalPDF(snapshot, m.proposal_id),
+        filename: consultantProposalFilename,
+        content: await consultantProposalPDF(snapshot),
       }]
       : undefined;
     if (!consultantEmailReady()) {

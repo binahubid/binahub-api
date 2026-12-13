@@ -16,10 +16,9 @@ export function consultantProposalCode(issuedAt: string, proposalId: string) {
   return "BH/" + date + "/" + serial;
 }
 
-export const consultantProposalFilename = (issuedAt: string, proposalId: string) =>
-  "Proposal-BinaHub-" + consultantProposalCode(issuedAt, proposalId).replaceAll("/", "-") + ".pdf";
+export const consultantProposalFilename = "Penawaran-Pelaksanaan-BinaHub.pdf";
 
-export function consultantProposalDocument(proposal: ProposalSnapshot, proposalId: string) {
+export function consultantProposalDocument(proposal: ProposalSnapshot) {
   const { company, name, consultant, issuedAt, days, participants, venue, location, scopeNote, programs, total } = proposal;
   const amount = (value: number | null) => value == null ? "Perlu konfirmasi" : rupiah(value);
   const duration = days.toLocaleString("id-ID") + " hari";
@@ -41,7 +40,6 @@ export function consultantProposalDocument(proposal: ProposalSnapshot, proposalI
   const nextStep = proposal.nextStep?.trim();
   return buildDeliverySlides({
     company: company || name, consultant, contact: name, issuedAt,
-    reference: consultantProposalCode(issuedAt, proposalId),
     ...deliveryProposalContent(proposal),
     baseline: proposal.baseline ?? proposal.clientNeeds?.example ?? "",
     successTarget: proposal.successTarget ?? proposal.clientNeeds?.goal ?? "",
@@ -59,6 +57,6 @@ export function consultantProposalDocument(proposal: ProposalSnapshot, proposalI
   });
 }
 
-export async function consultantProposalPDF(proposal: ProposalSnapshot, proposalId: string) {
-  return renderToBuffer(consultantProposalDocument(proposal, proposalId));
+export async function consultantProposalPDF(proposal: ProposalSnapshot) {
+  return renderToBuffer(consultantProposalDocument(proposal));
 }
