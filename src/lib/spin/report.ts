@@ -13,6 +13,7 @@ const solutionSchema=z.object({code:z.string(),name:z.string(),descriptor:z.stri
 export const SpinReportSchema=z.object({version:z.literal('spin-report-v3-v1'),reference:z.string(),issuedAt:z.string().datetime({offset:true}).transform(value=>new Date(value).toISOString()),company:z.string().max(150),
   summary:z.object({situation:z.string(),problem:z.string(),impact:z.string(),outcome:z.string()}).strict(),
   executiveSummary:z.string().max(850).optional(),
+  needDetails:z.partialRecord(z.enum(['situation','problem','impact','outcome']),z.array(z.object({label:z.string(),text:z.string()}).strict())).optional(),
   snapshot:z.array(z.object({label:z.string(),value:z.string()}).strict()),
   solutions:z.array(solutionSchema).max(3),
   catalogVersion:z.string().optional(),
@@ -26,10 +27,83 @@ export const SpinReportSchema=z.object({version:z.literal('spin-report-v3-v1'),r
   taxNote:z.string(),disclaimer:z.string(),
 }).strict();
 export type SpinReport=z.infer<typeof SpinReportSchema>;
+const reportNeedGroups = [
+  { key: 'situation', label: 'Konteks', fields: [
+    ['industry', 'Sektor usaha', 'Sektor usaha yang dicatat adalah '],
+    ['orgSize', 'Skala organisasi', 'Skala organisasi yang dipilih adalah '],
+    ['trigger', 'Latar belakang kebutuhan', 'Kebutuhan ini muncul karena '],
+    ['audienceGroups', 'Sasaran peserta', 'Peserta yang dituju mencakup '],
+    ['participantCount', 'Jumlah peserta', 'Jumlah peserta yang direncanakan adalah '],
+  ] },
+  { key: 'problem', label: 'Tantangan & Upaya', fields: [
+    ['problemCluster', 'Tantangan utama', 'Tim melaporkan tantangan terkait '],
+    ['symptoms', 'Kondisi yang diamati', 'Kondisi yang diamati meliputi '],
+    ['example', 'Contoh spesifik', 'Contoh yang disampaikan adalah '],
+    ['priorEfforts', 'Upaya yang sudah dicoba', 'Upaya yang sudah dicoba mencakup '],
+    ['priorOutcome', 'Hasil dari upaya tersebut', 'Hasil dari upaya tersebut adalah '],
+    ['barriers', 'Hambatan yang masih dihadapi', 'Hambatan yang masih dihadapi mencakup '],
+  ] },
+  { key: 'impact', label: 'Dampak', fields: [
+    ['effects', 'Dampak yang dirasakan', 'Dampak yang dirasakan meliputi '],
+    ['implications', 'Risiko bila berlanjut', 'Klien mengkhawatirkan '],
+    ['impactScope', 'Cakupan dampak', 'Cakupan dampak yang dilaporkan adalah '],
+    ['impactFrequency', 'Frekuensi dampak', 'Frekuensi dampak yang dilaporkan adalah '],
+  ] },
+  { key: 'outcome', label: 'Hasil yang Diharapkan', fields: [
+    ['desiredOutcome', 'Sasaran pengembangan', 'Hasil yang diharapkan adalah '],
+    ['benefits', 'Manfaat yang diprioritaskan', 'Manfaat yang diprioritaskan meliputi '],
+    ['successMeasures', 'Indikator keberhasilan', 'Kemajuan dapat diamati melalui '],
+  ] },
+] as const;
+
+type SpinNeedKey = typeof reportNeedGroups[number]['key'];
+type SpinNeedItem = { label: string; text: string };
+
+export function cleanSpinPunctuation(text: string) {
+  return text.trim().replace(/\.\s*([,;])/g, '$1');
+}
+
+export function spinReportNeeds(report: SpinReport): Array<{ label: string; items: SpinNeedItem[] }> {
+  return reportNeedGroups.map(({ key, label, fields }) => {
+    const saved = report.needDetails?.[key];
+    if (saved?.length) return { label, items: saved };
+    const text = cleanSpinPunctuation(report.summary[key]);
+    // Older reports stored prose and selections together. Recognize known field boundaries.
+    const titles: string[] = fields.map(([, , intro]) => intro);
+    if (key === 'outcome') titles.push('Sasaran pengembangan akan dibahas bersama konsultan');
+    const legacy = text.split(new RegExp('(?<=[.!?])\\s+(?=' + titles.join('|') + ')'));
+    const items = legacy.flatMap(value => value.split(' · ')).filter(Boolean).map(value => {
+      const field = fields.find(([, , intro]) => value.startsWith(intro));
+      return {
+        label: field?.[1] ?? (value.startsWith('Sasaran pengembangan akan dibahas') ? 'Sasaran pengembangan' : 'Keterangan'),
+        text: field ? value.slice(field[2].length) : value,
+      };
+    });
+    return { label, items: items.length ? items : [{ label: 'Keterangan', text: 'Belum disampaikan.' }] };
+  });
+}
+
+function buildSpinNeedDetails(answers: SpinAnswers, corrections?: Partial<Record<SpinNeedKey, string>>, status?: 'confirmed' | 'edited' | 'supplemented') {
+  return Object.fromEntries(reportNeedGroups.map(({ key, fields }) => {
+    const correction = corrections?.[key]?.trim();
+    if (status === 'edited' && correction) return [key, [{ label: 'Keterangan klien', text: cleanSpinPunctuation(correction) }]];
+    const items: SpinNeedItem[] = fields.flatMap(([answerKey, label]) => {
+      if (answerKey === 'desiredOutcome' && answers.outcomeHelp === 'help') {
+        return [{ label, text: 'Akan dirumuskan bersama konsultan.' }];
+      }
+      if (answers[answerKey] == null) return [];
+      const text = cleanSpinPunctuation(spinLabel(SPIN_DEFINITION, answers, answerKey));
+      return text ? [{ label, text }] : [];
+    });
+    if (status === 'supplemented' && correction) items.push({ label: 'Tambahan dari klien', text: cleanSpinPunctuation(correction) });
+    return [key, items];
+  })) as Record<SpinNeedKey, SpinNeedItem[]>;
+}
+
 export function makeSpinExecutiveSummary(summary: SpinReport['summary']) {
   return [summary.problem, summary.impact, summary.outcome].map(section => {
-    const first = section.split(/(?<=[.!?])\s+/)[0]?.trim().replaceAll(';', ',') || '';
-    if (first.length <= 225) return first;
+    const first = cleanSpinPunctuation(section).split(/(?<=[.!?])\s+/)[0]?.replaceAll(';', ',') || '';
+    if (first.length <= 225) return !first || /[.!?…]$/.test(first) ? first : first + '.';
     return first.slice(0, 224).replace(/\s+\S*$/, '') + '\u2026';
   }).filter(Boolean).join(' ');
 }
@@ -98,7 +172,7 @@ function catalogSolution(product: SpinCatalogModule) {
 export function buildSpinReport(input:{id:string;submittedAt:string;company:string;answers:SpinAnswers;summary:{situation:string;problem:string;impact:string;outcome:string};status:'confirmed'|'edited'|'supplemented';selection:ReturnType<typeof buildSpinRecommendationResult>;bookingUrl?:string;executiveSummary?:string;corrections?:Parameters<typeof spinQuestionnairePrograms>[1]}) {
   const {answers:a,selection}=input, rules=spinInternalRules(a,{status:input.status});
   const label=(k:string)=>spinLabel(SPIN_DEFINITION,a,k);
-  const detail = (key: string) => a[key] == null ? '' : label(key).replace(/[.]+$/, '');
+  const detail = (key: string) => a[key] == null ? '' : cleanSpinPunctuation(label(key)).replace(/[.]+$/, '');
   const sentence = (key: string, intro: string) => detail(key) ? intro + detail(key) + '.' : '';
   const paragraph = (...parts: string[]) => parts.filter(Boolean).join(' ');
   const summary = input.status !== 'confirmed' ? input.summary : {
@@ -176,7 +250,7 @@ export function buildSpinReport(input:{id:string;submittedAt:string;company:stri
    const product=SPIN_CATALOG.modules.find(p=>p.code===c.solutionCode)!;
    return { ...catalogSolution(product), evidence: c.fitEvidence.map(e => ({ need: e.answer, objective: e.learningObjective })) };
   };
-  return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary,executiveSummary:input.executiveSummary || makeSpinExecutiveSummary(summary),
+  return {publicReport:SpinReportSchema.parse({version:'spin-report-v3-v1',reference:input.id,issuedAt:input.submittedAt,company:input.company,summary,executiveSummary:input.executiveSummary || makeSpinExecutiveSummary(summary),needDetails:buildSpinNeedDetails(a,input.corrections,input.status),
     snapshot:[['Konteks','role'],['Bidang usaha','industry'],['Kelompok sasaran','audienceGroups'],['Peserta','participantCount'],['Upaya sebelumnya','priorEfforts'],['Hambatan','barriers'],['Konsekuensi yang dikhawatirkan','implications'],['Manfaat prioritas','benefits'],['Ukuran kemajuan','successMeasures']].map(([title,k])=>({label:title,value:label(k)})),
     catalogVersion:SPIN_CATALOG.catalogVersion,dictionaryVersion:SPIN_CATALOG.dictionaryVersion,
     solutions:candidates.map(toSolution),exploration:[...exploration.map(toSolution), ...questionnaireOptions],advisory,investments:[],

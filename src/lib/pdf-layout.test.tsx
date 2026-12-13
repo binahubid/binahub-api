@@ -20,10 +20,12 @@ import type { AssessmentData } from './validations';
 
 type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number }; props?: { render?: unknown }; children?: Node[]; lines?: { string?: string; box: { height: number } }[] };
 const nodes = (n: Node): Node[] => [n, ...(n.children || []).flatMap(nodes)];
+const bufferLinks = (pages: Node[]) => pages.flatMap(nodes).filter(n => n.type === 'LINK').map(n => (n.props as { src?: string })?.src);
 const content = (n: Node): string => [n.value || '', ...(n.children || []).map(content)].join(' ');
 const paragraph = 'Tim menyelaraskan prioritas lintas fungsi, membagi tanggung jawab, dan meninjau bukti penerapan secara berkala. ';
 const form = { name: 'Peserta Sintetis', department: 'People Operations', email: 'sample@example.invalid', company: 'Organisasi Contoh untuk Pengujian PDF', employees: '100 karyawan', challenge: paragraph, answers: {}, locale: 'id' } as AssessmentData;
 const result: AssessmentResult = { scores: { Insights: 78, Lab: 64, Coach: 72, Play: 58, Academy: 69, Works: 55, Impact: 74, overall: 67 }, category: 'Profesional', aiAnalysis: paragraph.repeat(6) + 'AKHIR ANALISIS', scoreInterpretation: paragraph.repeat(2), recommendations: Array.from({ length: 5 }, (_, i) => ({ title: `Prioritas pengembangan ${i + 1}`, description: paragraph.repeat(2) + `AKHIR REKOMENDASI ${i + 1}`, diagnosis: paragraph, priority: 'Tinggi', service: 'BinaWorks' })) };
+const spinExampleLink = 'https://app.example.invalid/discovery/result?id=example&view=indicative#link=example&access=fixture';
 const solution = { code: 'SS-CONTOH', name: 'Program Kolaborasi Tim', competencies: ['Collaboration', 'Communication'], evidence: [{ need: paragraph, objective: paragraph }], outputs: ['Rencana penerapan kerja bersama.'], components: ['Praktik kolaborasi dan refleksi terfasilitasi.'] };
 const spin: SpinReport = { version: 'spin-report-v3-v1', reference: 'SYNTHETIC-REPORT', issuedAt: '2026-11-02T03:00:00Z', company: form.company, summary: { situation: 'Perusahaan manufaktur dengan 100 karyawan. Program ditujukan untuk 30 leader dari tim produksi dan logistik.', problem: 'Pembagian tanggung jawab saat pergantian sif belum jelas. Tim sudah mencoba rapat harian, tetapi kesepakatan tindak lanjut belum tercatat.', impact: 'Pekerjaan sering diulang karena informasi antar-sif berbeda. Perbedaan ini membuat penyelesaian pesanan lebih lambat.', outcome: 'Tim ingin menyepakati cara serah terima pekerjaan dan mencatat tindakan setelah rapat. Kemajuan diukur dari jumlah tugas yang selesai tepat waktu.' }, snapshot: [{ label: 'Konteks', value: paragraph.repeat(2) }], solutions: [solution], investments: [{ name: solution.name, baseAmountIdr: 25000000, duration: '1 hari', capacity: '30 target peserta', included: ['Fasilitasi', 'Bahan pembelajaran'], note: 'Investasi indikatif, dikonfirmasi sebelum pelaksanaan.' }], confirmations: ['Selaraskan sasaran dan jadwal.'], nextStep: 'Diskusi kebutuhan', bookingUrl: null, taxNote: 'Pajak dikonfirmasi terpisah.', disclaimer: 'Rekomendasi awal, bukan penawaran final.' };
 const proposal: ProposalResult = { opening: paragraph.repeat(3), proposedProgram: 'Program Pengembangan Kolaborasi', documentKind: 'commercial', scope: [paragraph, paragraph], selectedSolutions: [{ code: 'SS-CONTOH', name: solution.name, focus: paragraph }], learningObjectives: [paragraph], deliverables: ['Rencana penerapan tim'], nextStep: 'Konfirmasi ruang lingkup bersama BinaHub.', commercialSnapshot: { items: Array.from({ length: 12 }, (_, i) => ({ name: `Komponen program ${i + 1}`, quantity: 1, pricingUnit: 'program', basePrice: 2500000, lineTotal: 2500000 })), subtotal: 30000000, discountPercent: 0, discountAmount: 0, totalBeforeTax: 30000000, currency: 'IDR', validityDays: 14 } };
@@ -106,13 +108,45 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pages.map(content).join(' ')).not.toMatch(/2[.,]500[.,]000|30[.,]000[.,]000/);
   }, 30000);
   it('renders an A4 report with program objectives or a consultation-only result', async () => {
-    const pages = await check('rekomendasi', <SpinPDF report={spin} />, ['Rekomendasi Program', 'Ringkasan Eksekutif', 'Detail Kebutuhan', 'Sasaran pembelajaran', 'Hasil yang dibawa peserta', 'Preliminary Proposal']);
+    const pages = await check('rekomendasi', <SpinPDF report={spin} indicativeUrl={spinExampleLink} />, ['Rekomendasi Program', 'Ringkasan Eksekutif', 'Detail Kebutuhan', 'Sasaran pembelajaran', 'Hasil yang dibawa peserta', 'Preliminary Proposal']);
     expect(pages).toHaveLength(4);
     const copy = pages.map(content).join(' ');
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
+    expect(bufferLinks(pages)).toContain(spinExampleLink);
     const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Konsultasikan dengan tim kami', 'Detail Kebutuhan']);
     expect(noMatch).toHaveLength(3);
+  }, 30000);
+  it('keeps labeled needs and complete catalog options together with long answers', async () => {
+    const long = paragraph.repeat(4).trim();
+    const report: SpinReport = {
+      ...spin,
+      summary: {
+        ...spin.summary,
+        impact: 'Dampak yang dirasakan meliputi Target sulit dicapai.; Kualitas hasil kerja belum konsisten.',
+      },
+      executiveSummary: 'Target sulit dicapai., Kualitas hasil kerja belum konsisten.',
+      needDetails: {
+        problem: [
+          { label: 'Contoh spesifik', text: long },
+          { label: 'Hambatan yang masih dihadapi', text: long },
+        ],
+      },
+      solutions: [{
+        ...solution, evidence: [
+          { need: long, objective: paragraph },
+          { need: 'Prioritas tim. ' + long, objective: paragraph },
+          { need: 'Keputusan tim. ' + long, objective: paragraph },
+        ],
+      }],
+    };
+    const pages = await check('rekomendasi-long', <SpinPDF report={report} indicativeUrl={spinExampleLink} />,
+      ['Contoh spesifik', 'Hambatan yang masih dihadapi', 'Dampak yang dirasakan', 'Target sulit dicapai, Kualitas',
+        'Program Kolaborasi Tim', 'Kaitan dengan Kebutuhan Anda', 'PT Binahub Solusi Transformasi']);
+    const copy = pages.map(content).join(' ');
+    expect(copy).not.toMatch(/\.\s*[,;]/);
+    expect(pages).toHaveLength(4);
+    expect(content(pages[2])).toContain('Keputusan tim.');
   }, 30000);
   it('fits selected Product Knowledge pages with complete catalog details in an A4 report', async () => {
     const codes = ['SS-01', 'SS-27', 'SS-31'];
@@ -125,17 +159,17 @@ describe('Shared BinaHub PDF layout', () => {
     });
     const pages = await check('rekomendasi-product-knowledge', <SpinPDF report={report} />,
       ['Opsi Pengembangan', 'Sasaran pembelajaran', 'Hasil yang dibawa peserta', 'Materi dan aktivitas',
-        'Kompetensi inti', 'Kompetensi pendukung', 'Catatan pelaksanaan', 'Special Program']);
+        'Kompetensi inti', 'Kompetensi pendukung', 'Catatan pelaksanaan']);
     expect(pages).toHaveLength(6);
     for (const code of codes) {
       const product = SPIN_CATALOG.modules.find(item => item.code === code)!;
-      const page = pages.find(item => content(item).includes(code))!;
+      const page = pages.find(item => content(item).includes(product.name))!;
       const text = content(page).replace(/\s+/g, ' ');
       for (const value of [product.name, product.duration, product.capacity, product.note,
         ...product.objectives.map(objective => objective.text), ...product.outputs, ...product.content, ...product.core, ...product.secondary]) {
         if (value) expect(text).toContain(value);
       }
-      expect(text).not.toMatch(/Rp\s*\d|Tarif Harian Standar/);
+      expect(text).not.toMatch(/Rp\s*\d|Tarif Harian Standar|Untuk konsultasi|Special Program|SS-0[1-9]|SS-[1-3][0-9]/);
     }
   }, 30000);
   it('renders the six reviewed slides for a stored consultant offer', async () => {

@@ -86,7 +86,15 @@ describe('SPIN persisted submit → AI → report → PDF → email (synthetic P
   expect(report.executiveSummary).toContain('Keputusan yang lebih jelas');
   expect(mocks.send.mock.calls[0][0].html).toContain('Preliminary Proposal');
   expect(mocks.send.mock.calls[0][0].html).toContain('https://cal.com/binahub/konsultasi-hasil');
-  expect(mocks.send.mock.calls[0][0].attachments[0].content.subarray(0,4).toString()).toBe('%PDF');
+  const email = mocks.send.mock.calls[0][0];
+  expect(email.attachments).toHaveLength(1);
+  expect(email.attachments[0].content.subarray(0,4).toString()).toBe('%PDF');
+  const preliminary = new URL(email.text.match(/Preliminary Proposal: (\S+)/)[1]);
+  expect(preliminary.searchParams.get('id')).toBe(id);
+  expect(preliminary.searchParams.get('view')).toBe('indicative');
+  const access = new URLSearchParams(preliminary.hash.slice(1));
+  expect(access.get('link')).toBeTruthy();
+  expect(access.get('access')).toMatch(/^[0-9a-f]{64}$/);
   expect(JSON.stringify(mocks.ai.mock.calls[0][0])).not.toMatch(/example.invalid|Synthetic participant|Synthetic organization/);
   expect((await processSpinWork(id)).processed).toBe(false);
   expect(mocks.ai).toHaveBeenCalledTimes(3);expect(mocks.send).toHaveBeenCalledOnce();

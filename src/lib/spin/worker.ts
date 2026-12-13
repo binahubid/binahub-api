@@ -24,9 +24,38 @@ export function spinLinkKey(job:string) {
  return createHmac('sha256',process.env.PROPOSAL_LINK_SECRET).update('spin/report-link/v1/'+job).digest('hex');
 }
 const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+function spinResultUrl(origin: string, submissionId: string, linkId: string, key: string) {
+  const url = new URL('/discovery/result', resolvePublicAppUrl(origin));
+  url.searchParams.set('id', submissionId);
+  url.hash = new URLSearchParams({ link: linkId, access: key }).toString();
+  return url.toString();
+}
+
+function spinIndicativeUrl(reportUrl: string) {
+  const url = new URL(reportUrl);
+  url.searchParams.set('view', 'indicative');
+  return url.toString();
+}
+
+export async function spinPDFIndicativeUrl(submissionId: string) {
+  if (!process.env.PROPOSAL_LINK_SECRET || process.env.PROPOSAL_LINK_SECRET.length < 32) return;
+  const { data, error } = await createServerSupabase().from('spin_mail_jobs')
+    .select('id,app_origin,link_hash')
+    .eq('submission_id', submissionId)
+    .eq('status', 'sent')
+    .gt('link_until', new Date().toISOString())
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data?.app_origin || !data.link_hash) return;
+  const key = spinLinkKey(data.id);
+  if (spinHash(key) !== data.link_hash) return;
+  return spinIndicativeUrl(spinResultUrl(data.app_origin, submissionId, data.id, key));
+}
+
 type SpinEmailMode = 'recommendation' | 'consultation' | 'legacy-mapping';
 export function spinEmail(name: string, url: string, bookingUrl = diagnosticBookingUrl(), mode: SpinEmailMode = 'recommendation') {
- const preliminary = url.replace('#', '&view=indicative#');
+ const preliminary = spinIndicativeUrl(url);
  const consultation = mode === 'consultation';
  return renderApprovedOutreachHtml(
   '<h1 style="font-size:25px;color:#0B2C6B;margin:0 0 16px">' +
@@ -81,8 +110,9 @@ export async function processSpinMail(id?:string) {
  try{
   const report=SpinReportSchema.parse(mail.report),key=spinLinkKey(mail.id),hash=spinHash(key);
   if(mail.link_hash&&mail.link_hash!==hash)throw new SpinError('SPIN_SETUP_REQUIRED');
-  const url=mail.app_origin+'/discovery/result?id='+encodeURIComponent(mail.submission_id)+'#link='+mail.id+'&access='+key;
-  const rendered=await renderSpinPDF(report);
+  const url=spinResultUrl(mail.app_origin,mail.submission_id,mail.id,key);
+  const preliminary=spinIndicativeUrl(url);
+  const rendered=await renderSpinPDF(report,preliminary);
   const frozenPDF=await spinRPC('spin_prepare_mail',{p_id:mail.id,p_lease:mail.lease,p_hash:hash,p_pdf:rendered.toString('base64')});
   if(typeof frozenPDF!=='string')throw new Error('LEASE_LOST');
   const pdf=Buffer.from(frozenPDF,'base64');
@@ -94,7 +124,7 @@ export async function processSpinMail(id?:string) {
     : consultationOnly&&!legacy?'consultation':'recommendation';
   const text=mode==='consultation'
     ? 'Yth. Bapak/Ibu '+mail.name+', ringkasan kebutuhan tim Anda terlampir.\nJanji Temu: '+bookingUrl+'\nBaca ringkasan kebutuhan: '+url
-    : 'Yth. Bapak/Ibu '+mail.name+', rekomendasi awal Anda terlampir. Baca rekomendasi: '+url+'\nPreliminary Proposal: '+url.replace('#','&view=indicative#')+'\nJanji Temu: '+bookingUrl;
+    : 'Yth. Bapak/Ibu '+mail.name+', rekomendasi awal Anda terlampir. Baca rekomendasi: '+url+'\nPreliminary Proposal: '+preliminary+'\nJanji Temu: '+bookingUrl;
   const response=await new Resend(process.env.RESEND_API_KEY).emails.send({
    from:mail.from_address,to:mail.recipient,subject:mode==='consultation'
     ? 'Konsultasi kebutuhan pengembangan tim — BinaHub' : 'Rekomendasi pengembangan organisasi Anda — BinaHub',

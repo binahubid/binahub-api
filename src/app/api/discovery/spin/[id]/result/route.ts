@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { SpinKey,spinHash } from '@/lib/spin/intake';
 import { spinBody,spinFailure,spinHeaders,spinJson,spinRPC } from '@/lib/spin/http';
-import { spinRandomKey } from '@/lib/spin/worker';
+import { spinPDFIndicativeUrl, spinRandomKey } from '@/lib/spin/worker';
 import { diagnosticBookingUrl } from '@/lib/diagnostic-booking';
 import { makeSpinIndicativeReport, readSpinReport } from '@/lib/spin/report';
 import { renderSpinPDF } from '@/lib/spin/pdf';
@@ -23,6 +23,9 @@ export async function POST(req:NextRequest,ctx:Context){try{
  return spinJson({success:true,session,report:publicReport(await spinRPC('spin_read_result',{p_id:id,p_session:spinHash(session)}), input.indicative)});
  }
  const report=publicReport(await spinRPC('spin_read_result',{p_id:id,p_session:spinHash(input.session)}), input.action==='indicative');
- if(input.action==='pdf')return new NextResponse(new Uint8Array(await renderSpinPDF(report)),{headers:{...spinHeaders,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="BinaHub-Rekomendasi-Pengembangan.pdf"'}});
+ if(input.action==='pdf'){
+  const indicativeUrl=report.solutions.length||report.exploration?.length ? await spinPDFIndicativeUrl(id) : undefined;
+  return new NextResponse(new Uint8Array(await renderSpinPDF(report,indicativeUrl)),{headers:{...spinHeaders,'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="BinaHub-Rekomendasi-Pengembangan.pdf"'}});
+ }
  return spinJson({success:true,report});
 }catch(e){return spinFailure(e);}}
