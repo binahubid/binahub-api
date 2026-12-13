@@ -81,6 +81,8 @@ const s = StyleSheet.create({
   designNeed: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#E4EDF7',
     borderRadius: 5, paddingHorizontal: 12, paddingVertical: 5 },
   designNeedLabel: { width: 90, color: '#365F85', fontWeight: 700, fontSize: 11 },
+  designContinuation: { position: 'absolute', top: 136, right: margin, color: '#365F85', fontSize: 12, fontWeight: 700, textAlign: 'right' },
+  designReference: { color: '#526E8A', fontSize: 10.75, fontWeight: 600 },
   designNeedText: { flex: 1, color: navy, fontWeight: 600, fontSize: 12.25 },
   designRow: { borderBottomWidth: .65, borderBottomColor: line, paddingTop: 5, paddingBottom: 3 },
   designProgram: { color: navy, fontWeight: 700, fontSize: 15, marginLeft: 12, marginBottom: 2 },
@@ -110,8 +112,9 @@ function Footer() {
   </View>;
 }
 
-function Section({ data, title, table, program, children }: {
-  data: DeliveryData; title: string; table?: { labels: Row; widths: number[] }; program?: string; children: React.ReactNode;
+function Section({ data, title, table, program, sharedNeed, children }: {
+  data: DeliveryData; title: string; table?: { labels: Row; widths: number[] }; program?: string;
+  sharedNeed?: boolean; children: React.ReactNode;
 }) {
   const headerName = data.company.length > 115 ? data.company.slice(0, 112) + '…' : data.company;
   return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: 169 } : program ? { paddingTop: 164 } : {}]}>
@@ -119,6 +122,8 @@ function Section({ data, title, table, program, children }: {
     <Text fixed style={s.heading}>{title}</Text>
     {program && <Text fixed style={{ position: 'absolute', top: 134, left: margin, color: '#365F85',
       fontSize: 16, fontWeight: 600 }}>{program}</Text>}
+    {sharedNeed && <Text fixed style={s.designContinuation} render={({ subPageNumber }) =>
+      subPageNumber > 1 ? 'Lanjutan untuk kebutuhan klien yang sama' : ''} />}
     {table && <View fixed style={[s.matrixHeader, { overflow: 'hidden' }]}>
       <Image {...{ alt: '' }} src={getArt('measurement')} style={s.art} />
       {table.labels.map((label,index) => <Text key={label} style={{ width: table.widths[index],
@@ -168,7 +173,7 @@ function ProgramPoints({ label, items, result = false }: { label: string; items:
   </View>;
 }
 
-function ProgramDesignRows({ rows }: { rows: ProgramDesign[] }) {
+function groupProgramDesign(rows: ProgramDesign[]) {
   const groups = new Map<string, ProgramDesign[]>();
   for (const row of rows) {
     const need = row.need.trim().replace(/\s+/g, ' ');
@@ -176,16 +181,25 @@ function ProgramDesignRows({ rows }: { rows: ProgramDesign[] }) {
     related.push(row);
     groups.set(need, related);
   }
-  return <>{Array.from(groups, ([need, related]) => related.map((row, index) => {
+  return Array.from(groups);
+}
+
+function ProgramDesignRows({ groups }: { groups: ReturnType<typeof groupProgramDesign> }) {
+  const showReferences = groups.length > 1 && groups.some(([, related]) => related.length > 1);
+  return <>{groups.map(([need, related], groupIndex) => related.map((row, index) => {
+    const reference = showReferences ? 'Kebutuhan ' + (groupIndex + 1) : null;
+    const continuation = reference ? '  ·  Lanjutan ' + reference.toLowerCase() : '';
     const longestColumn = Math.max(...[row.activities, row.outcomes]
       .map(items => items.reduce((lines, item) => lines + Math.max(1, Math.ceil(item.length / 48)), 0)));
     return <View key={need + '-' + index} wrap={longestColumn > 13 || (index === 0 && need.length > 280)}>
       {index === 0 && <View style={s.designNeed} wrap={false} minPresenceAhead={45}>
-        <Text style={s.designNeedLabel}>Kebutuhan klien</Text>
+        <Text style={s.designNeedLabel}>{reference ?? 'Kebutuhan klien'}</Text>
         <Text style={s.designNeedText}>{need}</Text>
       </View>}
       <View style={s.designRow}>
-        <Text style={s.designProgram} minPresenceAhead={42}>{row.program}</Text>
+        <Text style={s.designProgram} minPresenceAhead={42}>
+          {row.program}{index > 0 && continuation && <Text style={s.designReference}>{continuation}</Text>}
+        </Text>
         <View style={s.designColumns}>
           <ProgramPoints label="Aktivitas program" items={row.activities} />
           <ProgramPoints label="Hasil yang dituju" items={row.outcomes} result />
@@ -200,6 +214,7 @@ const measurementTable = { labels: ['Indikator', 'Cara ukur', 'Waktu tinjau usul
 export function buildDeliverySlides(data: DeliveryData) {
   const title = 'Penawaran Pelaksanaan';
   const program = data.programs.length === 1 ? data.programs[0] : `${data.programs.length} program pengembangan`;
+  const designGroups = groupProgramDesign(data.design);
   const range = /^(\d{1,2})\s*[-–]\s*(\d{1,2})\s+\p{L}+(?:\s+\d{4})?$/u.exec(data.schedule?.trim() || '');
   const start = Number(range?.[1]), end = Number(range?.[2]);
   const dates = start >= 1 && end <= 31 && end > start && end - start < 8
@@ -252,8 +267,8 @@ export function buildDeliverySlides(data: DeliveryData) {
       </View>
     </Section>
 
-    <Section data={data} title="Desain Program" program={program}>
-      <ProgramDesignRows rows={data.design} />
+    <Section data={data} title="Desain Program" program={program} sharedNeed={designGroups.length === 1}>
+      <ProgramDesignRows groups={designGroups} />
     </Section>
 
     <Section data={data} title="Ruang Lingkup dan Jadwal">

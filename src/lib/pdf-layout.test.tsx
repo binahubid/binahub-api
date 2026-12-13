@@ -229,6 +229,10 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pageText.filter(text => text.includes('Pengukuran Keberhasilan'))).toHaveLength(1);
     expect(pageText.filter(text => text.includes('Investasi dan Langkah Berikutnya'))).toHaveLength(1);
     const design = pageText.filter(text => text.includes('Desain Program'));
+    const continuation = 'Lanjutan untuk kebutuhan klien yang sama';
+    expect(design).toHaveLength(2);
+    expect(design[0]).not.toContain(continuation);
+    expect(design[1].split(continuation)).toHaveLength(2);
     expect(design.join(' ').split('Tim perlu memperkuat komunikasi dengan pelanggan.')).toHaveLength(2);
     for (const program of programs) {
       const page = design.find(text => text.includes(program.name));
@@ -238,6 +242,15 @@ describe('Shared BinaHub PDF layout', () => {
       const body = (page.children ?? []).filter(node => !node.props?.fixed).map(content).join(' ').trim();
       expect(body).not.toBe('');
     }
+
+    const mixed = () => consultantProposalDocument({
+      ...deliveryFixture,
+      summary: { ...deliveryFixture.summary, problem: 'Kepercayaan dan koordinasi lintas divisi perlu diperkuat.' },
+      programs: [...deliveryFixture.programs, ...programs],
+    }, deliveryId);
+    const mixedPages = await check('proposal-penawaran-kebutuhan-berbeda', React.createElement(mixed),
+      ['Kebutuhan 1', 'Kebutuhan 4', 'Lanjutan kebutuhan 4']);
+    expect(mixedPages.map(content).join(' ')).not.toContain(continuation);
   }, 30000);
   it('fits a long consultant offer while retaining all catalog options, scope and line items', async () => {
     const company = 'Perusahaan Contoh Pengembangan Organisasi ' + 'Nusantara Mandiri '.repeat(5).trim();
