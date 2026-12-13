@@ -225,15 +225,17 @@ describe('Shared BinaHub PDF layout', () => {
       'Ringkasan Eksekutif', 'Kondisi awal', 'Target keberhasilan', 'Konsumsi makan siang', 'Rp817.500.000', 'agar kami dapat melanjutkan persiapan program.',
     ]);
     const pageText = pages.map(page => content(page).replace(/\s+/g, ' '));
-    expect(pages.length).toBeLessThanOrEqual(7);
+    expect(pages).toHaveLength(8);
     expect(pageText.filter(text => text.includes('Ringkasan Eksekutif'))).toHaveLength(1);
     expect(pageText.filter(text => text.includes('Pengukuran Keberhasilan'))).toHaveLength(1);
     expect(pageText.filter(text => text.includes('Investasi dan Langkah Berikutnya'))).toHaveLength(1);
+    const designPages = pages.filter(page => content(page).includes('Desain Program'));
+    expect(designPages.every(page => (page.style?.fontSize ?? 0) >= 16)).toBe(true);
     const design = pageText.filter(text => text.includes('Desain Program'));
     const continuation = 'Lanjutan untuk kebutuhan klien yang sama';
-    expect(design).toHaveLength(2);
+    expect(design).toHaveLength(programs.length);
     expect(design[0]).not.toContain(continuation);
-    expect(design[1].split(continuation)).toHaveLength(2);
+    expect(design.slice(1).every(text => text.split(continuation).length === 2)).toBe(true);
     expect(design.join(' ').split('Tim perlu memperkuat komunikasi dengan pelanggan.')).toHaveLength(2);
     for (const program of programs) {
       const page = design.find(text => text.includes(program.name));
@@ -251,9 +253,19 @@ describe('Shared BinaHub PDF layout', () => {
     }, deliveryId);
     const mixedPages = await check('proposal-penawaran-kebutuhan-berbeda', React.createElement(mixed),
       ['Kebutuhan 1', 'Kebutuhan 4', 'Lanjutan kebutuhan 4']);
+    const mixedDesign = mixedPages.filter(page => content(page).includes('Desain Program'));
+    expect(mixedDesign).toHaveLength(programs.length + 1);
+    const teamPage = content(mixedDesign[0]);
+    for (const topic of ['Team Building', 'Kepercayaan antardivisi', 'Koordinasi kerja', 'Perbedaan sudut pandang']) {
+      expect(teamPage).toContain(topic);
+    }
     expect(mixedPages.map(content).join(' ')).not.toContain(continuation);
   }, 30000);
   it('fits a long consultant offer while retaining all catalog options, scope and line items', async () => {
+    const catalog = [...SPIN_CATALOG.modules];
+    const [longest] = catalog.splice(catalog.findIndex(program => program.code === 'SS-32'), 1);
+    catalog.unshift(longest);
+    const challenge = paragraph.repeat(3).slice(0, 279).trimEnd() + ' AKHIR KEBUTUHAN';
     const company = 'Perusahaan Contoh Pengembangan Organisasi ' + 'Nusantara Mandiri '.repeat(5).trim();
     const report = () => consultantProposalDocument({
       ...deliveryFixture, company,
@@ -264,9 +276,9 @@ describe('Shared BinaHub PDF layout', () => {
       scopeNote: (paragraph + '\n').repeat(25) + 'AKHIR RUANG LINGKUP',
       nextStep: paragraph.repeat(3) + 'AKHIR LANGKAH BERIKUTNYA',
       summary: { ...spin.summary, problem: 'Konsistensi pengalaman pelanggan masih perlu diperkuat.', outcome: 'Layanan konsisten.' },
-      clientNeeds: { challenge: 'Konsistensi pengalaman pelanggan perlu diperkuat.', example: 'Contoh kebutuhan yang telah dicatat.',
+      clientNeeds: { challenge, example: 'Contoh kebutuhan yang telah dicatat.',
         goal: 'Koordinasi dan kualitas layanan lebih konsisten.', measures: ['M2','M5'], measureDetail: 'Penyelesaian keluhan pelanggan' },
-      programs: SPIN_CATALOG.modules.map(program => ({ name: program.name, code: program.code,
+      programs: catalog.map(program => ({ name: program.name, code: program.code,
         objectives: program.objectives.map(objective => objective.text), components: program.content,
         outputs: program.outputs, capacity: program.capacity, dailyRate: null, total: 123450000,
         priceBasis: 'Nilai penawaran sesuai ruang lingkup program.' })),
@@ -284,8 +296,22 @@ describe('Shared BinaHub PDF layout', () => {
     expect(pages.length).toBeGreaterThan(6);
     expect(content(pages[1])).toContain('Ringkasan Eksekutif');
     expect(content(pages[0])).toContain('Penerima Contoh');
-    const text = pages.map(content).join(' ').replace(/\s+/g, ' ');
-    for (const program of SPIN_CATALOG.modules) expect(text).toContain(program.name);
+    const designPages = pages.filter(page => content(page).includes('Desain Program'));
+    expect(designPages).toHaveLength(SPIN_CATALOG.modules.length);
+    expect(content(designPages[0])).toContain('AKHIR KEBUTUHAN');
+    for (const [index, program] of catalog.entries()) {
+      const page = designPages[index];
+      const pageText = content(page).replace(/\s+/g, ' ');
+      expect(pageText).toContain(program.name);
+      for (const item of [...program.content, ...program.outputs]) {
+        const display = item.replace(/(?:\.\s*)?;\s*/g, '. ').replace(/\s*·\s*/g, ' ').trim();
+        expect(pageText).toContain(display);
+      }
+      expect(page.style?.fontSize, program.code + ' body font size').toBeGreaterThan(12.25);
+      for (const block of page.children?.filter(node => !node.props?.fixed) ?? []) {
+        expect(block.box.top + block.box.height, program.code + ' stays above the footer').toBeLessThanOrEqual(496);
+      }
+    }
     for (const [i,page] of pages.entries()) {
       const fixedFooter=nodes(page).find(node => node.props?.render && content(node).includes(`${i+1} / ${pages.length}`));
       expect(fixedFooter).toBeDefined();

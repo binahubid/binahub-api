@@ -95,19 +95,18 @@ export function deliveryProposalContent(proposal: ProposalSnapshot) {
   const exampleText = example && example !== challenge && !teamCase ? sentence(example) : "";
   const firstOutput = programs[0]?.outputs?.[0] || programs[0]?.objectives?.[0];
   const agreedGoal = goal && !/^(?:belum ditentukan|sasaran awal perlu dibahas)/i.test(goal) ? sentence(goal) : "";
-  const design = programs.flatMap(program => {
-    if (teamCase && program.code === "SS-11") {
-      return teamRows.map(({ design: [need, activity, outcome] }) => ({
-        need, program: program.name, activities: [activity], outcomes: [outcome],
-      }));
-    }
-    return [{
-      need: displayChallenge,
-      program: program.name,
-      activities: (program.components?.length ? program.components : program.objectives).map(displayText).filter(Boolean),
-      outcomes: (program.outputs ?? []).map(displayText).filter(Boolean),
-    }];
-  });
+  const design = programs.map(program => ({
+    program: program.name,
+    topics: teamCase && program.code === "SS-11"
+      ? teamRows.map(({ design: [need, activity, outcome] }) => ({
+        need, activities: [activity], outcomes: [outcome],
+      }))
+      : [{
+        need: displayChallenge,
+        activities: (program.components?.length ? program.components : program.objectives).map(displayText).filter(Boolean),
+        outcomes: (program.outputs ?? []).map(displayText).filter(Boolean),
+      }],
+  }));
   const measurement = teamCase ? teamRows.map(row => row.measure) : selectedMeasures.flatMap(code => {
     const row = measures[code];
     if (!row) return [];

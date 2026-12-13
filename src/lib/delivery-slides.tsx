@@ -5,7 +5,8 @@ import { getArt, slideDate } from './pdf-slide';
 import { proposalFont } from './proposal-cover';
 
 type Row = [string, string, string];
-type ProgramDesign = { need: string; program: string; activities: string[]; outcomes: string[] };
+type DesignTopic = { need: string; activities: string[]; outcomes: string[] };
+type ProgramDesign = { program: string; topics: DesignTopic[] };
 type DeliveryData = {
   company: string;
   contact: string;
@@ -78,20 +79,21 @@ const s = StyleSheet.create({
   matrixText: { fontSize: 12.25 },
   matrixStrong: { fontSize: 12.25, fontWeight: 700, color: navy },
   matrixOutcome: { backgroundColor: '#EDF3F9' },
-  designNeed: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#E4EDF7',
-    borderRadius: 5, paddingHorizontal: 12, paddingVertical: 5 },
-  designNeedLabel: { width: 90, color: '#365F85', fontWeight: 700, fontSize: 11 },
-  designContinuation: { position: 'absolute', top: 136, right: margin, color: '#365F85', fontSize: 12, fontWeight: 700, textAlign: 'right' },
-  designReference: { color: '#526E8A', fontSize: 10.75, fontWeight: 600 },
-  designNeedText: { flex: 1, color: navy, fontWeight: 600, fontSize: 12.25 },
-  designRow: { borderBottomWidth: .65, borderBottomColor: line, paddingTop: 5, paddingBottom: 3 },
-  designProgram: { color: navy, fontWeight: 700, fontSize: 15, marginLeft: 12, marginBottom: 2 },
-  designColumns: { flexDirection: 'row' },
-  designColumn: { flex: 1, paddingHorizontal: 12, paddingTop: 3, paddingBottom: 2 },
-  designColumnLabel: { color: navy, fontWeight: 700, fontSize: 10.75, marginBottom: 2 },
-  designPoint: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 1.5 },
-  designMarker: { width: 10, flexShrink: 0, color: '#496681', fontSize: 12.25 },
-  designPointText: { flex: 1, fontSize: 12.25 },
+  designPage: { minHeight: 540, maxHeight: 540, paddingTop: 92 },
+  designTitle: { color: navy, fontWeight: 700, fontSize: 36, marginBottom: 12 },
+  designSection: { color: '#365F85', fontWeight: 700, fontSize: 12, marginBottom: 3 },
+  designNeed: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, backgroundColor: '#E4EDF7',
+    borderRadius: 5, paddingHorizontal: 12, paddingVertical: 6 },
+  designNeedLabel: { width: 102, flexShrink: 0, color: '#365F85', fontWeight: 700, fontSize: 12 },
+  designNeedText: { flex: 1, color: navy, fontWeight: 600 },
+  designContinuation: { color: '#365F85', fontWeight: 700, fontSize: 12 },
+  designTopic: { marginBottom: 5 },
+  designColumns: { flexDirection: 'row', gap: 16 },
+  designColumn: { paddingHorizontal: 12, paddingTop: 7, paddingBottom: 4 },
+  designColumnLabel: { color: navy, fontWeight: 700, fontSize: 13, marginBottom: 5 },
+  designPoint: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 2 },
+  designMarker: { width: 13, flexShrink: 0, color: '#496681' },
+  designPointText: { flex: 1 },
   measurementNote: { flex: 1, paddingVertical: 11, paddingHorizontal: 13, borderRadius: 5, borderWidth: .6 },
   baselineNote: { backgroundColor: '#F7EDDE', borderColor: '#E7D7BD' },
   baselineTitle: { color: '#714E20' },
@@ -112,18 +114,17 @@ function Footer() {
   </View>;
 }
 
-function Section({ data, title, table, program, sharedNeed, children }: {
-  data: DeliveryData; title: string; table?: { labels: Row; widths: number[] }; program?: string;
-  sharedNeed?: boolean; children: React.ReactNode;
+function SlideHeader({ company }: { company: string }) {
+  const headerName = company.length > 115 ? company.slice(0, 112) + '…' : company;
+  return <View fixed style={s.header}><PDFBrand /><Text style={s.headerName}>{headerName}</Text></View>;
+}
+
+function Section({ data, title, table, children }: {
+  data: DeliveryData; title: string; table?: { labels: Row; widths: number[] }; children: React.ReactNode;
 }) {
-  const headerName = data.company.length > 115 ? data.company.slice(0, 112) + '…' : data.company;
-  return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: 169 } : program ? { paddingTop: 164 } : {}]}>
-    <View fixed style={s.header}><PDFBrand /><Text style={s.headerName}>{headerName}</Text></View>
+  return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: 169 } : {}]}>
+    <SlideHeader company={data.company} />
     <Text fixed style={s.heading}>{title}</Text>
-    {program && <Text fixed style={{ position: 'absolute', top: 134, left: margin, color: '#365F85',
-      fontSize: 16, fontWeight: 600 }}>{program}</Text>}
-    {sharedNeed && <Text fixed style={s.designContinuation} render={({ subPageNumber }) =>
-      subPageNumber > 1 ? 'Lanjutan untuk kebutuhan klien yang sama' : ''} />}
     {table && <View fixed style={[s.matrixHeader, { overflow: 'hidden' }]}>
       <Image {...{ alt: '' }} src={getArt('measurement')} style={s.art} />
       {table.labels.map((label,index) => <Text key={label} style={{ width: table.widths[index],
@@ -163,50 +164,101 @@ function MeasurementRows({ rows, widths }: { rows: Row[]; widths: number[] }) {
   )}</>;
 }
 
-function ProgramPoints({ label, items, result = false }: { label: string; items: string[]; result?: boolean }) {
-  return <View style={result ? [s.designColumn, s.matrixOutcome] : s.designColumn}>
-    <Text style={s.designColumnLabel} minPresenceAhead={16}>{label}</Text>
+function ProgramPoints({ label, items, width, result = false }: { label?: string; items: string[]; width: number; result?: boolean }) {
+  return <View style={[s.designColumn, { width }, result ? s.matrixOutcome : {}]}>
+    {label && <Text style={s.designColumnLabel}>{label}</Text>}
     {items.length ? items.map((item, index) => <View key={index} style={s.designPoint} wrap={false}>
       <Text style={s.designMarker}>•</Text>
       <Text style={s.designPointText}>{item}</Text>
-    </View>) : <Text style={s.matrixText}>{pending}</Text>}
+    </View>) : <Text>{pending}</Text>}
   </View>;
 }
 
-function groupProgramDesign(rows: ProgramDesign[]) {
-  const groups = new Map<string, ProgramDesign[]>();
-  for (const row of rows) {
-    const need = row.need.trim().replace(/\s+/g, ' ');
-    const related = groups.get(need) ?? [];
-    related.push(row);
-    groups.set(need, related);
-  }
-  return Array.from(groups);
+function referenceDesignNeeds(design: ProgramDesign[]) {
+  const needKey = (need: string) => need.trim().replace(/\s+/g, ' ');
+  const needs = design.flatMap(program => program.topics.map(topic => needKey(topic.need)));
+  const distinct = new Set(needs);
+  const useNumbers = distinct.size > 1 && distinct.size < needs.length;
+  const seen = new Map<string, number>();
+  return design.map(program => ({
+    ...program,
+    topics: program.topics.map(topic => {
+      const key = needKey(topic.need);
+      const previous = seen.get(key);
+      if (previous) return { ...topic, need: '', label: useNumbers
+        ? 'Lanjutan kebutuhan ' + previous : 'Lanjutan untuk kebutuhan klien yang sama' };
+      const number = seen.size + 1;
+      seen.set(key, number);
+      return { ...topic, label: useNumbers ? 'Kebutuhan ' + number : 'Kebutuhan klien' };
+    }),
+  }));
 }
 
-function ProgramDesignRows({ groups }: { groups: ReturnType<typeof groupProgramDesign> }) {
-  const showReferences = groups.length > 1 && groups.some(([, related]) => related.length > 1);
-  return <>{groups.map(([need, related], groupIndex) => related.map((row, index) => {
-    const reference = showReferences ? 'Kebutuhan ' + (groupIndex + 1) : null;
-    const continuation = reference ? '  ·  Lanjutan ' + reference.toLowerCase() : '';
-    const longestColumn = Math.max(...[row.activities, row.outcomes]
-      .map(items => items.reduce((lines, item) => lines + Math.max(1, Math.ceil(item.length / 48)), 0)));
-    return <View key={need + '-' + index} wrap={longestColumn > 13 || (index === 0 && need.length > 280)}>
-      {index === 0 && <View style={s.designNeed} wrap={false} minPresenceAhead={45}>
-        <Text style={s.designNeedLabel}>{reference ?? 'Kebutuhan klien'}</Text>
-        <Text style={s.designNeedText}>{need}</Text>
-      </View>}
-      <View style={s.designRow}>
-        <Text style={s.designProgram} minPresenceAhead={42}>
-          {row.program}{index > 0 && continuation && <Text style={s.designReference}>{continuation}</Text>}
-        </Text>
-        <View style={s.designColumns}>
-          <ProgramPoints label="Aktivitas program" items={row.activities} />
-          <ProgramPoints label="Hasil yang dituju" items={row.outcomes} result />
-        </View>
+type ReferencedProgram = ReturnType<typeof referenceDesignNeeds>[number];
+
+function estimatedLines(text: string, width: number, size: number) {
+  // Reserve extra width for wide glyphs and keep word boundaries in the sizing estimate.
+  const capacity = Math.floor(width / (size * .52));
+  let lines = 1;
+  let used = 0;
+  for (const word of text.trim().split(/\s+/)) {
+    const length = [...word].length;
+    if (used && used + length + 1 > capacity) {
+      lines++;
+      used = 0;
+    }
+    lines += Math.max(0, Math.ceil(length / capacity) - 1);
+    used = used ? used + length + 1 : length % capacity || Math.min(length, capacity);
+  }
+  return lines;
+}
+
+function programLayout(program: ReferencedProgram) {
+  const titleSize = program.program.length > 43 ? 29 : 36;
+  const width = 960 - 2 * margin;
+  const titleHeight = estimatedLines(program.program, width, titleSize) * titleSize * 1.27;
+  const columns = width - 16;
+  const options = [407, 465, 349, 500, 314, 530, 284];
+  const heights = (size: number, leftWidth: number) => program.topics.reduce((height, topic, index) => {
+    const needHeight = Math.max(16, topic.need ? estimatedLines(topic.need, width - 138, size) * size * 1.27 : 16);
+    const listHeight = (list: string[], width: number) => list.length
+      ? list.reduce((sum, item) => sum + estimatedLines(item, width - 37, size) * size * 1.27 + 2, 0)
+      : size * 1.27;
+    return height + needHeight + 28 + (index === 0 ? 22 : 0)
+      + Math.max(listHeight(topic.activities, leftWidth), listHeight(topic.outcomes, columns - leftWidth));
+  }, 122 + titleHeight);
+
+  for (const fontSize of [18, 17, 16, 15, 14, 13, 12]) {
+    const leftWidth = options.find(width => heights(fontSize, width) <= 493);
+    if (leftWidth) return { fontSize, titleSize, leftWidth, rightWidth: columns - leftWidth };
+  }
+  // Older snapshots can contain more text than current catalog descriptions.
+  const leftWidth = options.reduce((best, next) => heights(12, next) < heights(12, best) ? next : best);
+  let fontSize = 12;
+  while (heights(fontSize, leftWidth) > 493 && fontSize > 2) fontSize *= .9;
+  return { fontSize, titleSize, leftWidth, rightWidth: columns - leftWidth };
+}
+
+function ProgramDesignPage({ company, program }: { company: string; program: ReferencedProgram }) {
+  const { fontSize, titleSize, leftWidth, rightWidth } = programLayout(program);
+  return <Page size={[960, 540]} wrap={false} style={[s.page, s.designPage, { fontSize }]}>
+    <SlideHeader company={company} />
+    <Text style={s.designSection}>Desain Program</Text>
+    <Text style={[s.designTitle, { fontSize: titleSize }]}>{program.program}</Text>
+    {program.topics.map((topic, index) => <View key={index} style={s.designTopic}>
+      <View style={s.designNeed}>
+        {topic.need ? <>
+          <Text style={s.designNeedLabel}>{topic.label}</Text>
+          <Text style={s.designNeedText}>{topic.need}</Text>
+        </> : <Text style={s.designContinuation}>{topic.label}</Text>}
       </View>
-    </View>;
-  }))}</>;
+      <View style={s.designColumns}>
+        <ProgramPoints label={index === 0 ? 'Aktivitas program' : undefined} items={topic.activities} width={leftWidth} />
+        <ProgramPoints label={index === 0 ? 'Hasil yang dituju' : undefined} items={topic.outcomes} width={rightWidth} result />
+      </View>
+    </View>)}
+    <Footer />
+  </Page>;
 }
 
 const measurementTable = { labels: ['Indikator', 'Cara ukur', 'Waktu tinjau usulan'] as [string, string, string], widths: [224, 377, 229] };
@@ -214,7 +266,7 @@ const measurementTable = { labels: ['Indikator', 'Cara ukur', 'Waktu tinjau usul
 export function buildDeliverySlides(data: DeliveryData) {
   const title = 'Penawaran Pelaksanaan';
   const program = data.programs.length === 1 ? data.programs[0] : `${data.programs.length} program pengembangan`;
-  const designGroups = groupProgramDesign(data.design);
+  const designPages = referenceDesignNeeds(data.design);
   const range = /^(\d{1,2})\s*[-–]\s*(\d{1,2})\s+\p{L}+(?:\s+\d{4})?$/u.exec(data.schedule?.trim() || '');
   const start = Number(range?.[1]), end = Number(range?.[2]);
   const dates = start >= 1 && end <= 31 && end > start && end - start < 8
@@ -267,9 +319,7 @@ export function buildDeliverySlides(data: DeliveryData) {
       </View>
     </Section>
 
-    <Section data={data} title="Desain Program" program={program} sharedNeed={designGroups.length === 1}>
-      <ProgramDesignRows groups={designGroups} />
-    </Section>
+    {designPages.map((item, index) => <ProgramDesignPage key={index} company={data.company} program={item} />)}
 
     <Section data={data} title="Ruang Lingkup dan Jadwal">
       <View style={s.layout}>
