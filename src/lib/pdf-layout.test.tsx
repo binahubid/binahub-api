@@ -18,7 +18,7 @@ import { buildTbosProgramReport, TBOS_REPORT_DIMENSIONS } from './tbos-report-da
 import type { AssessmentResult, ProposalResult } from './pdf-service';
 import type { AssessmentData } from './validations';
 
-type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number }; props?: { render?: unknown }; children?: Node[]; lines?: { string?: string; box: { height: number } }[] };
+type Node = { type: string; value?: string; box: { top: number; left: number; height: number; width: number }; style?: { fontSize?: number; lineHeight?: number }; props?: { render?: unknown; fixed?: boolean }; children?: Node[]; lines?: { string?: string; box: { height: number } }[] };
 const nodes = (n: Node): Node[] => [n, ...(n.children || []).flatMap(nodes)];
 const bufferLinks = (pages: Node[]) => pages.flatMap(nodes).filter(n => n.type === 'LINK').map(n => (n.props as { src?: string })?.src);
 const content = (n: Node): string => [n.value || '', ...(n.children || []).map(content)].join(' ');
@@ -199,6 +199,42 @@ describe('Shared BinaHub PDF layout', () => {
     expect(content(pages[4])).toContain(successTarget);
     expect(pages.map(content).join(' ')).not.toMatch(/30 peserta dalam tarif dasar|pajak|termin pembayaran/i);
   }, 30000);
+  it('keeps a three-program offer readable with real-length form fields', async () => {
+    const baseline = paragraph.repeat(3).trim();
+    const successTarget = paragraph;
+    const programs = ['SS-04', 'SS-05', 'SS-28'].map(code => {
+      const item = SPIN_CATALOG.modules.find(program => program.code === code)!;
+      return {
+        code, name: item.name, objectives: item.objectives.map(objective => objective.text),
+        components: item.content, outputs: item.outputs, capacity: item.capacity, dailyRate: 25000000,
+        total: 270000000, priceBasis: '(Rp25.000.000 + 20 peserta × Rp1.000.000) × 6 hari',
+      };
+    });
+    const report = () => consultantProposalDocument({
+      ...deliveryFixture, days: 6, programs, baseline, successTarget,
+      clientNeeds: { challenge: 'Tim perlu memperkuat komunikasi dengan pelanggan.', example: baseline, goal: '',
+        measures: ['M2','M5'], measureDetail: 'Rasio tindak lanjut, penyelesaian keluhan, konsistensi kualitas layanan, dan umpan balik pelanggan.' },
+      additionalComponents: [{ name: 'Konsumsi makan siang', amountIdr: 7500000 }],
+      total: 817500000,
+    }, deliveryId);
+    const pages = await check('proposal-penawaran-tiga-program', React.createElement(report), [
+      'Ringkasan Eksekutif', 'Kondisi awal', 'Target keberhasilan', 'Konsumsi makan siang', 'Rp817.500.000', 'menyiapkan SKP.',
+    ]);
+    const pageText = pages.map(page => content(page).replace(/\s+/g, ' '));
+    expect(pages.length).toBeLessThanOrEqual(7);
+    expect(pageText.filter(text => text.includes('Ringkasan Eksekutif'))).toHaveLength(1);
+    expect(pageText.filter(text => text.includes('Pengukuran Keberhasilan'))).toHaveLength(1);
+    expect(pageText.filter(text => text.includes('Investasi dan Langkah Berikutnya'))).toHaveLength(1);
+    const design = pageText.filter(text => text.includes('Desain Program'));
+    for (const program of programs) {
+      const page = design.find(text => text.includes(program.name));
+      for (const item of [...program.components, ...program.outputs]) expect(page).toContain(item);
+    }
+    for (const page of pages) {
+      const body = (page.children ?? []).filter(node => !node.props?.fixed).map(content).join(' ').trim();
+      expect(body).not.toBe('');
+    }
+  }, 30000);
   it('fits a long consultant offer while retaining all catalog options, scope and line items', async () => {
     const company = 'Perusahaan Contoh Pengembangan Organisasi ' + 'Nusantara Mandiri '.repeat(5).trim();
     const report = () => consultantProposalDocument({
@@ -236,7 +272,8 @@ describe('Shared BinaHub PDF layout', () => {
       const fixedFooter=nodes(page).find(node => node.props?.render && content(node).includes(`${i+1} / ${pages.length}`));
       expect(fixedFooter).toBeDefined();
       expect(page.box.height).toBeCloseTo(540, 1);
-      expect(content(page).trim().length).toBeGreaterThan(45);
+      const body = (page.children ?? []).filter(node => !node.props?.fixed).map(content).join(' ').trim();
+      expect(body, 'page ' + (i + 1) + ' has substantive content').not.toBe('');
     }
   }, 60000);
   it('preserves a long questionnaire answer across pages', async () => {

@@ -41,11 +41,11 @@ const wash = '#E8EFF7';
 const margin = 65;
 const pending = 'Belum disepakati';
 const s = StyleSheet.create({
-  page: { backgroundColor: paper, fontFamily: proposalFont, color: body, fontSize: 14, paddingHorizontal: margin, paddingTop: 164, paddingBottom: 54 },
+  page: { backgroundColor: paper, fontFamily: proposalFont, color: body, fontSize: 14, paddingHorizontal: margin, paddingTop: 148, paddingBottom: 44 },
   cover: { backgroundColor: '#F8F6F1', paddingTop: 33, height: 540 },
   header: { position: 'absolute', top: 32, left: margin, right: margin, height: 50, borderBottomWidth: .7, borderBottomColor: line, flexDirection: 'row', justifyContent: 'space-between' },
   headerName: { maxWidth: 410, marginTop: 4, color: muted, fontSize: 10, textAlign: 'right' },
-  heading: { position: 'absolute', left: margin, right: margin, top: 97, fontSize: 40, fontWeight: 700, color: navy },
+  heading: { position: 'absolute', left: margin, right: margin, top: 87, fontSize: 37, fontWeight: 700, color: navy },
   footer: { position: 'absolute', bottom: 16, left: margin, right: margin, borderTopWidth: .7, borderTopColor: line, paddingTop: 8, flexDirection: 'row', justifyContent: 'space-between', fontSize: 9, color: muted },
   coverTitle: { color: navy, fontSize: 64, fontWeight: 700 },
   coverPrograms: { color: '#365F85', fontSize: 23, fontWeight: 600, marginTop: 9, maxWidth: 500 },
@@ -54,7 +54,7 @@ const s = StyleSheet.create({
   coverMeta: { fontSize: 10, color: muted, textAlign: 'right' },
   layout: { flexDirection: 'row', alignItems: 'flex-start', gap: 27 },
   main: { flex: 1 },
-  side: { width: 325 },
+  side: { width: 302 },
   group: { marginBottom: 13 },
   rule: { borderBottomWidth: .7, borderBottomColor: line, paddingBottom: 13, marginBottom: 13 },
   label: { color: gold, fontSize: 11.5, fontWeight: 700, marginBottom: 6 },
@@ -71,9 +71,9 @@ const s = StyleSheet.create({
   stat: { flex: 1 },
   statValue: { color: 'white', fontSize: 29, fontWeight: 700 },
   small: { fontSize: 11.5 },
-  matrixHeader: { flexDirection: 'row', backgroundColor: '#142E4D', color: 'white', borderRadius: 5, alignItems: 'center', height: 31, position: 'absolute', left: margin, right: margin, top: 161 },
+  matrixHeader: { flexDirection: 'row', backgroundColor: '#142E4D', color: 'white', borderRadius: 5, alignItems: 'center', height: 30, position: 'absolute', left: margin, right: margin, top: 138 },
   matrixRow: { flexDirection: 'row', borderBottomWidth: .65, borderBottomColor: line },
-  matrixCell: { paddingHorizontal: 13, paddingVertical: 13, fontSize: 12.25 },
+  matrixCell: { paddingHorizontal: 13, paddingVertical: 9, fontSize: 12.25 },
   matrixText: { fontSize: 12.25 },
   matrixStrong: { fontSize: 12.25, fontWeight: 700, color: navy },
   matrixOutcome: { backgroundColor: '#EDF3F9' },
@@ -97,13 +97,13 @@ function Section({ data, title, table, program, children }: {
   data: DeliveryData; title: string; table?: { labels: Row; widths: number[] }; program?: string; children: React.ReactNode;
 }) {
   const headerName = data.company.length > 115 ? data.company.slice(0, 112) + '…' : data.company;
-  return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: program ? 228 : 193 } : {}]}>
+  return <Page size={[960, 540]} style={[s.page, table ? { paddingTop: program ? 194 : 169 } : {}]}>
     <View fixed style={s.header}><PDFBrand /><Text style={s.headerName}>{headerName}</Text></View>
     <Text fixed style={s.heading}>{title}</Text>
-    {program && <Text fixed style={{ position: 'absolute', top: 153, left: margin, color: '#365F85',
+    {program && <Text fixed style={{ position: 'absolute', top: 134, left: margin, color: '#365F85',
       fontSize: 16, fontWeight: 600 }}>{program}</Text>}
     {table && <View fixed style={[s.matrixHeader, program
-      ? { top: 196, borderRadius: 0, borderBottomWidth: .7, borderBottomColor: line, backgroundColor: paper, color: navy }
+      ? { top: 163, borderRadius: 0, borderBottomWidth: .7, borderBottomColor: line, backgroundColor: paper, color: navy }
       : { overflow: 'hidden' }]}>
       {!program && <Image {...{ alt: '' }} src={getArt('measurement')} style={s.art} />}
       {table.labels.map((label,index) => <Text key={label} style={{ width: table.widths[index],
@@ -132,26 +132,26 @@ function Strip({ title, text }: { title: string; text: string }) {
 function MatrixRows({ rows, widths, design }: { rows: Row[]; widths: number[]; design?: boolean }) {
   return <>{rows.map((row, index) =>
     <View key={index} style={[s.matrixRow, { backgroundColor: design ? paper : index % 2 ? '#F0F5FA' : '#fff' }]}
-      wrap={row.some(text => text.length > 420 || text.includes('\n'))}>
+      wrap={row.some(text => text.length > 650 || text.split('\n').length > 11)}>
       {row.map((text, column) => <View key={column} style={[
         s.matrixCell, { width: widths[column], borderLeftWidth: column && !design ? .55 : 0, borderLeftColor: line,
-          paddingRight: design ? 24 : 13 },
+          paddingRight: design ? 20 : 13, paddingVertical: design ? 7 : 9 },
         column === 2 ? s.matrixOutcome : {},
       ]}>
         {text.split('\n').map((part, i) =>
           <Text key={i} style={[column === 0 || (column === 1 && text.includes('\n') && i === 0) ? s.matrixStrong : s.matrixText,
-            { marginTop: i ? 3 : 0 }]}>{i > 0 && column !== 0 ? '• ' : ''}{part}</Text>
+            { marginTop: i ? (design ? 2 : 3) : 0 }]}>{i > 0 && column !== 0 ? '• ' : ''}{part}</Text>
         )}
       </View>)}
       {design && [widths[0], widths[0] + widths[1]].map(offset =>
-        <Svg key={offset} width={14} height={12} viewBox="0 0 14 12" style={{ position: 'absolute', left: offset - 8, top: 24 }}>
+        <Svg key={offset} width={14} height={12} viewBox="0 0 14 12" style={{ position: 'absolute', left: offset - 8, top: 17 }}>
           <Path d="M1 6h11m-4-4 4 4-4 4" fill="none" stroke="#64809E" strokeWidth={1} />
         </Svg>)}
     </View>
   )}</>;
 }
 
-const designTable = { labels: ['Kebutuhan klien', 'Aktivitas program', 'Hasil yang dituju'] as [string, string, string], widths: [258, 286, 286] };
+const designTable = { labels: ['Kebutuhan klien', 'Aktivitas program', 'Hasil yang dituju'] as [string, string, string], widths: [205, 326, 299] };
 const measurementTable = { labels: ['Indikator', 'Cara ukur', 'Waktu tinjau usulan'] as [string, string, string], widths: [224, 377, 229] };
 
 export function buildDeliverySlides(data: DeliveryData) {
@@ -207,7 +207,6 @@ export function buildDeliverySlides(data: DeliveryData) {
             <View style={s.stat}><Text style={s.artLabel}>Format</Text><Text style={s.small}>{data.format || pending}</Text></View></View>
         </Art></View>
       </View>
-      {data.nextStep.length <= 155 && <Strip title="Langkah berikutnya" text={data.nextStep} />}
     </Section>
 
     <Section data={data} title="Desain Program" program={program} table={designTable}>
@@ -273,13 +272,13 @@ export function buildDeliverySlides(data: DeliveryData) {
               {cost.detail && <Text style={s.costDetail}>{cost.detail}</Text>}</View><Text style={s.amount}>{cost.amount}</Text>
           </View>)}
         </View>
-        {page === 0 && <View style={s.side}>
-          <Art art="investment"><Text style={s.artLabel}>Total investasi</Text>
+        {(page === 0 || page === costs.length - 1) && <View style={s.side}>
+          {page === 0 && <Art art="investment"><Text style={s.artLabel}>Total investasi</Text>
             <Text style={{ fontSize: data.total && data.total.length > 16 ? 28 : 35, fontWeight: 700, paddingVertical: 10 }}>{data.total || pending}</Text>
-          </Art>
+          </Art>}
+          {page === costs.length - 1 && <Strip title="Langkah berikutnya" text={data.nextStep} />}
         </View>}
       </View>
-      {page === costs.length - 1 && <Strip title="Langkah berikutnya" text={data.nextStep} />}
     </Section>)}
   </Document>;
 }
