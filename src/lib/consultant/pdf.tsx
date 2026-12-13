@@ -36,8 +36,9 @@ export function consultantProposalDocument(proposal: ProposalSnapshot, proposalI
   if (total == null && proposal.pricedSubtotal != null && proposal.pricedSubtotal > 0) {
     costs.push({ name: "Subtotal yang sudah terhitung", detail: "", amount: amount(proposal.pricedSubtotal) });
   }
-  const defaultStep = "Mohon konfirmasi ruang lingkup, tanggal pelaksanaan, dan nilai investasi agar BinaHub dapat menyiapkan SKP.";
+  const defaultStep = "Mohon konfirmasi ruang lingkup, jadwal, dan nilai investasi agar kami dapat melanjutkan persiapan program.";
   const storedDefault = "Mohon konfirmasi ruang lingkup dan pilihan jadwal agar kami dapat menyiapkan kesepakatan pelaksanaan.";
+  const nextStep = proposal.nextStep?.trim();
   return buildDeliverySlides({
     company: company || name, consultant, contact: name, issuedAt,
     reference: consultantProposalCode(issuedAt, proposalId),
@@ -52,7 +53,7 @@ export function consultantProposalDocument(proposal: ProposalSnapshot, proposalI
     schedule: proposal.intendedSchedule,
     scope: scopeNote,
     components: additional.map(item => item.name),
-    nextStep: !proposal.nextStep || proposal.nextStep === storedDefault ? defaultStep : proposal.nextStep,
+    nextStep: !nextStep || nextStep === storedDefault ? defaultStep : nextStep,
     costs,
     total: total == null ? undefined : amount(total),
   });

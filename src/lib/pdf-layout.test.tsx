@@ -185,6 +185,7 @@ describe('Shared BinaHub PDF layout', () => {
     const successTarget = 'Minimal 80% keputusan lintas divisi memiliki penanggung jawab dan tenggat dalam 60 hari.';
     const report = () => consultantProposalDocument({
       ...deliveryFixture, baseline, successTarget, priceNote: 'Pajak dan termin pembayaran dibahas bersama.',
+      nextStep: 'Mohon konfirmasi ruang lingkup dan pilihan jadwal agar kami dapat menyiapkan kesepakatan pelaksanaan.',
     }, deliveryId);
     const pages = await check('proposal-penawaran', React.createElement(report), [
       'Penawaran Pelaksanaan', 'Disiapkan untuk', 'Disiapkan oleh',
@@ -192,7 +193,7 @@ describe('Shared BinaHub PDF layout', () => {
       'Durasi program', 'Rentang tanggal usulan', '15–20 Desember',
       'Pengukuran Keberhasilan', 'Waktu tinjau usulan', 'Kondisi awal', 'Target keberhasilan',
       'Investasi dan Langkah Berikutnya', 'Rp105.000.000', 'Rp2.500.000', 'Rp4.000.000',
-      'Rp111.500.000', 'menyiapkan SKP.',
+      'Rp111.500.000', 'agar kami dapat melanjutkan persiapan program.',
     ]);
     expect(pages).toHaveLength(6);
     expect(content(pages[4])).toContain(baseline);
@@ -200,7 +201,7 @@ describe('Shared BinaHub PDF layout', () => {
     const cards = nodes(pages[4]).filter(node => node.type === 'VIEW' && node.children?.[0]?.type === 'TEXT'
       && ['Kondisi awal', 'Target keberhasilan'].includes(content(node.children[0]).trim()));
     expect(new Set(cards.map(card => card.style?.backgroundColor)).size).toBe(2);
-    expect(pages.map(content).join(' ')).not.toMatch(/30 peserta dalam tarif dasar|pajak|termin pembayaran/i);
+    expect(pages.map(content).join(' ')).not.toMatch(/30 peserta dalam tarif dasar|pajak|termin pembayaran|menyiapkan SKP/i);
   }, 30000);
   it('keeps a three-program offer readable with real-length form fields', async () => {
     const baseline = paragraph.repeat(3).trim();
@@ -221,7 +222,7 @@ describe('Shared BinaHub PDF layout', () => {
       total: 817500000,
     }, deliveryId);
     const pages = await check('proposal-penawaran-tiga-program', React.createElement(report), [
-      'Ringkasan Eksekutif', 'Kondisi awal', 'Target keberhasilan', 'Konsumsi makan siang', 'Rp817.500.000', 'menyiapkan SKP.',
+      'Ringkasan Eksekutif', 'Kondisi awal', 'Target keberhasilan', 'Konsumsi makan siang', 'Rp817.500.000', 'agar kami dapat melanjutkan persiapan program.',
     ]);
     const pageText = pages.map(page => content(page).replace(/\s+/g, ' '));
     expect(pages.length).toBeLessThanOrEqual(7);
