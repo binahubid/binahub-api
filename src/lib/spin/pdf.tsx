@@ -42,16 +42,15 @@ const s = StyleSheet.create({
   programGroupTitle: { color: '#092649', fontSize: 11, fontWeight: 700, marginBottom: 5 },
   section: { marginBottom: 15 },
   action: { color: '#fff', backgroundColor: navy, borderRadius: 5, padding: 9, fontWeight: 700, textDecoration: 'none' },
-  contactPanel: { marginTop: 25, borderTopWidth: .6, borderTopColor: '#C3D5E8', paddingTop: 16 },
+  contactPanel: { marginTop: 'auto', borderTopWidth: .6, borderTopColor: '#C3D5E8', paddingTop: 13 },
   contactEntity: { color: navy, fontSize: 13.5, fontWeight: 700, marginBottom: 12 },
-  contactGrid: { flexDirection: 'row', marginBottom: 12 },
-  contactColumn: { width: '50%', paddingRight: 12 },
-  contactSocials: { width: '50%', paddingLeft: 15, borderLeftWidth: .55, borderLeftColor: '#AE7D39' },
-  contactLine: { marginBottom: 6, fontSize: 9.5 },
-  socialLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 },
-  socialText: { fontSize: 9.5 },
-  contactLabel: { color: '#85581A', fontWeight: 600 },
-  contactLink: { color: navy, textDecoration: 'none' },
+  contactGrid: { flexDirection: 'row' },
+  contactColumn: { width: '41%', paddingRight: 12 },
+  contactSocials: { width: '59%', paddingLeft: 15, borderLeftWidth: .55, borderLeftColor: '#AE7D39' },
+  contactRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  contactStack: { flex: 1 },
+  contactLabel: { color: '#85581A', fontWeight: 600, fontSize: 8.5, marginBottom: 2 },
+  contactLink: { color: navy, textDecoration: 'none', fontSize: 10 },
 });
 
 function ProgramList({ title, items }: { title: string; items?: string[] }) {
@@ -77,10 +76,20 @@ const socialPaths = {
   YouTube: 'M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 4 12 4 12 4s-7.5 0-9.4.4a3 3 0 0 0-2.1 2.1A31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.75 15.02V8.48L15.5 12l-5.75 3.02z',
 };
 
-function SocialIcon({ name }: { name: 'Instagram' | keyof typeof socialPaths }) {
+type ContactItem = typeof contactItems[number][number];
+
+function ContactIcon({ name }: { name: ContactItem[0] }) {
   const gold = '#85581A';
   return <Svg width={14} height={14} viewBox="0 0 24 24">
-    {name === 'Instagram' ? <>
+    {name === 'Website' ? <>
+      <Circle cx={12} cy={12} r={8.5} stroke={gold} strokeWidth={1.6} fill="none" />
+      <Path d="M3.5 12h17M12 3.5c2.5 2.5 3.8 5.3 3.8 8.5s-1.3 6-3.8 8.5c-2.5-2.5-3.8-5.3-3.8-8.5s1.3-6 3.8-8.5Z" stroke={gold} strokeWidth={1.6} fill="none" />
+    </> : name === 'Email' ? <>
+      <Rect x={3.5} y={5.5} width={17} height={13} rx={2} stroke={gold} strokeWidth={1.6} fill="none" />
+      <Path d="m4 7 8 5.5L20 7" stroke={gold} strokeWidth={1.6} strokeLinejoin="round" fill="none" />
+    </> : name === 'Telepon' ?
+      <Path d="M8 3.5H5.5a2 2 0 0 0-2 2c0 8.3 6.7 15 15 15a2 2 0 0 0 2-2V16l-4.6-1.7-1.6 2a11 11 0 0 1-6.6-6.6l2-1.6L8 3.5Z" stroke={gold} strokeWidth={1.6} strokeLinejoin="round" fill="none" />
+      : name === 'Instagram' ? <>
       <Rect x={4} y={4} width={16} height={16} rx={4} stroke={gold} strokeWidth={1.8} fill="none" />
       <Circle cx={12} cy={12} r={3.4} stroke={gold} strokeWidth={1.8} fill="none" />
       <Circle cx={16.8} cy={7.2} r={.95} fill={gold} />
@@ -92,21 +101,16 @@ function ContactFooter() {
   return <View style={s.contactPanel} wrap={false}>
     <Text style={s.contactEntity}>PT Binahub Solusi Transformasi</Text>
     <View style={s.contactGrid}>
-      <View style={s.contactColumn}>
-        {contactItems[0].map(([name, value, url]) => <Text key={name} style={s.contactLine}>
-          <Text style={s.contactLabel}>{name}  </Text><Link src={url} style={s.contactLink}>{value}</Link>
-        </Text>)}
-      </View>
-      <View style={s.contactSocials}>
-        {contactItems[1].map(([name, value, url]) => <View key={name} style={s.socialLine}>
-          <SocialIcon name={name} />
-          <Text style={s.socialText}>
-            <Text style={s.contactLabel}>{name}  </Text><Link src={url} style={s.contactLink}>{value}</Link>
-          </Text>
+      {contactItems.map((items, index) => <View key={index} style={index === 0 ? s.contactColumn : s.contactSocials}>
+        {items.map(([name, value, url], row) => <View key={name} style={[s.contactRow, { marginBottom: row === items.length - 1 ? 0 : 7 }]}>
+          <ContactIcon name={name} />
+          <View style={s.contactStack}>
+            <Text style={s.contactLabel}>{name}</Text>
+            <Link src={url} style={s.contactLink}>{value}</Link>
+          </View>
         </View>)}
-      </View>
+      </View>)}
     </View>
-    <Text style={s.contactLine}><Text style={s.contactLabel}>Kantor  </Text>Kencana Tower, Level Mezzanine, Jl. Raya Meruya Ilir No. 88, Business Park Kebon Jeruk, Jakarta Barat 11620</Text>
   </View>;
 }
 
@@ -195,7 +199,7 @@ export function SpinPDF({ report, indicativeUrl }: { report: SpinReport; indicat
     <Page size="A4" style={s.page}>
       <Image fixed src={closingPaper} style={s.fullPage} />
       <PDFBrand />
-      <View style={{ marginTop: 50 }}>
+      <View style={{ marginTop: 50, marginBottom: 22 }}>
         <Text style={s.heading} minPresenceAhead={28}>Konsultasikan dengan tim kami</Text>
         {review && <Text style={s.section}>{advisory?.description ?? 'Kecocokan program dapat dibahas berdasarkan kebutuhan Anda.'}</Text>}
         {!!report.confirmations.length && <View style={s.section}>

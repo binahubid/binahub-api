@@ -115,8 +115,13 @@ describe('Shared BinaHub PDF layout', () => {
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
     expect(bufferLinks(pages)).toContain(spinExampleLink);
-    const closingCopy = content(pages.at(-1)!);
-    for (const network of ['Instagram', 'TikTok', 'LinkedIn', 'YouTube']) expect(closingCopy).toContain(network);
+    const closingPage = pages.at(-1)!;
+    const closingCopy = content(closingPage);
+    for (const channel of ['Website', 'Email', 'Telepon', 'Instagram', 'TikTok', 'LinkedIn', 'YouTube']) {
+      expect(closingCopy).toContain(channel);
+    }
+    expect(closingCopy).not.toMatch(/Kencana Tower|Jl\. Raya Meruya Ilir/);
+    expect(nodes(closingPage).filter(node => node.type === 'SVG')).toHaveLength(7);
     const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Konsultasikan dengan tim kami', 'Detail Kebutuhan']);
     expect(noMatch).toHaveLength(3);
   }, 30000);
