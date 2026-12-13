@@ -1,26 +1,20 @@
 import React from 'react';
 import { readFileSync } from 'node:fs';
-import { Document, Image, Link, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer';
+import { Circle, Document, Image, Link, Page, Path, Rect, StyleSheet, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer';
 import { PDFBrand, PDFFooter, PDFListItem, pdfStyles } from '../pdf-brand';
-import { proposalFont } from '../proposal-cover';
+import { ProposalCoverPage, proposalFont } from '../proposal-cover';
 import { diagnosticBookingUrl } from '../diagnostic-booking';
-import { slideDate } from '../pdf-slide';
 import { cleanSpinPunctuation, makeSpinExecutiveSummary, readSpinReport, spinReportNeeds, type SpinReport } from './report';
 
 const navy = '#0B2C6B';
 const label = 'BinaHub | Rekomendasi Program | binahub.id';
 const artwork = (name: string) => ({ data: readFileSync('public/brand/slide-pdfs/' + name), format: 'jpg' as const });
-const cover = artwork('r01-gradient-art.jpg');
+const headerArt = artwork('r01-gradient-art.jpg');
 const paper = artwork('product-knowledge-paper.jpg');
 const closingPaper = artwork('product-knowledge-closing-paper.jpg');
 const s = StyleSheet.create({
   page: { ...pdfStyles.page, fontFamily: proposalFont, fontSize: 10.5 },
   fullPage: { position: 'absolute', top: 0, left: 0, width: 595.28, height: 841.89, objectFit: 'cover' },
-  coverField: { position: 'absolute', top: 98, bottom: 61, left: 0, right: 0, backgroundColor: '#EAF1FA' },
-  coverImage: { width: '100%', height: 404, position: 'absolute', bottom: 0, objectFit: 'cover' },
-  coverCopy: { marginTop: 74, maxWidth: 500 },
-  title: { fontSize: 48, fontWeight: 700, color: navy, letterSpacing: -1.2, marginBottom: 18 },
-  company: { fontWeight: 600, fontSize: 18, color: navy, marginBottom: 9 },
   heading: { fontWeight: 700, fontSize: 18, color: navy, marginBottom: 8 },
   subheading: { fontWeight: 700, fontSize: 11, color: navy, marginBottom: 8 },
   summary: { marginBottom: 18, padding: 14, backgroundColor: '#ECF3FD', borderRadius: 5 },
@@ -46,7 +40,6 @@ const s = StyleSheet.create({
   programSide: { width: '50%', borderLeftWidth: .6, borderLeftColor: '#CAD8E6', paddingLeft: 12 },
   programGroup: { marginBottom: 6 },
   programGroupTitle: { color: '#092649', fontSize: 11, fontWeight: 700, marginBottom: 5 },
-  meta: { color: '#395579', fontSize: 10, marginTop: 4 },
   section: { marginBottom: 15 },
   action: { color: '#fff', backgroundColor: navy, borderRadius: 5, padding: 9, fontWeight: 700, textDecoration: 'none' },
   contactPanel: { marginTop: 25, borderTopWidth: .6, borderTopColor: '#C3D5E8', paddingTop: 16 },
@@ -55,6 +48,8 @@ const s = StyleSheet.create({
   contactColumn: { width: '50%', paddingRight: 12 },
   contactSocials: { width: '50%', paddingLeft: 15, borderLeftWidth: .55, borderLeftColor: '#AE7D39' },
   contactLine: { marginBottom: 6, fontSize: 9.5 },
+  socialLine: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 },
+  socialText: { fontSize: 9.5 },
   contactLabel: { color: '#85581A', fontWeight: 600 },
   contactLink: { color: navy, textDecoration: 'none' },
 });
@@ -76,15 +71,40 @@ const contactItems = [
   [['Instagram', '@binahub.id', 'https://instagram.com/binahub.id'], ['TikTok', '@binahub.id', 'https://tiktok.com/@binahub.id'], ['LinkedIn', 'BinaHub', 'https://www.linkedin.com/company/binahubid/'], ['YouTube', '@binahubid', 'https://www.youtube.com/@binahubid']],
 ] as const;
 
+const socialPaths = {
+  TikTok: 'M15.4 3.5c.3 2.2 1.6 3.8 3.8 4.2v3.1a7.2 7.2 0 0 1-3.7-1.2v5.9c0 3-2.2 5.1-5.2 5.1-2.8 0-5-2-5-4.8 0-3.2 2.8-5.3 6.1-4.7v3.2c-1.4-.4-2.8.3-2.8 1.6 0 1 .8 1.7 1.8 1.7 1.1 0 1.8-.7 1.8-2V3.5h3.2Z',
+  LinkedIn: 'M5.1 8.8h3.3v10.6H5.1V8.8Zm1.7-5.2c1.1 0 1.9.8 1.9 1.8 0 1.1-.8 1.9-1.9 1.9S4.9 6.5 4.9 5.4c0-1 .8-1.8 1.9-1.8Zm3.7 5.2h3.1v1.4h.1c.4-.8 1.5-1.7 3.1-1.7 3.3 0 3.9 2.2 3.9 5v5.9h-3.3v-5.2c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7v5.3h-3.3V8.8Z',
+  YouTube: 'M23.5 6.5a3 3 0 0 0-2.1-2.1C19.5 4 12 4 12 4s-7.5 0-9.4.4a3 3 0 0 0-2.1 2.1A31 31 0 0 0 0 12a31 31 0 0 0 .5 5.5 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.5zM9.75 15.02V8.48L15.5 12l-5.75 3.02z',
+};
+
+function SocialIcon({ name }: { name: 'Instagram' | keyof typeof socialPaths }) {
+  const gold = '#85581A';
+  return <Svg width={14} height={14} viewBox="0 0 24 24">
+    {name === 'Instagram' ? <>
+      <Rect x={4} y={4} width={16} height={16} rx={4} stroke={gold} strokeWidth={1.8} fill="none" />
+      <Circle cx={12} cy={12} r={3.4} stroke={gold} strokeWidth={1.8} fill="none" />
+      <Circle cx={16.8} cy={7.2} r={.95} fill={gold} />
+    </> : <Path d={socialPaths[name]} fill={gold} />}
+  </Svg>;
+}
+
 function ContactFooter() {
   return <View style={s.contactPanel} wrap={false}>
     <Text style={s.contactEntity}>PT Binahub Solusi Transformasi</Text>
     <View style={s.contactGrid}>
-      {contactItems.map((column, index) => <View key={index} style={index === 0 ? s.contactColumn : s.contactSocials}>
-        {column.map(([name, value, url]) => <Text key={name} style={s.contactLine}>
+      <View style={s.contactColumn}>
+        {contactItems[0].map(([name, value, url]) => <Text key={name} style={s.contactLine}>
           <Text style={s.contactLabel}>{name}  </Text><Link src={url} style={s.contactLink}>{value}</Link>
         </Text>)}
-      </View>)}
+      </View>
+      <View style={s.contactSocials}>
+        {contactItems[1].map(([name, value, url]) => <View key={name} style={s.socialLine}>
+          <SocialIcon name={name} />
+          <Text style={s.socialText}>
+            <Text style={s.contactLabel}>{name}  </Text><Link src={url} style={s.contactLink}>{value}</Link>
+          </Text>
+        </View>)}
+      </View>
     </View>
     <Text style={s.contactLine}><Text style={s.contactLabel}>Kantor  </Text>Kencana Tower, Level Mezzanine, Jl. Raya Meruya Ilir No. 88, Business Park Kebon Jeruk, Jakarta Barat 11620</Text>
   </View>;
@@ -100,16 +120,11 @@ export function SpinPDF({ report, indicativeUrl }: { report: SpinReport; indicat
   const executiveSummary = cleanSpinPunctuation(report.executiveSummary || makeSpinExecutiveSummary(summary));
 
   return <Document title={title} author="BinaHub" creationDate={new Date(issuedAt)} modificationDate={new Date(issuedAt)}>
-    <Page size="A4" style={s.page}>
-      <View style={s.coverField}><Image src={cover} style={s.coverImage} /></View>
-      <PDFBrand />
-      <View style={s.coverCopy}>
-        <Text style={s.title}>{title.replace(' ', '\n')}</Text>
-        <Text style={s.company}>{company}</Text>
-        <Text style={s.meta}>{slideDate(issuedAt)}</Text>
-      </View>
-      <PDFFooter label="BinaHub | binahub.id" />
-    </Page>
+    <ProposalCoverPage
+      title={programs.length ? ['Rekomendasi', 'Pengembangan', 'Organisasi'] : ['Ringkasan', 'Kebutuhan']}
+      client={company}
+      issuedAt={issuedAt}
+    />
     <Page size="A4" style={s.page}>
       <Image fixed src={paper} style={s.fullPage} />
       <BodyMasthead title={title} />
@@ -120,7 +135,7 @@ export function SpinPDF({ report, indicativeUrl }: { report: SpinReport; indicat
       <Text style={s.heading} minPresenceAhead={70}>Detail Kebutuhan</Text>
       <Text style={s.tableCaption}>Berdasarkan jawaban formulir Rekomendasi Program.</Text>
       <View style={s.tableHeader} fixed>
-        <Image src={cover} style={s.headerImage} />
+        <Image src={headerArt} style={s.headerImage} />
         <Text style={s.label}>Aspek</Text>
         <Text style={[s.cell, { fontWeight: 700 }]}>Rincian Temuan & Kondisi Organisasi</Text>
       </View>

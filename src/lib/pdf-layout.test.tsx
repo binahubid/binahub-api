@@ -110,10 +110,13 @@ describe('Shared BinaHub PDF layout', () => {
   it('renders an A4 report with program objectives or a consultation-only result', async () => {
     const pages = await check('rekomendasi', <SpinPDF report={spin} indicativeUrl={spinExampleLink} />, ['Rekomendasi Program', 'Ringkasan Eksekutif', 'Detail Kebutuhan', 'Sasaran pembelajaran', 'Hasil yang dibawa peserta', 'Preliminary Proposal']);
     expect(pages).toHaveLength(4);
+    expect(content(pages[0]).replace(/\s+/g, ' ')).toContain('Rekomendasi Pengembangan Organisasi');
     const copy = pages.map(content).join(' ');
     expect(copy).not.toMatch(/SYNTHETIC-REPORT|25\.000\.000|Ringkasan dan rincian pengisian/);
     expect(copy).toContain('jumlah tugas yang selesai tepat waktu');
     expect(bufferLinks(pages)).toContain(spinExampleLink);
+    const closingCopy = content(pages.at(-1)!);
+    for (const network of ['Instagram', 'TikTok', 'LinkedIn', 'YouTube']) expect(closingCopy).toContain(network);
     const noMatch = await check('rekomendasi-belum-ditetapkan', <SpinPDF report={{ ...spin, solutions: [], investments: [] }} />, ['Konsultasikan dengan tim kami', 'Detail Kebutuhan']);
     expect(noMatch).toHaveLength(3);
   }, 30000);
