@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase", () => ({ createServerSupabase: mocks.db }));
 vi.mock("@/lib/email-service", () => ({ sendOutreachEmail: vi.fn(), OutreachSuppressedError: class extends Error {} }));
 vi.mock("@/lib/runtime-observability", () => ({ recordRuntimeError: vi.fn() }));
 vi.mock("@/lib/outbound-email", async (original) => ({ ...await original<typeof import("@/lib/outbound-email")>(), loadOutboundContext: mocks.context, processOutboundQueue: mocks.process }));
-import { GET, POST, PATCH, PUT } from "./route";
+import { DELETE, GET, POST, PATCH, PUT } from "./route";
 import { campaignMessageKey } from "@/lib/outbound-campaign-message";
 import { outboundTemplateHash } from "@/lib/outbound-email";
 const campaignId = "11111111-1111-4111-8111-111111111111", prospectId = "22222222-2222-4222-8222-222222222222";
@@ -58,6 +58,21 @@ describe("admin initial outreach endpoint", () => {
       html_template: '<div style="line-height:1.7">A &amp; B<br>&lt;script&gt;contoh&lt;/script&gt;</div>',
     }));
     expect(rpc).not.toHaveBeenCalled();
+    expect(mocks.after).not.toHaveBeenCalled();
+  });
+
+  it("cleans only explicitly selected campaign targets through the scoped database operation", async () => {
+    const removal = (confirmation: string) => new NextRequest("https://api.example.com/api/admin/acquisition/email", {
+      method: "DELETE", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ campaignId, prospectIds: [prospectId, prospectId], confirmation }),
+    });
+    expect((await DELETE(removal("WRONG"))).status).toBe(400);
+    expect(rpc).not.toHaveBeenCalled();
+    rpc.mockResolvedValue({ data: 1, error: null });
+    expect(await (await DELETE(removal("REMOVE_INVALID_TARGETS"))).json()).toEqual({ success: true, removed: 1 });
+    expect(rpc).toHaveBeenCalledWith("remove_invalid_outbound_targets", {
+      p_campaign_id: campaignId, p_prospect_ids: [prospectId], p_actor: "admin@example.com",
+    });
     expect(mocks.after).not.toHaveBeenCalled();
   });
 

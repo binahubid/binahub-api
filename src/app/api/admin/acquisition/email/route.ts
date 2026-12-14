@@ -66,11 +66,13 @@ export async function GET(req: NextRequest) {
     if (testResult.error) throw new Error(testResult.error.message);
     const testSent = (testResult.data || []).some((job) => job.outbound_email_deliveries.some((row: { status: string; email: string }) => row.status === "sent" && row.email === admin.email));
     const batchMap = new Map(targets.batches.map((batch) => [batch.id, batch]));
-    const deliveryMap = new Map(targets.deliveries.filter((row) => row.kind === "initial").map((row) => [row.email, row]));
+    const initialDeliveries = targets.deliveries.filter((row) => row.kind === "initial");
+    const deliveryByEmail = new Set(initialDeliveries.map((row) => row.email));
+    const deliveryByProspect = new Map(initialDeliveries.map((row) => [row.prospect_id, row.status]));
     const prospects = targets.prospects.map((prospect) => {
-      const prior = deliveryMap.get(prospect.email);
+      const prior = deliveryByEmail.has(prospect.email);
       const blockedReason = prior ? "Email pertama sudah masuk antrean atau pernah diproses" : context.source ? recipientBlocker(prospect, context.source, query.data.campaignId, batchMap.get(prospect.batch_id), context.settings.version === 0 ? null : context.audience, targets.suppressed) : "Sumber data belum tersedia";
-      return { ...prospect, blockedReason, deliveryStatus: prior?.status || null };
+      return { ...prospect, blockedReason, deliveryStatus: deliveryByProspect.get(prospect.id) || null };
     });
     const manualMessage = context.manualTemplate ? {
       subject: context.manualTemplate.subject,
@@ -144,6 +146,30 @@ export async function POST(req: NextRequest) {
         : "Permintaan sudah pernah diproses; tidak ada pengiriman ganda.";
     return NextResponse.json({ success: true, ...result, message }, { status: 202 });
   } catch (error) { return adminError(error instanceof Error ? error.message : "Pengiriman belum dapat diproses.", error instanceof OutboundBlockedError ? 409 : 503, "OUTBOUND_EMAIL_BLOCKED"); }
+}
+
+const removeTargetsSchema = z.object({
+  campaignId: z.uuid(),
+  prospectIds: z.array(z.uuid()).min(1).max(500),
+  confirmation: z.literal("REMOVE_INVALID_TARGETS"),
+}).strict();
+
+export async function DELETE(req: NextRequest) {
+  const admin = await requireAdmin(req);
+  if ("error" in admin) return adminError(admin.error || "Akses admin tidak valid.", admin.status, "ADMIN_REQUIRED");
+  const parsed = await parseValidatedBody(req, removeTargetsSchema);
+  if (parsed.error || !parsed.data) return adminError(parsed.error, 400, "INVALID_OUTBOUND_REMOVAL");
+  const { campaignId, prospectIds } = parsed.data;
+  const { data, error } = await createServerSupabase().rpc("remove_invalid_outbound_targets", {
+    p_campaign_id: campaignId, p_prospect_ids: [...new Set(prospectIds)], p_actor: admin.email,
+  });
+  if (error) {
+    if (error.message.includes("OUTBOUND_TARGET_SCOPE_INVALID")) {
+      return adminError("Pilih kampanye email yang valid.", 400, "INVALID_OUTBOUND_REMOVAL");
+    }
+    return adminError("Target belum dapat dihapus. Perbarui daftar lalu coba lagi.", 503, "OUTBOUND_REMOVAL_FAILED");
+  }
+  return NextResponse.json({ success: true, removed: data });
 }
 
 export async function PUT(req: NextRequest) {
