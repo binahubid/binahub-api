@@ -5,6 +5,7 @@ describe("outbound email analytics", () => {
   it("uses midnight in Jakarta to define the requested period", () => {
     expect(outboundMetricsPeriod(new Date("2026-12-17T18:00:00Z"), 2)).toEqual({
       since: "2026-12-16T17:00:00.000Z",
+      until: "2026-12-18T17:00:00.000Z",
       asOf: "2026-12-17T18:00:00.000Z",
       dates: ["2026-12-17", "2026-12-18"],
     });
@@ -12,14 +13,14 @@ describe("outbound email analytics", () => {
 
   it("counts a click from either source once, groups sent messages on their send date, and keeps queue status separate", () => {
     const base = {
-      id: "a", campaign_id: "apollo", provider_email_id: "resend-a", link_id: "link-a", status: "sent",
-      created_at: "2026-12-17T16:40:00Z", updated_at: "2026-12-17T17:10:00Z",
+      campaignId: "apollo", campaignName: "Apollo Manual", sender: "binahub", step: 0,
+      providerEmailId: "resend-a", linkId: "link-a", status: "sent", occurredAt: "2026-12-17T17:10:00Z",
     } satisfies OutboundMetricDelivery;
     const report = summarizeOutboundEmail(["2026-12-17", "2026-12-18"], [
       base,
-      { ...base, id: "b", campaign_id: "sellbird", provider_email_id: "resend-b", link_id: "link-b" },
-      { ...base, id: "c", status: "queued" },
-      { ...base, id: "d", status: "blocked", created_at: "2026-12-16T16:00:00Z" },
+      { ...base, campaignId: "sellbird", campaignName: "SellBird", providerEmailId: "resend-b", linkId: "link-b" },
+      { ...base, status: "queued" },
+      { ...base, status: "blocked", occurredAt: "2026-12-16T16:00:00Z" },
     ], new Map([
       ["resend-a", new Set(["email.delivered", "email.opened", "email.clicked"])],
       ["resend-b", new Set(["email.bounced"])],
@@ -33,6 +34,27 @@ describe("outbound email analytics", () => {
     expect(report.campaigns).toEqual([
       expect.objectContaining({ campaignId: "apollo", clicked: 1, pending: 1 }),
       expect.objectContaining({ campaignId: "sellbird", clicked: 1, bounced: 1 }),
+    ]);
+  });
+
+  it("groups a consultant campaign by step and counts its Resend events", () => {
+    const base = {
+      campaignId: "demo", campaignName: "Kampanye Konsultan", sender: "consultant", step: 0,
+      providerEmailId: "resend-first", linkId: null, status: "sent", occurredAt: "2026-12-18T02:00:00Z",
+    } satisfies OutboundMetricDelivery;
+    const report = summarizeOutboundEmail(["2026-12-18"], [
+      base,
+      { ...base, step: 1, providerEmailId: "resend-followup" },
+      { ...base, step: 1, status: "failed", providerEmailId: null },
+    ], new Map([
+      ["resend-first", new Set(["email.delivered", "email.opened", "email.clicked"])],
+      ["resend-followup", new Set(["email.delivered"])],
+    ]), new Set());
+
+    expect(report.totals).toMatchObject({ accepted: 2, delivered: 2, opened: 1, clicked: 1, failed: 1 });
+    expect(report.campaigns).toEqual([
+      expect.objectContaining({ campaignId: "demo", sender: "consultant", step: 0, opened: 1, clicked: 1 }),
+      expect.objectContaining({ campaignId: "demo", sender: "consultant", step: 1, opened: 0, clicked: 0, failed: 1 }),
     ]);
   });
 });
