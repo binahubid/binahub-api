@@ -25,12 +25,14 @@ beforeEach(() => {
 });
 const click = () => GET(new NextRequest("https://api.binahub.id/api/acquisition/c/token"), { params: Promise.resolve({ token: "token" }) });
 describe("outbound tracked diagnostic links", () => {
-  it.each(["/insight", "/en/insight"])("redirects to the existing diagnostic landing %s with journey and UTM", async (path) => {
+  it.each(["/insight", "/en/insight"])("opens the diagnostic questionnaire at %s with its original journey and UTM", async (path) => {
     destination = path; const response = await click(); expect(response.status).toBe(302);
     const url = new URL(response.headers.get("location")!);
-    expect(url.origin).toBe("https://binahub.id"); expect(url.pathname).toBe(path);
+    expect(url.origin).toBe("https://app.binahub.id"); expect(url.pathname).toBe(path);
+    expect(url.searchParams.get("flow")).toBe("email-blast");
     expect(url.searchParams.get("bh_journey")).toBe("opaque-journey"); expect(url.searchParams.get("utm_source")).toBe("internal_demo");
     expect(rpc.mock.calls[0][1].p_route_path).toBe(path);
+    expect(rpc.mock.calls[0][1].p_attribution.landingPage).toBe("https://app.binahub.id" + path);
     expect(events[0].event_type).toBe("outbound_email_link_clicked");
   });
   it("keeps internal test attribution distinct from real initial outreach", async () => {

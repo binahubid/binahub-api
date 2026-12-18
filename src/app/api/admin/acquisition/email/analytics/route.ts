@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adminError } from "@/lib/admin-api";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createServerSupabase } from "@/lib/supabase";
-import { outboundMetricEvents, outboundMetricsPeriod, summarizeOutboundEmail, type OutboundMetricDelivery } from "@/lib/outbound-email-metrics";
+import { outboundMetricEvents, outboundMetricsPeriod, readOutboundPages as readPages, summarizeOutboundEmail, type OutboundMetricDelivery } from "@/lib/outbound-email-metrics";
 
 export const maxDuration = 60;
 
@@ -12,19 +12,9 @@ const request = z.object({
   days: z.enum(["7", "14", "30", "90"]).default("14"),
   sender: z.enum(["all", "binahub", "consultant"]).default("binahub"),
   step: z.coerce.number().int().min(0).max(3).optional(),
+  listCampaigns: z.enum(["1"]).optional(),
 });
-const pageSize = 500;
 const idsPerQuery = 75;
-
-async function readPages<T>(query: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
-  const rows: T[] = [];
-  for (let start = 0; ; start += pageSize) {
-    const { data, error } = await query(start, start + pageSize - 1);
-    if (error) throw new Error(error.message);
-    rows.push(...(data ?? []));
-    if (!data || data.length < pageSize) return rows;
-  }
-}
 
 async function loadEngagement(db: ReturnType<typeof createServerSupabase>, deliveries: OutboundMetricDelivery[], asOf: string) {
   const events = new Map<string, Set<string>>();
@@ -103,22 +93,27 @@ export async function GET(req: NextRequest) {
     days: req.nextUrl.searchParams.get("days") ?? undefined,
     sender: req.nextUrl.searchParams.get("sender") ?? undefined,
     step: req.nextUrl.searchParams.get("step") ?? undefined,
+    listCampaigns: req.nextUrl.searchParams.get("listCampaigns") ?? undefined,
   });
   if (!parsed.success) return adminError("Periksa kampanye dan periode analitik.", 400, "INVALID_OUTBOUND_ANALYTICS_FILTERS");
 
-  const { campaignId, days, sender, step } = parsed.data;
+  const { campaignId, days, sender, step, listCampaigns } = parsed.data;
   const period = outboundMetricsPeriod(new Date(), Number(days));
   const { since, asOf, dates } = period;
   try {
     const db = createServerSupabase();
-    const [outbound, consultant] = await Promise.all([
+    const [outbound, consultant, availableCampaigns] = await Promise.all([
       sender !== "consultant" && (step === undefined || step === 0) ? loadOutbound(db, campaignId, since, asOf) : [],
       sender !== "binahub" ? loadConsultant(db, campaignId, step, period) : [],
+      listCampaigns ? readPages<{ id: string; name: string }>((from, to) =>
+        db.from("acquisition_campaigns").select("id,name,acquisition_sources!inner(channel)")
+          .eq("channel", "email").eq("acquisition_sources.channel", "outbound")
+          .order("name").order("id").range(from, to)) : undefined,
     ]);
     const deliveries = [...outbound, ...consultant];
     const { events, links } = await loadEngagement(db, deliveries, asOf);
     return NextResponse.json(
-      { ...summarizeOutboundEmail(dates, deliveries, events, links), asOf },
+      { ...summarizeOutboundEmail(dates, deliveries, events, links), asOf, availableCampaigns },
       { headers: { "Cache-Control": "private, no-store" } },
     );
   } catch {

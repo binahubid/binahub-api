@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { compactInboundAttribution, classifyInboundAttribution } from "@/lib/inbound-journey";
 import { outboundCampaignTokenDigest, publicWebsiteOrigin, verifyOutboundCampaignToken } from "@/lib/outbound-campaign-links";
 import { createServerSupabase } from "@/lib/supabase";
+import { isTeamDiagnosisPath, teamDiagnosisFormUrl } from "@/lib/outbound-diagnosis-progress";
 
 function unavailable() { return new NextResponse("Link tidak tersedia.", { status: 404, headers: { "Cache-Control": "no-store" } }); }
 
@@ -22,12 +23,14 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ token:
   const campaign = campaignResult.data;
   const source = sourceResult.data;
   if (!campaign || !source || !["approved", "active"].includes(campaign.status) || source.status !== "approved" || !source.active) return unavailable();
-  const destinationPath = ["/insight", "/en/insight"].includes(link.destination_path) ? link.destination_path : "/";
+  const isTeamDiagnosis = isTeamDiagnosisPath(link.destination_path);
+  const destinationPath = isTeamDiagnosis ? link.destination_path : "/";
+  const destination = isTeamDiagnosis ? teamDiagnosisFormUrl(destinationPath) : new URL(destinationPath, publicWebsiteOrigin());
   const attribution = compactInboundAttribution({
     utmSource: typeof campaign.utm_config?.source === "string" && campaign.utm_config.source ? campaign.utm_config.source : source.source_key,
     utmMedium: typeof campaign.utm_config?.medium === "string" && campaign.utm_config.medium ? campaign.utm_config.medium : "email",
     utmCampaign: typeof campaign.utm_config?.campaign === "string" && campaign.utm_config.campaign ? campaign.utm_config.campaign : campaign.campaign_code.toLowerCase(),
-    landingPage: `${publicWebsiteOrigin()}${destinationPath}`,
+    landingPage: `${destination.origin}${destinationPath}`,
   });
   const journeyResult = await db.rpc("record_inbound_journey_event", { p_journey_id: null, p_event_type: "landing_view", p_route_path: destinationPath, p_attribution: attribution, p_channel: classifyInboundAttribution(attribution), p_module_codes: [] });
   if (journeyResult.error || !journeyResult.data) return new NextResponse("Layanan sementara tidak tersedia.", { status: 503, headers: { "Cache-Control": "no-store" } });
@@ -39,11 +42,10 @@ export async function GET(_req: NextRequest, context: { params: Promise<{ token:
   if (clickResult.error || auditResult.error) {
     return new NextResponse("Layanan sementara tidak tersedia.", { status: 503, headers: { "Cache-Control": "no-store" } });
   }
-  const destination = new URL(destinationPath, publicWebsiteOrigin());
   destination.searchParams.set("bh_journey", journeyId);
   for (const [key, value] of Object.entries(attribution)) {
     const queryKey = key === "utmSource" ? "utm_source" : key === "utmMedium" ? "utm_medium" : key === "utmCampaign" ? "utm_campaign" : null;
     if (queryKey && value) destination.searchParams.set(queryKey, value);
   }
-  return NextResponse.redirect(destination, 302);
+  return NextResponse.redirect(destination, { status: 302, headers: { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }

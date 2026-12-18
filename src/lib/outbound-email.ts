@@ -38,7 +38,7 @@ export function renderInitialOutreach(template: Pick<ApprovedOutreachTemplate, "
     html = html.replaceAll(`{{${key}}}`, escape(value));
   }
   let replaced = 0;
-  html = html.replace(/href=(["'])https:\/\/(?:www\.)?binahub\.id\/(?:(?:id|en)\/)?(?:diagnosa|insight)\/?(?:\?[^"']*)?\1/gi, (_match, quote) => {
+  html = html.replace(/href=(["'])https:\/\/(?:(?:www|app)\.)?binahub\.id\/(?:(?:id|en)\/)?(?:diagnosa|insight)\/?(?:\?[^"']*)?\1/gi, (_match, quote) => {
     replaced += 1;
     return `href=${quote}${escape(trackingUrl)}${quote}`;
   });

@@ -18,6 +18,17 @@ const dayLength = 86_400_000;
 const jakartaOffset = 7 * 3_600_000;
 const dayKey = (time: number) => new Date(time).toISOString().slice(0, 10);
 
+export async function readOutboundPages<T>(query: (start: number, end: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const pageSize = 500;
+  const rows: T[] = [];
+  for (let start = 0; ; start += pageSize) {
+    const { data, error } = await query(start, start + pageSize - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) return rows;
+  }
+}
+
 export function outboundMetricsPeriod(now: Date, days: number) {
   const jakartaToday = dayKey(now.getTime() + jakartaOffset);
   const firstMidnight = Date.parse(jakartaToday) - (days - 1) * dayLength;
