@@ -2,6 +2,7 @@ import 'server-only';
 import { ReferralCodeSchema } from '../referral-code';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { AttributionSchema } from '@/lib/validations';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { PEStartSchema, PEDeliveryAttemptSchema } from './delivery-contracts';
 import { PEDeliveryError,loadPEPersonalSolutions } from './delivery';
@@ -22,7 +23,9 @@ const whatsappSchema = z.string().trim().max(30).regex(/^\+?[0-9 ()-]*$/).transf
 export const PEGuestStartSchema = PEStartSchema.extend({
   whatsapp: whatsappSchema.optional(),
   name: z.string().trim().min(1).max(100), email: z.email().trim().toLowerCase().max(254), draftKey: PEGuestKeySchema,
-  attribution: z.object(Object.fromEntries(['utmSource','utmMedium','utmCampaign','utmContent','utmTerm','gclid','fbclid','msclkid'].map(key=>[key,z.string().trim().max(500).optional()]))).strict()
+  attribution: AttributionSchema.extend(Object.fromEntries(
+    ['utmSource','utmMedium','utmCampaign','utmContent','utmTerm'].map(key => [key, z.string().trim().max(500).optional()]),
+  ))
     .transform(values=>Object.fromEntries(Object.entries(values).filter(([,value])=>value&&!/@|[\r\n]|https?:\/\/|bearer\s|(?:access_token|api_key|secret)=/i.test(value)))).default({}),
   journeyId:z.uuid().optional(),
   referralConsentCode: ReferralCodeSchema.optional(),

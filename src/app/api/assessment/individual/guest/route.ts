@@ -1,3 +1,4 @@
+import { compactInboundAttribution } from '@/lib/inbound-journey';
 import { NextRequest } from 'next/server';
 import { createServerSupabase } from '@/lib/supabase';
 import { enforceRateLimit } from '@/lib/rate-limit';
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
       ...(input.whatsapp ? { p_whatsapp: input.whatsapp } : {}),
     }));
     await pePilotRPC(db,'pe_record_acquisition_context',{p_id:input.id,p_hash:hashPEKey(input.draftKey),
-      p_context:{...input.attribution,...(input.journeyId?{journeyId:input.journeyId}:{})}});
+      p_context:{...compactInboundAttribution(input.attribution),...(input.journeyId?{journeyId:input.journeyId}:{})}});
     if (referral.visitId) {
       await referralRpc('referral_prepare_individual', {
         p_id: input.id, p_hash: hashPEKey(input.draftKey), p_visit: referral.visitId, p_share: referral.share,

@@ -31,7 +31,15 @@ export async function PATCH(req: NextRequest, context: Context) {
     if (input.submissionKey) {
       // Scoring is committed above. Recovery can rebuild an unqueued report if
       // this background task is interrupted; never keep the browser waiting for AI.
-      after(async () => { try { await queuePEGuestReport(db,id,draftKey,attempt); await processPEReportEmail(id); } catch { console.error('[PE email] PE_WORKER_RETRY'); } });
+      after(async () => {
+        const record = Promise.resolve(db.rpc('record_inbound_form_submission', {
+          p_kind: 'individual', p_id: id, p_journey_id: null, p_attribution: {}, p_channel: 'direct',
+        })).then(result => { if (result.error) throw result.error; })
+          .catch(() => console.warn('[Inbound Journey] Individual submission tracking failed'));
+        try { await queuePEGuestReport(db,id,draftKey,attempt); await processPEReportEmail(id); }
+        catch { console.error('[PE email] PE_WORKER_RETRY'); }
+        await record;
+      });
     }
     return peJson({ success: true, attempt: { ...attempt, result: null }, emailStatus: input.submissionKey ? 'pending' : null }, input.submissionKey ? 202 : 200);
   } catch (error) { return peFailure(error); }
