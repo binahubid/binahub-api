@@ -5,6 +5,7 @@ import { createServerSupabase } from '@/lib/supabase';
 import { processPEReportEmail } from '@/lib/individual-assessment/email';
 import { processSpinWork } from '@/lib/spin/worker';
 import { reportWorkerHeartbeat } from '@/lib/service-health';
+import { publishOperationsHeartbeat } from '@/lib/operations-heartbeat';
 import { processConsultantMessage } from '@/lib/consultant/messages';
 import { processConsultantNotifications } from '@/lib/consultant/notifications';
 import { hasReportWorkerAuthorization } from '@/lib/scheduler-authorization';
@@ -44,11 +45,16 @@ export async function GET(request: NextRequest) {
     ]);
     if (consultantNotifications.state === 'degraded') degraded = true;
     const held = [personalEmail.status, discovery.status, assessment.status, consultant.status].some(status => ['failed','uncertain','pending','setup_required'].includes(status || ''));
-    await reportWorkerHeartbeat(heartbeatDb, runToken, degraded || held ? 'degraded' : 'ok');
+    const outcome = degraded || held ? 'degraded' : 'ok';
+    if (await reportWorkerHeartbeat(heartbeatDb, runToken, outcome)) {
+      await publishOperationsHeartbeat(heartbeatDb, outcome);
+    }
     return NextResponse.json({ ...assessment, personalDataPurged, personalEmail, discovery, consultant, consultantNotifications }, { headers: { 'Cache-Control': 'no-store' } });
   }
   catch {
-    if (heartbeatDb) await reportWorkerHeartbeat(heartbeatDb, runToken, 'error');
+    if (heartbeatDb && await reportWorkerHeartbeat(heartbeatDb, runToken, 'error')) {
+      await publishOperationsHeartbeat(heartbeatDb, 'error');
+    }
     return NextResponse.json({ error: 'Assessment worker unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 }

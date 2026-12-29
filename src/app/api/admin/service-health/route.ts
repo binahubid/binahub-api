@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-auth";
 import { createServerSupabase } from "@/lib/supabase";
-import { loadServiceHealth } from "@/lib/service-health";
+import { inspectOperations } from "@/lib/operations-heartbeat";
 
 export const dynamic = "force-dynamic";
 const headers = {
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
-        health: await loadServiceHealth(createServerSupabase()),
+        health: await inspectOperations(createServerSupabase()),
       },
       { headers },
     );

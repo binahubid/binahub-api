@@ -79,20 +79,37 @@ Pembacaan snapshot dibatasi5 detik dan kegagalan dilabeli unknown, bukan nol.
 GET overview tidak menulis heartbeat, mengambil lease, mengubah izin/retensi,
 mengirim email atau menerapkan purge.
 
-## Aktivasi dan cakupan yang belum selesai
+## Peringatan operasional di Better Stack
 
-- Tidak ada env baru. Credential recovery existing `FOLLOW_UP_CRON_SECRET`
-  tidak diubah. Worker retensi PETA bulanan tetap terpisah, bukan heartbeat ini.
-- Scheduler tetap menunggu migrasi Vercel BinaHub + Pro. SQL81 dan push tidak
-  memasang Cron, memanggil endpoint recovery atau membuka outreach.
-- Peringatan hanya tampil saat dashboard admin dibuka. Tidak ada pengiriman
-  email/WhatsApp alarm; kanal/penerima harus disetujui sebelum aktivasi eksternal.
-- Probe ini tidak menguji quota/provider AI, penerimaan email, resource Hostinger,
-  backup, DB/Storage AMS, antrean event AMS, atau antrean outreach/event lainnya.
-  Operational Assurance existing untuk workflow lama tidak digantikan.
-- Halaman status publik AMS diperbaiki terpisah di web0.10.3: versi patch tidak
-  lagi dinilai gagal karena pembanding0.10.1; sukses hanya klaim pemeriksaan dasar,
-  bukan kesiapan database/antrean. API AMS tetap0.11.2.
+Supabase menjalankan pemroses laporan setiap menit sesuai SQL 0089.
+Hanya proses yang berhasil mencatat hasil akhir dengan token yang masih berlaku
+yang dapat mengirim sinyal. Alamat rahasia `BETTER_STACK_OPERATIONS_HEARTBEAT_URL`
+hanya dipasang di server produksi. Jangan memasukkannya ke log atau halaman status.
+Di [Better Stack](https://incidents.betterstack.com/team/t663190/heartbeats/584224)
+atur interval satu menit dan toleransi tiga menit dengan pemberitahuan email
+kepada petugas utama. Setelah sinyal pertama, empat menit tanpa sinyal membuka insiden.
+
+| Kondisi | Tindakan |
+| --- | --- |
+| Pekerjaan laporan terlambat lima menit, melewati batas proses, gagal atau berstatus tidak pasti | Periksa tahap diagnosis, PDF, analisis SPIN atau pengiriman. Cocokkan riwayat di Resend sebelum mempertimbangkan pengiriman ulang. |
+| Pemroses gagal atau tidak pulih selama tiga menit setelah hasil parsial | Periksa log pemroses dan jadwal pemulihan di Supabase. |
+| Antrean outbound admin terlambat lima menit | Periksa menu Hasil pada kampanye. Jam kerja berlaku sesuai konfigurasi. Kampanye yang dijeda atau belum memasuki jam pengiriman tidak memicu alarm keterlambatan. |
+| Pesan, dokumen, notifikasi atau kampanye konsultan tertahan | Periksa antrean terkait, jadwal kampanye dan hasil proses terakhir. |
+| Jadwal broadcast konsultan tidak aktif atau tindak lanjut penjualan tertunda | Periksa SQL 0106 dan 0091. Tindak lanjut penjualan diperiksa setelah toleransi lima menit untuk setiap jadwal 15 menit yang aktif dalam jam kerja. |
+
+Saat ada bukti gangguan, API mengirim sinyal gagal dengan nama proses saja.
+Pemeriksaan yang tidak lengkap menahan sinyal sehat. Sinyal kembali normal saat
+seluruh pemeriksaan berhasil dan tidak ada masalah tersisa. Catatan gagal dan
+pengiriman yang belum pasti perlu ditinjau hingga statusnya diselesaikan.
+Pemeriksaan admin dan pemantauan hanya membaca data. Keduanya tidak membuat
+pengiriman, menghubungi model AI, atau menjalankan ulang pekerjaan.
+
+Peringatan lima menit lebih awal daripada kolom Terlambat pada tabel laporan
+yang tetap mengikuti batas sepuluh menit SQL 0081. Pantau hasil penerimaan
+di kotak masuk dan kesehatan penyedia secara terpisah. Tugas retensi PETA
+bulanan dan proses AMS menggunakan jalur terpisah. Tindak lanjut penjualan
+mencakup inquiry dan diagnosis. Antrean blast admin hanya mencakup email
+pertama dan email uji. Pemeriksaan ini tidak mengaktifkan tindak lanjut blast.
 
 ## Verifikasi dan tindak lanjut operator
 
@@ -102,10 +119,7 @@ Tes route/helper menguji401/403/500, metadata stale, setup hilang, timeout/trans
 heartbeat gagal dan partial worker failure. Tidak mengakses data program nyata.
 UI menggunakan fixture lokal dan Chromium desktop/mobile; bukan login produksi.
 
-Setelah CI/deployment diverifikasi, buka halaman admin dan periksa timestamp
-overview. Wajar melihat heartbeat belum tercatat selama scheduler ditunda.
-Jangan memanggil worker produksi hanya untuk membuat indikator hijau: endpoint
-tersebut memang dapat memproses antrean nyata. Uji aktivasi kelak harus memakai
-data/penerima sintetis yang disetujui dan membuktikan tidak ada pengiriman ganda.
-
-Tidak ada pentest Strix baru atau klaim seluruh sistem produksi siap di batch ini.
+Setelah rilis, cocokkan waktu pemroses di admin dengan waktu sinyal terakhir
+di Better Stack. Tunggu jadwal alami. Jangan menjalankan pemroses produksi
+hanya untuk menguji pemantauan karena antrean klien dapat ikut diproses.
+Uji jalur gangguan dan pemulihan dengan data sintetis serta tujuan simulasi.

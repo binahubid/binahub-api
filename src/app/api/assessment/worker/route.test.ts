@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const deps = vi.hoisted(() => ({ process: vi.fn(), rpc: vi.fn(),personalEmail:vi.fn(),discovery:vi.fn(),heartbeat:vi.fn(),consultant:vi.fn(),notifications:vi.fn() }));
 vi.mock('@/lib/service-health',()=>({reportWorkerHeartbeat:deps.heartbeat}));
+const publish = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/operations-heartbeat',()=>({publishOperationsHeartbeat:publish}));
 vi.mock('@/lib/assessment-worker', () => ({ processAssessmentJob: deps.process }));
 vi.mock('@/lib/supabase', () => ({ createServerSupabase: () => ({ rpc: deps.rpc }) }));
 vi.mock('@/lib/individual-assessment/email',()=>({processPEReportEmail:deps.personalEmail}));
@@ -34,6 +36,7 @@ describe('Assessment scheduler retention and legacy recovery', () => {
       headers: { Authorization: 'synthetic-scheduler-secret' },
     }));
     expect(response.status).toBe(401);
+    expect(publish).not.toHaveBeenCalled();
     for (const call of Object.values(deps)) expect(call).not.toHaveBeenCalled();
   });
   it('fails closed when the server credential is missing', async () => {
@@ -44,6 +47,7 @@ describe('Assessment scheduler retention and legacy recovery', () => {
   it('rejects HEAD probes without invoking any stateful worker', () => {
     const response = HEAD();
     expect(response.status).toBe(405);
+    expect(publish).not.toHaveBeenCalled();
     expect(response.headers.get('Allow')).toBe('GET');
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     for (const call of Object.values(deps)) expect(call).not.toHaveBeenCalled();
@@ -71,6 +75,12 @@ describe('Assessment scheduler retention and legacy recovery', () => {
     expect(deps.heartbeat).toHaveBeenCalledTimes(2);
     expect(deps.heartbeat.mock.calls[1][1]).toBe(deps.heartbeat.mock.calls[0][1]);
     expect(deps.heartbeat.mock.calls[1][2]).toBe('ok');
+    expect(publish).toHaveBeenCalledExactlyOnceWith(expect.anything(),'ok');
+  });
+  it('never resets an alert when a newer run has taken ownership', async () => {
+    deps.heartbeat.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect((await GET(request())).status).toBe(200);
+    expect(publish).not.toHaveBeenCalled();
   });
   it('keeps legacy assessment recovery working before SQL 65 is installed', async () => {
     deps.rpc.mockResolvedValue({ data: null, error: { code: 'PGRST202' } });
@@ -93,6 +103,7 @@ describe('Assessment scheduler retention and legacy recovery', () => {
     expect(response.status).toBe(503);
     expect(await response.json()).toEqual({ error: 'Assessment worker unavailable' });
     expect(deps.heartbeat.mock.calls.at(-1)?.[2]).toBe('error');
+    expect(publish).toHaveBeenCalledExactlyOnceWith(expect.anything(),'error');
   });
   it('isolates personal email failure from organization recovery without leaking diagnostics',async()=>{
     deps.personalEmail.mockRejectedValue(new Error('PRIVATE PROVIDER DETAIL'));
