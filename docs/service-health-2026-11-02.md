@@ -4,13 +4,26 @@ API0.47.5 / app0.51.2. SQL81 menambah observabilitas, bukan aktivasi layanan.
 Pemilik melaporkan SQL81 berhasil diterapkan pada 2 November2026; laporan ini
 bukan hasil inspeksi langsung terhadap database/deployment produksi.
 
-## Tiga pemeriksaan berbeda
+## Cakupan pemeriksaan
 
 | Pemeriksaan | Arti | Bukan bukti |
 | --- | --- | --- |
 | GET `/api/health` publik | Proses HTTP dapat menjawab; versi/revisi tersedia | Database, AI, email, scheduler atau antrean sehat |
+| GET `/api/health/database` publik | HTTP 200 dan `database: ok` jika akses baca melalui Supabase berhasil. HTTP 503 jika bukti tidak lengkap, akses gagal atau waktu habis. | Hak tulis, autentikasi peserta, status pemrosesan atau pengiriman email |
 | GET `/api/admin/service-health` | Overview admin: database/schema dapat dibaca atau bukti belum tersedia; status operasional terpisah | HTTP200 overview sendiri bukan tanda siap; periksa field `health.readiness` |
 | HEAD `/api/admin/service-health` | Probe database/schema:200 jika snapshot valid,503 jika tidak; tetap memerlukan admin | Aktivitas worker, analisis AI berhasil atau email sudah diterima |
+
+Monitor **API BinaHub** di Better Stack dapat memeriksa `/api/health/database`
+dengan penanda `"database":"ok"`. Pemeriksaan meminta jumlah baris untuk
+kondisi kunci utama kosong yang selalu menghasilkan nol. Tidak ada data
+klien atau jumlah pekerjaan yang dikirim. Batas waktu permintaan ke Supabase
+empat detik. Permintaan bersamaan dalam proses yang sama menggunakan satu
+pemeriksaan selama permintaan masih berjalan.
+
+Jika pemeriksaan database gagal, bandingkan hasilnya dengan `/api/health`.
+Jika keduanya gagal, periksa akses ke API dan deployment. Jika hanya database
+yang gagal, periksa koneksi Supabase, konfigurasi server, dan akses tabel.
+Gunakan halaman admin untuk memeriksa antrean dan aktivitas pemroses.
 
 Detail antrean/heartbeat tidak tersedia untuk anon atau peserta. Respons tidak
 dicache; tidak mengandung kontak, jawaban, PDF, token akses, ID peserta, key

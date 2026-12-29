@@ -55,7 +55,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.18.0",
-    "mammoth": "^1.12.2",
+    "mammoth": "^1.12.3",
     "next": "^16.4.5",
     "openai": "^6.42.0",
     "pdfjs-dist": "6.5.438",
@@ -81,7 +81,7 @@
     "minimatch": "11.0.10",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "~8.1.6",
+    "vite": "~8.1.7",
     "vitest": "^4.1.12"
   },
   "overrides": {
